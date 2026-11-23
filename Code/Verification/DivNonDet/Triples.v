@@ -248,6 +248,31 @@ Section SameOutcomes.
 End SameOutcomes.
 
 (* ================================================================= *)
+(** * Incorrectness logic, pointwise                                  *)
+(* ================================================================= *)
+
+(** An incorrectness triple is, outcome by outcome, a Lisbon triple at a
+    single point of the precondition.  The point is the witness the
+    incorrectness triple supplies for that outcome. *)
+Lemma triple_asp_awp {A : Type} (d : divndNE A)
+  (P : unit -> Prop) (Q : A -> Prop) :
+  triple (@aspPure) d Under P Q
+  <-> (forall r, Q r ->
+         exists u, P u /\ triple (@awpPure) d Under (eq u) (eq r)).
+Proof.
+  split.
+  - intros H r Hq.
+    destruct (proj1 (aspPure_read _ _ _) (H r Hq)) as [Hp Ho].
+    exists tt. split; [ exact Hp |].
+    intros u <-. apply awpPure_read. exists (Some r). exact (conj Ho eq_refl).
+  - intros H r Hq.
+    destruct (H r Hq) as [[] [Hp Hawp]].
+    apply aspPure_read. split; [ exact Hp |].
+    destruct (proj1 (awpPure_read _ _) (Hawp tt eq_refl)) as [[r'|] [Ho He]];
+      [ rewrite He; exact Ho | destruct He ].
+Qed.
+
+(* ================================================================= *)
 (** * The named logics                                                *)
 (* ================================================================= *)
 

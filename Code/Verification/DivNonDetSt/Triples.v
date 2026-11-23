@@ -604,6 +604,31 @@ Section Readings.
 End Readings.
 
 (* ================================================================= *)
+(** * Incorrectness logic, pointwise                                  *)
+(* ================================================================= *)
+
+(** An incorrectness triple is, outcome by outcome, a Lisbon triple at a
+    single start state of the precondition.  The start state is the
+    witness the incorrectness triple supplies for that outcome. *)
+Lemma triple_aspSt_awpSt {S A : Type} (m : stdivndNE S A)
+  (P : S -> Prop) (Q : A * S -> Prop) :
+  triple (@aspSt _) m Under P Q
+  <-> (forall r, Q r ->
+         exists s, P s /\ triple (@awpSt _) m Under (eq s) (eq r)).
+Proof.
+  split.
+  - intros H r Hq.
+    destruct (proj1 (aspSt_read _ _ _) (H r Hq)) as [s [Hp Ho]].
+    exists s. split; [ exact Hp |].
+    intros s' <-. apply awpSt_read. exists (Some r). exact (conj Ho eq_refl).
+  - intros H r Hq.
+    destruct (H r Hq) as [s [Hp Hawp]].
+    apply aspSt_read. exists s. split; [ exact Hp |].
+    destruct (proj1 (awpSt_read _ _ _) (Hawp s eq_refl)) as [[r'|] [Ho He]];
+      [ rewrite He; exact Ho | destruct He ].
+Qed.
+
+(* ================================================================= *)
 (** * The named logics                                                *)
 (* ================================================================= *)
 
