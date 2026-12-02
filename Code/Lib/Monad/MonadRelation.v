@@ -16,9 +16,14 @@
     built.
 
     A monad relation lifts through each monad transformer
-    ([MonadRelation_stateT], [MonadRelation_optionT]), pointwise, as an
-    order does
-    ([Lib/Monad/TransformerLaws.v]).
+    ([MonadRelation_stateT], [MonadRelation_optionT],
+    [MonadRelation_readerT], [MonadRelation_eitherT],
+    [MonadRelation_writerT]), pointwise, as an order does
+    ([Lib/Monad/TransformerLaws.v]).  That is every transformer ExtLib
+    gives a [MonadT] instance for except [contT], whose [bind] never calls
+    the base [bind] and so leaves [mr_bind] nothing to apply; relating two
+    continuation monads needs the relation to quantify over RELATED
+    continuations, which is a different construction, not this one.
 
     For two arrows with relational semantics ([RelArrowCoherence.v]),
     inclusion of the relations denoted is a monad relation between the
@@ -31,7 +36,8 @@
     statements for equality of the relations denoted. *)
 
 From Coq Require Import Morphisms RelationClasses Relation_Definitions.
-From ExtLib Require Import Monad StateMonad OptionMonad.
+From ExtLib Require Import Monad StateMonad OptionMonad ReaderMonad WriterMonad
+  EitherMonad Monoid PPair.
 From ITree Require Import Basics.Monad.
 From Incorrectness.Lib.Monad Require Import OrderedMonad.
 From Incorrectness.Lib.Arrow Require Import Arrow ArrowMonad OptionArrowT StateArrowT
@@ -150,6 +156,52 @@ Section Transformers.
     - intros A B m n k k' Hm Hk. cbn.
       apply Hbind; [ exact Hm |].
       intros [a|]; [ exact (Hk a) | apply Hret ].
+  Qed.
+
+  (** The environment is not threaded, so this is the base relation at a
+      fixed [e]. *)
+  Theorem MonadRelation_readerT (Env : Type) :
+    @MonadRelation M N MonadM MonadN R ->
+    @MonadRelation (readerT Env M) (readerT Env N)
+      (@Monad_readerT Env M MonadM) (@Monad_readerT Env N MonadN)
+      (fun A m n => forall e, R A (runReaderT m e) (runReaderT n e)).
+  Proof.
+    intros [Hret Hbind]. constructor.
+    - intros A a e. cbn. apply Hret.
+    - intros A B m n k k' Hm Hk e. cbn.
+      apply Hbind; [ exact (Hm e) | intro a; exact (Hk a e) ].
+  Qed.
+
+  (** As [optionT]: the failure branch is a [ret], so it is covered by
+      [mr_ret] rather than by the continuations. *)
+  Theorem MonadRelation_eitherT (T : Type) :
+    @MonadRelation M N MonadM MonadN R ->
+    @MonadRelation (eitherT T M) (eitherT T N)
+      (@Monad_eitherT T M MonadM) (@Monad_eitherT T N MonadN)
+      (fun A m n => R (T + A)%type (unEitherT m) (unEitherT n)).
+  Proof.
+    intros [Hret Hbind]. constructor.
+    - intros A a. cbn. apply Hret.
+    - intros A B m n k k' Hm Hk. cbn.
+      apply Hbind; [ exact Hm |].
+      intros [t|a]; [ apply Hret | exact (Hk a) ].
+  Qed.
+
+  (** The only one whose [bind] calls the base [bind] twice.  The appended
+      output sits under a [ret], so [mr_ret] closes it and the monoid laws
+      are not needed. *)
+  Theorem MonadRelation_writerT (Out : Type) (Mon : Monoid Out) :
+    @MonadRelation M N MonadM MonadN R ->
+    @MonadRelation (writerT Mon M) (writerT Mon N)
+      (@Monad_writerT Out Mon M MonadM) (@Monad_writerT Out Mon N MonadN)
+      (fun A m n => R (pprod A Out) (runWriterT m) (runWriterT n)).
+  Proof.
+    intros [Hret Hbind]. constructor.
+    - intros A a. cbn. apply Hret.
+    - intros A B m n k k' Hm Hk. cbn.
+      apply Hbind; [ exact Hm |].
+      intro v. apply Hbind; [ exact (Hk (pfst v)) |].
+      intro z. apply Hret.
   Qed.
 End Transformers.
 
