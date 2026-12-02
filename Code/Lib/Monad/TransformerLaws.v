@@ -1,16 +1,27 @@
 (** * Generic [Eq1] and [MonadLawsE] for ExtLib's monad transformers
 
-    [optionT] and [stateT], each proved once, parametrically in the
-    base monad: every section takes [Monad] / [Eq1] / [Eq1Equivalence] /
-    [MonadLawsE] for [M] as a [Context] and produces the corresponding
-    instances for the transformed monad.  Nothing here mentions a particular
-    computation or specification monad.
+    [optionT], [stateT], [readerT], [writerT] and [eitherT] — every
+    transformer ExtLib gives a [MonadT] instance for except [contT] —
+    each proved once, parametrically in the base monad: every section
+    takes [Monad] / [Eq1] / [Eq1Equivalence] / [MonadLawsE] for [M] as a
+    [Context] and produces the corresponding instances for the transformed
+    monad.  Nothing here mentions a particular computation or specification
+    monad.
+
+    [writerT] additionally needs [MonoidLaws]: its [bind] appends the two
+    outputs, so the monad laws are the monoid laws transported.  It is also
+    the only one whose [bind] uses the base [bind] twice.
+
+    [contT] is deliberately absent.  Its [bind] never calls the base
+    [bind] — [bind c1 c2 := mkContT (fun c => runContT c1 (fun a =>
+    runContT (c2 a) c))] — so none of these proofs has anything to apply.
 
     Every stack in the development chains through these — the computation
     monads, [WPure]'s [WSt] / [WStExc], and [PredMonad]'s [ProgWPred]. *)
 
 From ITree Require Import Basics.Monad.
-From ExtLib Require Import StateMonad OptionMonad.
+From ExtLib Require Import StateMonad OptionMonad ReaderMonad WriterMonad
+  EitherMonad Monoid BinOps PPair.
 
 (* ================================================================= *)
 (** ** Generic [Eq1] and [MonadLawsE] for ExtLib's [optionT]         *)
@@ -180,6 +191,230 @@ Section StateT.
 End StateT.
 
 (* ================================================================= *)
+(** ** Generic [Eq1] and [MonadLawsE] for ExtLib's [readerT]         *)
+(* ================================================================= *)
+
+Section ReaderT.
+
+  Variable Env : Type.
+  Variable M : Type -> Type.
+  Context {MonadM : Monad M}.
+  Context {Eq1M : Eq1 M}.
+  Context {Eq1EquivM : @Eq1Equivalence M MonadM Eq1M}.
+  Context {MLM : @MonadLawsE M Eq1M MonadM}.
+
+  #[local] Existing Instance Monad_readerT.
+
+  (** Two [readerT Env M A] values are equivalent when, for every
+      environment [e], their underlying [M A] values are
+      [eq1]-equivalent.  The environment is not threaded, so every law is
+      the base law at a fixed [e]. *)
+  #[global]
+  Instance Eq1_readerT : Eq1 (readerT Env M) :=
+    fun T x y => forall e, eq1 (runReaderT x e) (runReaderT y e).
+
+  #[global]
+  Instance Eq1Equivalence_readerT
+    : @Eq1Equivalence (readerT Env M) _ Eq1_readerT.
+  Proof.
+    constructor.
+    - repeat intro; unfold eq1, Eq1_readerT in *.
+      reflexivity.
+    - repeat intro; unfold eq1, Eq1_readerT in *.
+      symmetry. apply H.
+    - repeat intro; unfold eq1, Eq1_readerT in *.
+      etransitivity.
+      + apply H.
+      + apply H0.
+  Qed.
+
+  #[global]
+  Instance MonadLawsE_readerT
+    : @MonadLawsE (readerT Env M) Eq1_readerT _.
+  Proof.
+    constructor.
+    - (* bind_ret_l *)
+      intros T U f x e. cbn.
+      rewrite bind_ret_l. reflexivity.
+    - (* bind_ret_r *)
+      intros T x e. cbn.
+      apply bind_ret_r.
+    - (* bind_bind *)
+      intros T U V x f g e. cbn.
+      rewrite bind_bind. reflexivity.
+    - (* Proper_bind *)
+      repeat intro. cbn.
+      apply Proper_bind.
+      + apply H.
+      + repeat red. intros. apply H0.
+  Qed.
+
+End ReaderT.
+
+(* ================================================================= *)
+(** ** Generic [Eq1] and [MonadLawsE] for ExtLib's [eitherT]         *)
+(* ================================================================= *)
+
+Section EitherT.
+
+  Variable T : Type.
+  Variable M : Type -> Type.
+  Context {MonadM : Monad M}.
+  Context {Eq1M : Eq1 M}.
+  Context {Eq1EquivM : @Eq1Equivalence M MonadM Eq1M}.
+  Context {MLM : @MonadLawsE M Eq1M MonadM}.
+
+  #[local] Existing Instance Monad_eitherT.
+
+  (** As [optionT], with the failure branch carrying a [T].  The [inl]
+      branch is a [ret], so it needs nothing of the continuation. *)
+  #[global]
+  Instance Eq1_eitherT : Eq1 (eitherT T M) :=
+    fun A x y => eq1 (unEitherT x) (unEitherT y).
+
+  #[global]
+  Instance Eq1Equivalence_eitherT
+    : @Eq1Equivalence (eitherT T M) _ Eq1_eitherT.
+  Proof.
+    constructor;
+      repeat intro; unfold eq1, Eq1_eitherT in *.
+    - reflexivity.
+    - symmetry; auto.
+    - etransitivity; eauto.
+  Qed.
+
+  #[global]
+  Instance MonadLawsE_eitherT
+    : @MonadLawsE (eitherT T M) Eq1_eitherT _.
+  Proof.
+    constructor.
+    - (* bind_ret_l *)
+      intros A B f x. unfold eq1, Eq1_eitherT. cbn.
+      rewrite bind_ret_l.
+      destruct (f x); reflexivity.
+    - (* bind_ret_r *)
+      intros A x. unfold eq1, Eq1_eitherT. cbn.
+      transitivity (bind (unEitherT x) (fun y => ret y)).
+      + apply Proper_bind. reflexivity.
+        repeat red; intros. destruct a; reflexivity.
+      + apply bind_ret_r.
+    - (* bind_bind *)
+      intros A B C x f g. unfold eq1, Eq1_eitherT. cbn.
+      rewrite bind_bind.
+      apply Proper_bind. reflexivity.
+      intros. repeat red. destruct a.
+      + rewrite bind_ret_l. reflexivity.
+      + reflexivity.
+    - (* Proper_bind *)
+      repeat intro. unfold eq1, Eq1_eitherT in *. cbn.
+      apply Proper_bind.
+      + exact H.
+      + repeat red. intros. destruct a.
+        * reflexivity.
+        * apply H0.
+  Qed.
+
+End EitherT.
+
+(* ================================================================= *)
+(** ** Generic [Eq1] and [MonadLawsE] for ExtLib's [writerT]         *)
+(* ================================================================= *)
+
+(** The only transformer here whose [bind] calls the base [bind] twice,
+    and the only one needing laws of its own parameter: the two outputs
+    are appended, so [bind_ret_l] is the monoid's left unit,
+    [bind_ret_r] its right unit, and [bind_bind] its associativity. *)
+
+Section WriterT.
+
+  Variable W : Type.
+  Variable Mon : Monoid W.
+  Context {MonLaws : MonoidLaws Mon}.
+  Variable M : Type -> Type.
+  Context {MonadM : Monad M}.
+  Context {Eq1M : Eq1 M}.
+  Context {Eq1EquivM : @Eq1Equivalence M MonadM Eq1M}.
+  Context {MLM : @MonadLawsE M Eq1M MonadM}.
+
+  #[local] Existing Instance Monad_writerT.
+
+  (** [LeftUnit] / [RightUnit] / [Associative] carry their equivalence as a
+      parameter, which defeats the rewrite machinery.  These three fix it to
+      [eq] once, and only they are used below. *)
+  Lemma writer_lunit (a : W) : monoid_plus Mon (monoid_unit Mon) a = a.
+  Proof. apply monoid_lunit. Qed.
+
+  Lemma writer_runit (a : W) : monoid_plus Mon a (monoid_unit Mon) = a.
+  Proof. apply monoid_runit. Qed.
+
+  Lemma writer_assoc (a b c : W) :
+    monoid_plus Mon (monoid_plus Mon a b) c
+    = monoid_plus Mon a (monoid_plus Mon b c).
+  Proof. apply monoid_assoc. Qed.
+
+  #[global]
+  Instance Eq1_writerT : Eq1 (writerT Mon M) :=
+    fun A x y => eq1 (runWriterT x) (runWriterT y).
+
+  #[global]
+  Instance Eq1Equivalence_writerT
+    : @Eq1Equivalence (writerT Mon M) _ Eq1_writerT.
+  Proof.
+    constructor;
+      repeat intro; unfold eq1, Eq1_writerT in *.
+    - reflexivity.
+    - symmetry; auto.
+    - etransitivity; eauto.
+  Qed.
+
+  #[global]
+  Instance MonadLawsE_writerT
+    : @MonadLawsE (writerT Mon M) Eq1_writerT _.
+  Proof.
+    constructor.
+    - (* bind_ret_l: the monoid's left unit *)
+      intros A B f x. unfold eq1, Eq1_writerT. cbn.
+      rewrite bind_ret_l. cbn.
+      transitivity (bind (runWriterT (f x)) (fun y => ret y)).
+      + apply Proper_bind. reflexivity.
+        repeat red; intros v. destruct v as [a w]. cbn.
+        rewrite writer_lunit. reflexivity.
+      + apply bind_ret_r.
+    - (* bind_ret_r: the monoid's right unit *)
+      intros A x. unfold eq1, Eq1_writerT. cbn.
+      transitivity (bind (runWriterT x) (fun y => ret y)).
+      + apply Proper_bind. reflexivity.
+        repeat red; intros v. destruct v as [a w]. cbn.
+        rewrite bind_ret_l. cbn.
+        rewrite writer_runit. reflexivity.
+      + apply bind_ret_r.
+    - (* bind_bind: the monoid's associativity *)
+      intros A B C x f g. unfold eq1, Eq1_writerT. cbn.
+      rewrite bind_bind.
+      apply Proper_bind. reflexivity.
+      repeat red; intros u.
+      rewrite bind_bind, bind_bind.
+      apply Proper_bind. reflexivity.
+      repeat red; intros v.
+      rewrite bind_ret_l. cbn.
+      rewrite bind_bind.
+      apply Proper_bind. reflexivity.
+      repeat red; intros z.
+      rewrite bind_ret_l. cbn.
+      rewrite writer_assoc. reflexivity.
+    - (* Proper_bind *)
+      repeat intro. unfold eq1, Eq1_writerT in *. cbn.
+      apply Proper_bind.
+      + exact H.
+      + repeat red; intros v.
+        apply Proper_bind.
+        * apply H0.
+        * repeat red; intros z. reflexivity.
+  Qed.
+
+End WriterT.
+
+(* ================================================================= *)
 (** ** Ordered lifts, for [Lib/Monad/OrderedMonad.v]                   *)
 (* ================================================================= *)
 
@@ -234,6 +469,81 @@ Section OrderedStateT.
       intros [a s']. exact (Hk a s').
   Qed.
 End OrderedStateT.
+
+Section OrderedReaderT.
+  Context {Env : Type} {M : Type -> Type} {MonadM : Monad M} {Eq1M : Eq1 M}.
+  Context (le : forall A, relation (M A)).
+
+  #[local] Existing Instance Monad_readerT.
+
+  Definition le_readerT : forall A, relation (readerT Env M A) :=
+    fun A x y => forall e, le A (runReaderT x e) (runReaderT y e).
+
+  Theorem OrderedMonad_readerT :
+    OrderedMonad M le ->
+    @OrderedMonad (readerT Env M) _ (@Eq1_readerT Env M Eq1M) le_readerT.
+  Proof.
+    intros [Hpre Heq Hbind]. constructor.
+    - intro A. destruct (Hpre A) as [Hr Ht]. constructor.
+      + intros x e. apply Hr.
+      + intros x y z H1 H2 e. exact (Ht _ _ _ (H1 e) (H2 e)).
+    - intros A x y H e. exact (Heq _ _ _ (H e)).
+    - intros A B m1 m2 Hm k1 k2 Hk e. cbn.
+      apply Hbind; [ exact (Hm e) | intro a; exact (Hk a e) ].
+  Qed.
+End OrderedReaderT.
+
+Section OrderedEitherT.
+  Context {T : Type} {M : Type -> Type} {MonadM : Monad M} {Eq1M : Eq1 M}.
+  Context (le : forall A, relation (M A)).
+
+  #[local] Existing Instance Monad_eitherT.
+
+  Definition le_eitherT : forall A, relation (eitherT T M A) :=
+    fun A x y => le (T + A)%type (unEitherT x) (unEitherT y).
+
+  Theorem OrderedMonad_eitherT :
+    OrderedMonad M le ->
+    @OrderedMonad (eitherT T M) _ (@Eq1_eitherT T M Eq1M) le_eitherT.
+  Proof.
+    intros [Hpre Heq Hbind]. constructor.
+    - intro A. destruct (Hpre (T + A)%type) as [Hr Ht]. constructor.
+      + intro x. apply Hr.
+      + intros x y z. apply Ht.
+    - intros A x y H. exact (Heq _ _ _ H).
+    - intros A B m1 m2 Hm k1 k2 Hk. unfold le_eitherT. cbn.
+      apply Hbind; [ exact Hm |].
+      intros [t|a]; [ apply (Hpre (T + B)%type) | exact (Hk a) ].
+  Qed.
+End OrderedEitherT.
+
+Section OrderedWriterT.
+  Context {Out : Type} (Mon : Monoid Out).
+  Context {M : Type -> Type} {MonadM : Monad M} {Eq1M : Eq1 M}.
+  Context (le : forall A, relation (M A)).
+
+  #[local] Existing Instance Monad_writerT.
+
+  Definition le_writerT : forall A, relation (writerT Mon M A) :=
+    fun A x y => le (pprod A Out) (runWriterT x) (runWriterT y).
+
+  (** The appended output is a [ret] in the innermost position, so the
+      monoid laws are not needed here — only reflexivity at that [ret]. *)
+  Theorem OrderedMonad_writerT :
+    OrderedMonad M le ->
+    @OrderedMonad (writerT Mon M) _ (@Eq1_writerT Out Mon M Eq1M) le_writerT.
+  Proof.
+    intros [Hpre Heq Hbind]. constructor.
+    - intro A. destruct (Hpre (pprod A Out)) as [Hr Ht]. constructor.
+      + intro x. apply Hr.
+      + intros x y z. apply Ht.
+    - intros A x y H. exact (Heq _ _ _ H).
+    - intros A B m1 m2 Hm k1 k2 Hk. unfold le_writerT. cbn.
+      apply Hbind; [ exact Hm |].
+      intro v. apply Hbind; [ exact (Hk (pfst v)) |].
+      intro z. apply (Hpre (pprod B Out)).
+  Qed.
+End OrderedWriterT.
 
 
 (* ================================================================= *)
@@ -302,5 +612,83 @@ Section MorphismLifts.
         [ exact (mm_bind Hσ (runStateT x s)
                    (fun vs => let (v, s') := vs in runStateT (k v) s')) |].
       apply Proper_bind; [ reflexivity | intros [v s']; reflexivity ].
+  Qed.
+
+  Definition readerT_map (Env : Type) (σ : forall A, M A -> W A)
+    : forall A, readerT Env M A -> readerT Env W A :=
+    fun A m => mkReaderT (fun e => σ A (runReaderT m e)).
+
+  Theorem MonadMorphism_readerT (Env : Type) (σ : forall A, M A -> W A) :
+    @MonadMorphism M W MonadM MonadW Eq1M Eq1W σ ->
+    @MonadMorphism (readerT Env M) (readerT Env W)
+      (@Monad_readerT Env M MonadM) (@Monad_readerT Env W MonadW)
+      (@Eq1_readerT Env M Eq1M) (@Eq1_readerT Env W Eq1W) (readerT_map Env σ).
+  Proof.
+    intro Hσ. constructor.
+    - intros A x y Hxy e. exact (mm_proper Hσ _ _ (Hxy e)).
+    - intros A a e. exact (mm_ret Hσ a).
+    - intros A B x k e.
+      etransitivity;
+        [ exact (mm_bind Hσ (runReaderT x e) (fun v => runReaderT (k v) e)) |].
+      apply Proper_bind; [ reflexivity | intro v; reflexivity ].
+  Qed.
+
+  Definition eitherT_map (T : Type) (σ : forall A, M A -> W A)
+    : forall A, eitherT T M A -> eitherT T W A :=
+    fun A m => mkEitherT (σ (T + A)%type (unEitherT m)).
+
+  Theorem MonadMorphism_eitherT (T : Type) (σ : forall A, M A -> W A) :
+    @MonadMorphism M W MonadM MonadW Eq1M Eq1W σ ->
+    @MonadMorphism (eitherT T M) (eitherT T W)
+      (@Monad_eitherT T M MonadM) (@Monad_eitherT T W MonadW)
+      (@Eq1_eitherT T M Eq1M) (@Eq1_eitherT T W Eq1W) (eitherT_map T σ).
+  Proof.
+    intro Hσ. constructor.
+    - intros A x y Hxy. exact (mm_proper Hσ _ _ Hxy).
+    - intros A a. exact (mm_ret Hσ (inr a)).
+    - intros A B x k.
+      change (eq1
+                (σ (T + B)%type
+                   (bind (unEitherT x)
+                      (fun e => match e with
+                                | inl t => ret (inl t)
+                                | inr a => unEitherT (k a)
+                                end)))
+                (bind (σ (T + A)%type (unEitherT x))
+                   (fun e => match e with
+                             | inl t => ret (inl t)
+                             | inr a => σ (T + B)%type (unEitherT (k a))
+                             end))).
+      etransitivity; [ apply (mm_bind Hσ) |].
+      apply Proper_bind; [ reflexivity |].
+      intros [t|a]; [ exact (mm_ret Hσ (inl t)) | reflexivity ].
+  Qed.
+
+  (** The output append is a [ret], so it needs [mm_ret]; everything else
+      is [mm_bind] twice.  The monoid laws play no part. *)
+  Definition writerT_map (Out : Type) (Mon : Monoid Out)
+    (σ : forall A, M A -> W A)
+    : forall A, writerT Mon M A -> writerT Mon W A :=
+    fun A m => mkWriterT _ (σ (pprod A Out) (runWriterT m)).
+
+  Theorem MonadMorphism_writerT (Out : Type) (Mon : Monoid Out)
+    (σ : forall A, M A -> W A) :
+    @MonadMorphism M W MonadM MonadW Eq1M Eq1W σ ->
+    @MonadMorphism (writerT Mon M) (writerT Mon W)
+      (@Monad_writerT Out Mon M MonadM) (@Monad_writerT Out Mon W MonadW)
+      (@Eq1_writerT Out Mon M Eq1M) (@Eq1_writerT Out Mon W Eq1W)
+      (writerT_map Out Mon σ).
+  Proof.
+    intro Hσ. constructor.
+    - intros A x y Hxy. exact (mm_proper Hσ _ _ Hxy).
+    - intros A a. exact (mm_ret Hσ (ppair a (monoid_unit Mon))).
+    - intros A B x k. unfold eq1, Eq1_writerT, writerT_map. cbn.
+      etransitivity; [ apply (mm_bind Hσ) |].
+      apply Proper_bind; [ reflexivity |].
+      repeat red; intros v.
+      etransitivity; [ apply (mm_bind Hσ) |].
+      apply Proper_bind; [ reflexivity |].
+      repeat red; intros z.
+      exact (mm_ret Hσ (ppair (pfst z) (monoid_plus Mon (psnd v) (psnd z)))).
   Qed.
 End MorphismLifts.
