@@ -656,6 +656,8 @@ Print Assumptions StatefulSPostCounterexample.Dem.FailingBind.SPostDem_bind_bind
 Print Assumptions LawCounterexamples.AngArr.not_ArrowLaws.
 Print Assumptions ASPMonad.toArrowASPState_morphism.
 Print Assumptions ASPMonad.fromArrowASPState_morphism.
+Print Assumptions DSLPMonad.toArrowDSLPState_morphism.
+Print Assumptions DSLPMonad.fromArrowDSLPState_morphism.
 Print Assumptions MonadTaxonomy.MonadRelation_asp_implies_aslp_pure.
 Print Assumptions ResetEven.incorr_p_q.
 Print Assumptions ResetEven.m_DM.

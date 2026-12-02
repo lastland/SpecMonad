@@ -15,6 +15,11 @@
     facts and laws. This module re-exports that infrastructure and fixes the
     input for unary specifications, runners and refinement orders.
 
+    The carriers of [stateT S DSLP] and [DSLPSt S] are isomorphic, and the
+    isomorphism is one of ordered monads ([toArrowDSLPState_morphism],
+    [fromArrowDSLPState_morphism], [ordDSLPStateT_toArrowDSLPState]).  It is
+    the dual of the isomorphism in [ASPMonad.v].
+
     The last part of the file defines the stateless monad directly, with no
     arrow, as [DSLPSP], and shows that it is [DSLP]. It also supplies the
     universal demonic variant [SPostDem.SPost] of Maillard's SP monad and
@@ -34,11 +39,11 @@
 
 From Coq Require Import Morphisms RelationClasses Setoid Relation_Definitions.
 From Coq Require Import Classical_Prop.
-From ExtLib Require Import Monad.
+From ExtLib Require Import Monad StateMonad.
 From ITree Require Import Basics.Monad.
 From Hammer Require Import Tactics.
 From Incorrectness.Lib.Arrow Require Import Arrow OptionArrowT StateArrowT.
-From Incorrectness.Lib.Monad Require Import OrderedMonad.
+From Incorrectness.Lib.Monad Require Import OrderedMonad TransformerLaws.
 From Incorrectness.Lib.Arrow Require Import ArrowMonad.
 From Incorrectness.SP Require Export SPostArr.
 
@@ -773,6 +778,204 @@ Section PureDSLPMonad.
                  (proj2 (Hfg a _ b) H)).
   Qed.
 End PureDSLPMonad.
+
+(* ================================================================= *)
+(** ** State transformer / state arrow transformer carrier isomorphism *)
+(* ================================================================= *)
+
+(** The dual of [ASPStateCarrierIso] in [ASPMonad.v].  Applying [stateT]
+    to the DSLP monad gives functions [S -> DSLP (A * S)].  Applying
+    [stateArrT] to [DSLPArr] and fixing the input at [unit] gives
+    [DSLPSt S A].  Termination and arbitrary conjunctivity make these
+    carriers isomorphic: a DSLP transformer is determined by its relation
+    ([getDSLPSt_rel]), which can be read one initial state at a time.  The
+    union over initial states in [toArrowASPState] becomes an intersection,
+    and the singleton [fun t => p /\ t = s] at which [fromArrowASPState]
+    reads the arrow becomes the co-singleton [fun t => t = s -> p]. *)
+Section DSLPStateCarrierIso.
+  Context {S A : Type}.
+
+  Definition DSLPStateT : Type := stateT S DSLP A.
+
+  (** [toArrowDSLPState] is extensionally
+
+        [fun pre r => forall s, getDSLP (runStateT m s) (pre s) r].
+
+      As in [ASPMonad.v], the relational presentation packages the DSLP
+      healthiness proof for free.  The relation is read with [dslpRel]:
+      read demonically, it cannot be phrased with [getDSLP] alone. *)
+  Definition toArrowDSLPState (m : DSLPStateT) : DSLPSt S A :=
+    dslpOfRelSt (fun s r => dslpRel (runStateT m s) tt r).
+
+  (** Conversely, read the arrow's relation at the initial state [s]. *)
+  Definition fromArrowDSLPState (g : DSLPSt S A) : DSLPStateT :=
+    mkStateT (fun s => dslpOfPred (fun r => dslpRelSt g s r)).
+
+  (** Both maps preserve the relation. *)
+  Lemma dslpRelSt_toArrowDSLPState (m : DSLPStateT) s r :
+    dslpRelSt (toArrowDSLPState m) s r <-> dslpRel (runStateT m s) tt r.
+  Proof. exact (dslpRelSt_of S (fun s r => dslpRel (runStateT m s) tt r) s r). Qed.
+
+  Lemma dslpRel_fromArrowDSLPState (g : DSLPSt S A) s r :
+    dslpRel (runStateT (fromArrowDSLPState g) s) tt r <-> dslpRelSt g s r.
+  Proof. exact (dslpRel_ofRel (fun (_ : unit) r => dslpRelSt g s r) tt r). Qed.
+
+  Lemma toArrowDSLPState_formula (m : DSLPStateT) pre r :
+    getDSLPSt (toArrowDSLPState m) pre r <->
+    forall s, getDSLP (runStateT m s) (pre s) r.
+  Proof.
+    unfold toArrowDSLPState. rewrite getDSLPSt_of. split.
+    - intros H s. apply getDSLP_rel. exact (H s).
+    - intros H s Hr. exact (proj1 (getDSLP_rel _ _ _) (H s) Hr).
+  Qed.
+
+  Lemma fromArrowDSLPState_formula (g : DSLPSt S A) s p r :
+    getDSLP (runStateT (fromArrowDSLPState g) s) p r <->
+    getDSLPSt g (fun t => t = s -> p) r.
+  Proof.
+    rewrite getDSLP_rel, dslpRel_fromArrowDSLPState, getDSLPSt_rel. split.
+    - intros H t Hr Ht. subst t. exact (H Hr).
+    - intros H Hr. exact (H s Hr eq_refl).
+  Qed.
+
+  Lemma fromArrowDSLPState_toArrowDSLPState (m : DSLPStateT) s p r :
+    getDSLP
+      (runStateT (fromArrowDSLPState (toArrowDSLPState m)) s) p r <->
+    getDSLP (runStateT m s) p r.
+  Proof.
+    rewrite !getDSLP_rel, dslpRel_fromArrowDSLPState, dslpRelSt_toArrowDSLPState.
+    reflexivity.
+  Qed.
+
+  Lemma toArrowDSLPState_fromArrowDSLPState (g : DSLPSt S A) :
+    eq1 (toArrowDSLPState (fromArrowDSLPState g)) g.
+  Proof.
+    apply eq1_DSLPSt_get. intros pre r.
+    rewrite !getDSLPSt_rel. setoid_rewrite dslpRelSt_toArrowDSLPState.
+    setoid_rewrite dslpRel_fromArrowDSLPState. reflexivity.
+  Qed.
+End DSLPStateCarrierIso.
+
+(* ================================================================= *)
+(** ** The carrier isomorphism is a monad isomorphism                 *)
+(* ================================================================= *)
+
+(** Both maps above are monad morphisms that preserve and reflect
+    refinement.  The transformer's [bind] reads the continuation's relation
+    at the intermediate state [s'] ([getDSLPStateT_bind]), and so does the
+    arrow's ([getDSLPSt_bind]); the two agree because both maps preserve the
+    relation. *)
+Section DSLPStateMonadIso.
+  Variable S : Type.
+
+  (** [Monad_stateT] is not a global instance. *)
+  Local Notation Monad_StDSLP := (@Monad_stateT S DSLP Monad_DSLP).
+  Local Notation Eq1_StDSLP := (@Eq1_stateT S DSLP Eq1_DSLP).
+  Local Notation ordStDSLP := (@le_stateT S DSLP (@ordDSLP)).
+
+  Lemma eq1_DSLPStateT_get {A} (m n : stateT S DSLP A) :
+    Eq1_StDSLP A m n <->
+    (forall s p r, getDSLP (runStateT m s) p r <-> getDSLP (runStateT n s) p r).
+  Proof.
+    split.
+    - intros H s. apply (proj1 (eq1_DSLP_get _ _) (H s)).
+    - intros H s. apply (proj2 (eq1_DSLP_get _ _)). exact (H s).
+  Qed.
+
+  Lemma getDSLPStateT_ret {A} (x : A) s p r :
+    getDSLP (runStateT (@ret (stateT S DSLP) Monad_StDSLP A x) s) p r <->
+    ((x, s) = r -> p).
+  Proof. exact (getDSLP_ret (x, s) p r). Qed.
+
+  Lemma getDSLPStateT_bind {A B} (m : stateT S DSLP A) (k : A -> stateT S DSLP B) s p r :
+    getDSLP (runStateT (@bind (stateT S DSLP) Monad_StDSLP A B m k) s) p r <->
+    (forall a s', dslpRel (runStateT (k a) s') tt r ->
+                  getDSLP (runStateT m s) p (a, s')).
+  Proof.
+    etransitivity;
+      [ exact (getDSLP_bind (runStateT m s)
+                 (fun vs => let (v, s0) := vs in runStateT (k v) s0) p r) |].
+    split.
+    - intros H a s' Hk. exact (H (a, s') Hk).
+    - intros H [a s'] Hk. exact (H a s' Hk).
+  Qed.
+
+  Theorem toArrowDSLPState_morphism :
+    @MonadMorphism (stateT S DSLP) (DSLPSt S) Monad_StDSLP (Monad_DSLPSt S)
+      Eq1_StDSLP (Eq1_DSLPSt S) (fun A => @toArrowDSLPState S A).
+  Proof.
+    constructor.
+    - intros A m n H. apply eq1_DSLPSt_get. intros pre r.
+      rewrite !toArrowDSLPState_formula.
+      pose proof (proj1 (eq1_DSLPStateT_get m n) H) as H'.
+      split; intros Hs s; apply (H' s); exact (Hs s).
+    - intros A x. apply eq1_DSLPSt_get. intros pre r.
+      rewrite toArrowDSLPState_formula.
+      cbn [ret Monad_DSLPSt]. rewrite getDSLPSt_ret. split.
+      + intros H s E. exact (proj1 (getDSLPStateT_ret x s (pre s) r) (H s) (eq_sym E)).
+      + intros H s. apply getDSLPStateT_ret. intro E. exact (H s (eq_sym E)).
+    - intros A B m k. apply eq1_DSLPSt_get. intros pre r.
+      rewrite toArrowDSLPState_formula.
+      cbn [bind Monad_DSLPSt]. rewrite getDSLPSt_bind. split.
+      + intros H a s' Hk. apply dslpRelSt_toArrowDSLPState in Hk.
+        apply toArrowDSLPState_formula. intro s.
+        exact (proj1 (getDSLPStateT_bind m k s (pre s) r) (H s) a s' Hk).
+      + intros H s. apply getDSLPStateT_bind. intros a s' Hk.
+        apply (proj2 (dslpRelSt_toArrowDSLPState (k a) s' r)) in Hk.
+        exact (proj1 (toArrowDSLPState_formula m pre (a, s')) (H a s' Hk) s).
+  Qed.
+
+  Theorem fromArrowDSLPState_morphism :
+    @MonadMorphism (DSLPSt S) (stateT S DSLP) (Monad_DSLPSt S) Monad_StDSLP
+      (Eq1_DSLPSt S) Eq1_StDSLP (fun A => @fromArrowDSLPState S A).
+  Proof.
+    constructor.
+    - intros A g h H. apply eq1_DSLPStateT_get. intros s p r.
+      rewrite !fromArrowDSLPState_formula.
+      exact (proj1 (eq1_DSLPSt_get S g h) H _ r).
+    - intros A x. apply eq1_DSLPStateT_get. intros s p r.
+      rewrite fromArrowDSLPState_formula, getDSLPStateT_ret.
+      cbn [ret Monad_DSLPSt]. rewrite getDSLPSt_ret. split.
+      + intros H E. exact (H s (eq_sym E) eq_refl).
+      + intros H t E Ht. subst t. exact (H (eq_sym E)).
+    - intros A B g k. apply eq1_DSLPStateT_get. intros s p r.
+      rewrite fromArrowDSLPState_formula, getDSLPStateT_bind.
+      cbn [bind Monad_DSLPSt]. rewrite getDSLPSt_bind. split.
+      + intros H a s' Hk. apply fromArrowDSLPState_formula.
+        apply H. apply dslpRel_fromArrowDSLPState in Hk. exact Hk.
+      + intros H a s' Hk. apply (proj1 (fromArrowDSLPState_formula g s p (a, s'))).
+        apply H. apply dslpRel_fromArrowDSLPState. exact Hk.
+  Qed.
+
+  Lemma ordDSLPStateT_toArrowDSLPState {A} (m n : stateT S DSLP A) :
+    ordStDSLP A m n <-> ordDSLPSt (@toArrowDSLPState S A m) (@toArrowDSLPState S A n).
+  Proof.
+    rewrite ordDSLPSt_get. split.
+    - intros H pre r Hm. rewrite toArrowDSLPState_formula in Hm.
+      apply toArrowDSLPState_formula. intro s.
+      exact (proj1 (ordDSLP_get _ _) (H s) (pre s) r (Hm s)).
+    - intros H s. apply ordDSLP_get. intros p r Hm.
+      assert (Hto : getDSLPSt (toArrowDSLPState n) (fun t => t = s -> p) r).
+      { apply H, toArrowDSLPState_formula. intros t.
+        apply getDSLP_rel. intros Hr Ht. subst t.
+        exact (proj1 (getDSLP_rel _ _ _) Hm Hr). }
+      rewrite toArrowDSLPState_formula in Hto.
+      apply getDSLP_rel. intro Hr.
+      exact (proj1 (getDSLP_rel _ _ _) (Hto s) Hr eq_refl).
+  Qed.
+
+  Lemma ordDSLPSt_fromArrowDSLPState {A} (g h : DSLPSt S A) :
+    ordDSLPSt g h <-> ordStDSLP A (fromArrowDSLPState g) (fromArrowDSLPState h).
+  Proof.
+    rewrite ordDSLPStateT_toArrowDSLPState.
+    pose proof (@om_eq1 _ _ _ _ (OrderedMonad_DSLPSt S) A) as E.
+    pose proof (toArrowDSLPState_fromArrowDSLPState g) as Hg.
+    pose proof (toArrowDSLPState_fromArrowDSLPState h) as Hh.
+    destruct (Eq1Equivalence_DSLPSt S A) as [_ Hs _].
+    split; intro H; etransitivity; [ apply E, Hg | etransitivity; [ exact H | apply E, Hs, Hh ] |
+                                    apply E, Hs, Hg | etransitivity; [ exact H | apply E, Hh ] ].
+  Qed.
+End DSLPStateMonadIso.
 
 (* ================================================================= *)
 (** ** Orders on the pure variant                                     *)
