@@ -2,11 +2,20 @@
 
     [ASLP], [ASLPSt S] and [ASLPStExc S] are the monads of the arrows
     [ASLPArr], [ASLPStArr S] and [ASLPStExcArr S] at input [unit], ordered
-    pointwise on their readings.  Without state [ASLP] is a specification
-    monad, because it is [DSLP] ([OrderedMonad_ASLP]).  [ASLPSt S] and
-    [ASLPStExc S] are not ([not_OrderedMonad_ASLPSt],
-    [not_OrderedMonad_ASLPStExc]), and on [ASLPSt bool] no bind at all is
-    left-unital and monotone ([aslp_arbitrary_bind_impossible]).
+    pointwise on their readings.  Taking the ASP or the DSLP component is a
+    monad morphism into the ASP or DSLP monad of the same stack
+    ([aspOfASLP_monad_morphism], [dslpOfASLP_St_morphism], ...).  An ASLP
+    element is the join of its components ([aslp_split]), so [ret] and
+    [bind] are the joins of the ASP and DSLP [ret] and [bind] on the
+    components: the paper's formulas ([getASLPPure_ret], [getASLPPure_bind],
+    [getASLPSt_ret], [getASLPSt_bind], [getASLPStExc_ret],
+    [getASLPStExc_bind]).
+
+    Without state [ASLP] is a specification monad, because it is [DSLP]
+    ([OrderedMonad_ASLP]).  [ASLPSt S] and [ASLPStExc S] are not once [S]
+    has two distinct states ([not_OrderedMonad_ASLPSt_two_states],
+    [not_OrderedMonad_ASLPStExc_two_states]), and on [ASLPSt bool] no bind
+    at all is left-unital and monotone ([aslp_arbitrary_bind_impossible]).
 
     The last part of the file defines the stateless monad directly, with no
     arrow, as [ASLPSP], and shows that it is [ASLP]. *)
@@ -15,10 +24,10 @@ From ExtLib Require Import Monad.
 From ITree Require Import Basics.Monad.
 From Incorrectness.Lib.Arrow Require Import Arrow OptionArrowT StateArrowT.
 From Incorrectness.Lib.Monad Require Import OrderedMonad.
-From Incorrectness.Lib.Arrow Require Import ArrowMonad RelArrowCoherence.
-From Incorrectness.Relational Require Import Rel RelSPostArr.
+From Incorrectness.Lib.Arrow Require Import ArrowMonad ArrowMorphism.
+From Incorrectness.Relational Require Import RelSPostArr.
 From Incorrectness.SP Require Export SPostArr DSPASLPArr.
-From Incorrectness.SP Require Import DSLPMonad.
+From Incorrectness.SP Require Import ASPMonad DSLPMonad.
 
 Definition ASLP (A : Type) : Type := ASLPArr unit A.
 #[global] Instance Monad_ASLP : Monad ASLP := Monad_Arrow ASLPArr unit.
@@ -46,34 +55,10 @@ Definition MonadLawsE_ASLPStExc S : @MonadLawsE (ASLPStExc S) (Eq1_ASLPStExc S) 
 Definition ordASLP {A} (m n : ASLP A) : Prop := forall P b, getASLP m P b -> getASLP n P b.
 Definition ordASLPSt {S A} (m n : ASLPSt S A) : Prop := forall P b, getASLP m P b -> getASLP n P b.
 Definition ordASLPStExc {S A} (m n : ASLPStExc S A) : Prop := forall P b, getASLP m P b -> getASLP n P b.
-Definition aslpOfPred {A} (Q : A -> Prop) : ASLP A := aslpOfRelArr (fun (_ : unit) a => Q a).
+
 Definition getASLPPure {A} (w : ASLP A) (p : Prop) (a : A) : Prop := getASLP w (fun _ => p) a.
-Lemma getASLPPure_of {A} (Q : A -> Prop) p a :
-  getASLPPure (aslpOfPred Q) p a <-> ((p /\ Q a) \/ (Q a -> p)).
-Proof.
-  unfold getASLPPure, aslpOfPred, aslpOfRelArr, getASLP. cbn [proj1_sig].
-  unfold aslpOf, aspOf, dslpOf. split.
-  - intros [[[] [Hp Hq]] | Hall]; [ left; split; assumption | right; intro Hq'; exact (Hall tt Hq') ].
-  - intros [[Hp Hq] | Hall]; [ left; exists tt; split; assumption | right; intros [] Hq'; exact (Hall Hq') ].
-Qed.
-Definition aslpOfRelSt {S A} (R : S -> A * S -> Prop) : ASLPSt S A :=
-  aslpOfRelArr (fun (p : unit * S) r => R (snd p) r).
 Definition getASLPSt {S A} (w : ASLPSt S A) (pre : S -> Prop) (r : A * S) : Prop :=
   getASLP w (fun p => pre (snd p)) r.
-Lemma getASLPSt_rel {S A} (w : ASLPSt S A) pre r :
-  getASLPSt w pre r <-> (exists s, pre s /\ aslpRel w (tt, s) r) \/ (forall s, aslpRel w (tt, s) r -> pre s).
-Proof.
-  unfold getASLPSt. rewrite aslpRel_spec. unfold aslpOf, aspOf, dslpOf. split.
-  - intros [[[[] s] [Hp Hr]] | Hall];
-      [ left; exists s; split; assumption | right; intros s' Hs'; exact (Hall (tt, s') Hs') ].
-  - intros [[s [Hp Hr]] | Hall];
-      [ left; exists (tt, s); split; assumption | right; intros [[] s'] Hs'; exact (Hall s' Hs') ].
-Qed.
-Lemma aslpRelSt_of {S A} (R : S -> A * S -> Prop) s r : aslpRel (aslpOfRelSt R) (tt, s) r <-> R s r.
-Proof. exact (aslpRel_ofRelArr (fun (p : unit * S) r => R (snd p) r) (tt, s) r). Qed.
-Lemma getASLPSt_of {S A} (R : S -> A * S -> Prop) pre r :
-  getASLPSt (aslpOfRelSt R) pre r <-> (exists s, pre s /\ R s r) \/ (forall s, R s r -> pre s).
-Proof. rewrite getASLPSt_rel. setoid_rewrite aslpRelSt_of. reflexivity. Qed.
 Lemma ordASLPSt_get {S A} (m n : ASLPSt S A) :
   ordASLPSt m n <-> (forall pre r, getASLPSt m pre r -> getASLPSt n pre r).
 Proof.
@@ -86,66 +71,378 @@ Proof.
     refine (proj1 (getASLP_cong m P (fun p => P (tt, snd p)) r _) HP).
     intros [[] s]; reflexivity.
 Qed.
-Lemma aslpRelSt_bind_of {S A B} (R : S -> A * S -> Prop) (K : A -> S -> B * S -> Prop) s r :
-  aslpRel (bind (aslpOfRelSt R) (fun a => aslpOfRelSt (K a))) (tt, s) r <-> exists a s', R s (a, s') /\ K a s' r.
-Proof.
-  etransitivity;
-    [ exact (@relS_bind ASLPArr Arrow_ASLPArr ArrowApply_ASLPArr
-               RelArrow_ASLPArr RelArrowApply_ASLPArr S unit A B
-               (aslpOfRelSt R) (fun a => aslpOfRelSt (K a)) tt s r) |].
-  setoid_rewrite aslpRelSt_of. reflexivity.
-Qed.
-Definition aslpOfRelStExc {S A} (R : S -> option (A * S) -> Prop) : ASLPStExc S A :=
-  aslpOfRelArr (fun (p : unit * S) r => R (snd p) r).
 Definition getASLPStExc {S A} (w : ASLPStExc S A) (pre : S -> Prop) (r : option (A * S)) : Prop :=
   getASLP w (fun p => pre (snd p)) r.
-Lemma getASLPStExc_of {S A} (R : S -> option (A * S) -> Prop) pre r :
-  getASLPStExc (aslpOfRelStExc R) pre r <-> (exists s, pre s /\ R s r) \/ (forall s, R s r -> pre s).
+Lemma ordASLPStExc_get {S A} (m n : ASLPStExc S A) :
+  ordASLPStExc m n <-> (forall pre r, getASLPStExc m pre r -> getASLPStExc n pre r).
 Proof.
-  unfold getASLPStExc, aslpOfRelStExc, aslpOfRelArr, getASLP. cbn [proj1_sig].
-  unfold aslpOf, aspOf, dslpOf. split.
-  - intros [[[[] s] [Hp Hr]] | Hall];
-      [ left; exists s; split; assumption | right; intros s' Hs'; exact (Hall (tt, s') Hs') ].
-  - intros [[s [Hp Hr]] | Hall];
-      [ left; exists (tt, s); split; assumption | right; intros [[] s'] Hs'; exact (Hall s' Hs') ].
+  split.
+  - intros H pre r. apply H.
+  - intros H P r HP.
+    refine (proj1 (getASLP_cong n (fun p => P (tt, snd p)) P r _) _);
+      [ intros [[] s]; reflexivity |].
+    apply (H (fun s => P (tt, s)) r).
+    refine (proj1 (getASLP_cong m P (fun p => P (tt, snd p)) r _) HP).
+    intros [[] s]; reflexivity.
 Qed.
 
-(** Boolean-state counterexample for the pointwise reading order. *)
-Definition aslpR0 (s : bool) (r : unit * bool) : Prop := s = false /\ r = (tt, false).
-Definition aslpR1 (s : bool) (r : unit * bool) : Prop := r = (tt, s).
-Definition aslpK (_ : unit) (_ : bool) (r : unit * bool) : Prop := r = (tt, false).
-Lemma aslp_R1_le_R0 : ordASLPSt (aslpOfRelSt aslpR1) (aslpOfRelSt aslpR0).
+(** ** The components are monad morphisms
+
+    At input [unit], the arrow morphisms [aspOfASLP_morphism] and
+    [dslpOfASLP_morphism], and their lifts through the state and option
+    transformers, are monad morphisms. *)
+
+Lemma aspOfASLP_monad_morphism :
+  @MonadMorphism ASLP ASP Monad_ASLP Monad_ASP Eq1_ASLP Eq1_ASP (fun A => @aspOfASLP unit A).
 Proof.
-  apply (proj2 (ordASLPSt_get _ _)). intros pre r H0.
-  pose proof (proj1 (getASLPSt_of _ _ _) H0) as H. clear H0.
-  apply (proj2 (getASLPSt_of _ _ _)). unfold aslpR0, aslpR1 in *.
-  destruct H as [[s [Hp Hr]] | Hall].
-  - subst r. destruct s.
-    + right. intros t [_ Ht]. discriminate Ht.
-    + left. exists false. split; [ exact Hp | split; reflexivity ].
-  - right. intros t [Ht Hr]. subst t r. exact (Hall false eq_refl).
+  exact (@arrow_morphism_monad ASLPArr ASPArr _ _ _ _ _ _ _ _ (fun A B => @aspOfASLP A B)
+           aspOfASLP_morphism ArrowLaws_ASPArr unit ArrowApplyLaws_ASPArr).
 Qed.
-Lemma aslp_bind_R1_R0 :
-  ~ ordASLPSt (bind (aslpOfRelSt aslpR1) (fun a => aslpOfRelSt (aslpK a)))
-              (bind (aslpOfRelSt aslpR0) (fun a => aslpOfRelSt (aslpK a))).
+
+Lemma dslpOfASLP_monad_morphism :
+  @MonadMorphism ASLP DSLP Monad_ASLP Monad_DSLP Eq1_ASLP Eq1_DSLP
+    (fun A => @dslpOfASLP unit A).
 Proof.
-  intro H0.
-  pose proof (proj1 (ordASLPSt_get _ _) H0 (fun s => s = true) (tt, false)) as H.
-  clear H0. rewrite !getASLPSt_rel in H. setoid_rewrite aslpRelSt_bind_of in H.
-  unfold aslpR0, aslpR1, aslpK in H. lapply H.
-  - intros [[s [Hs [a [s' [[Hs0 _] _]]]]] | Hall].
-    + congruence.
-    + assert (E : false = true).
-      { apply Hall. exists tt, false. split; [ split; reflexivity | reflexivity ]. }
-      discriminate E.
-  - left. exists true. split; [ reflexivity |]. exists tt, true. split; reflexivity.
+  exact (@arrow_morphism_monad ASLPArr DSLPArr _ _ _ _ _ _ _ _ (fun A B => @dslpOfASLP A B)
+           dslpOfASLP_morphism ArrowLaws_DSLPArr unit ArrowApplyLaws_DSLPArr).
 Qed.
+
+Lemma aspOfASLP_St_morphism S :
+  @MonadMorphism (ASLPSt S) (ASPSt S) (Monad_ASLPSt S) (Monad_ASPSt S) (Eq1_ASLPSt S)
+    (Eq1_ASPSt S) (fun A => @aspOfASLP (unit * S) (A * S)).
+Proof.
+  exact (@arrow_morphism_monad (stateArrT S ASLPArr) (stateArrT S ASPArr) _ _ _ _ _ _ _ _
+           (state_arrow_map S (fun A B => @aspOfASLP A B))
+           (@state_arrow_morphism ASLPArr ASPArr _ _ _ _ _ _ _ _ (fun A B => @aspOfASLP A B)
+              aspOfASLP_morphism ArrowLaws_ASPArr S ArrowApplyLaws_ASPArr)
+           (@ArrowLaws_stateArrT S ASPArr Arrow_ASPArr ArrowEq_ASPArr ArrowLaws_ASPArr) unit
+           (@ArrowApplyLaws_stateArrT S ASPArr Arrow_ASPArr ArrowApply_ASPArr ArrowEq_ASPArr
+              ArrowLaws_ASPArr ArrowApplyLaws_ASPArr)).
+Qed.
+
+Lemma dslpOfASLP_St_morphism S :
+  @MonadMorphism (ASLPSt S) (DSLPSt S) (Monad_ASLPSt S) (Monad_DSLPSt S) (Eq1_ASLPSt S)
+    (Eq1_DSLPSt S) (fun A => @dslpOfASLP (unit * S) (A * S)).
+Proof.
+  exact (@arrow_morphism_monad (stateArrT S ASLPArr) (stateArrT S DSLPArr) _ _ _ _ _ _ _ _
+           (state_arrow_map S (fun A B => @dslpOfASLP A B))
+           (@state_arrow_morphism ASLPArr DSLPArr _ _ _ _ _ _ _ _ (fun A B => @dslpOfASLP A B)
+              dslpOfASLP_morphism ArrowLaws_DSLPArr S ArrowApplyLaws_DSLPArr)
+           (@ArrowLaws_stateArrT S DSLPArr Arrow_DSLPArr ArrowEq_DSLPArr ArrowLaws_DSLPArr) unit
+           (@ArrowApplyLaws_stateArrT S DSLPArr Arrow_DSLPArr ArrowApply_DSLPArr ArrowEq_DSLPArr
+              ArrowLaws_DSLPArr ArrowApplyLaws_DSLPArr)).
+Qed.
+
+Lemma aspOfASLP_StExc_morphism S :
+  @MonadMorphism (ASLPStExc S) (ASPStExc S) (Monad_ASLPStExc S) (Monad_ASPStExc S)
+    (Eq1_ASLPStExc S) (Eq1_ASPStExc S) (fun A => @aspOfASLP (unit * S) (option (A * S))).
+Proof.
+  exact (@arrow_morphism_monad (stateArrT S (optionArrT ASLPArr))
+           (stateArrT S (optionArrT ASPArr)) _ _ _ _ _ _ _ _
+           (state_arrow_map S (option_arrow_map (fun A B => @aspOfASLP A B)))
+           (@state_option_arrow_morphism ASLPArr ASPArr _ _ _ _ _ _ _ _
+              (fun A B => @aspOfASLP A B) aspOfASLP_morphism ArrowLaws_ASPArr S
+              ArrowChoiceLaws_ASPArr ArrowApplyLaws_ASPArr)
+           (@ArrowLaws_stateArrT S (optionArrT ASPArr)
+              (@Arrow_optionArrT ASPArr Arrow_ASPArr ArrowChoice_ASPArr)
+              (@ArrowEq_optionArrT ASPArr ArrowEq_ASPArr)
+              (@ArrowLaws_optionArrT ASPArr Arrow_ASPArr ArrowChoice_ASPArr ArrowEq_ASPArr
+                 ArrowLaws_ASPArr ArrowChoiceLaws_ASPArr))
+           unit
+           (@ArrowApplyLaws_stateArrT S (optionArrT ASPArr)
+              (@Arrow_optionArrT ASPArr Arrow_ASPArr ArrowChoice_ASPArr)
+              (@ArrowApply_optionArrT ASPArr Arrow_ASPArr ArrowChoice_ASPArr ArrowApply_ASPArr)
+              (@ArrowEq_optionArrT ASPArr ArrowEq_ASPArr)
+              (@ArrowLaws_optionArrT ASPArr Arrow_ASPArr ArrowChoice_ASPArr ArrowEq_ASPArr
+                 ArrowLaws_ASPArr ArrowChoiceLaws_ASPArr)
+              (@ArrowApplyLaws_optionArrT ASPArr Arrow_ASPArr ArrowChoice_ASPArr ArrowApply_ASPArr
+                 ArrowEq_ASPArr ArrowLaws_ASPArr ArrowChoiceLaws_ASPArr ArrowApplyLaws_ASPArr))).
+Qed.
+
+Lemma dslpOfASLP_StExc_morphism S :
+  @MonadMorphism (ASLPStExc S) (DSLPStExc S) (Monad_ASLPStExc S) (Monad_DSLPStExc S)
+    (Eq1_ASLPStExc S) (Eq1_DSLPStExc S) (fun A => @dslpOfASLP (unit * S) (option (A * S))).
+Proof.
+  exact (@arrow_morphism_monad (stateArrT S (optionArrT ASLPArr))
+           (stateArrT S (optionArrT DSLPArr)) _ _ _ _ _ _ _ _
+           (state_arrow_map S (option_arrow_map (fun A B => @dslpOfASLP A B)))
+           (@state_option_arrow_morphism ASLPArr DSLPArr _ _ _ _ _ _ _ _
+              (fun A B => @dslpOfASLP A B) dslpOfASLP_morphism ArrowLaws_DSLPArr S
+              ArrowChoiceLaws_DSLPArr ArrowApplyLaws_DSLPArr)
+           (@ArrowLaws_stateArrT S (optionArrT DSLPArr)
+              (@Arrow_optionArrT DSLPArr Arrow_DSLPArr ArrowChoice_DSLPArr)
+              (@ArrowEq_optionArrT DSLPArr ArrowEq_DSLPArr)
+              (@ArrowLaws_optionArrT DSLPArr Arrow_DSLPArr ArrowChoice_DSLPArr ArrowEq_DSLPArr
+                 ArrowLaws_DSLPArr ArrowChoiceLaws_DSLPArr))
+           unit
+           (@ArrowApplyLaws_stateArrT S (optionArrT DSLPArr)
+              (@Arrow_optionArrT DSLPArr Arrow_DSLPArr ArrowChoice_DSLPArr)
+              (@ArrowApply_optionArrT DSLPArr Arrow_DSLPArr ArrowChoice_DSLPArr ArrowApply_DSLPArr)
+              (@ArrowEq_optionArrT DSLPArr ArrowEq_DSLPArr)
+              (@ArrowLaws_optionArrT DSLPArr Arrow_DSLPArr ArrowChoice_DSLPArr ArrowEq_DSLPArr
+                 ArrowLaws_DSLPArr ArrowChoiceLaws_DSLPArr)
+              (@ArrowApplyLaws_optionArrT DSLPArr Arrow_DSLPArr ArrowChoice_DSLPArr
+                 ArrowApply_DSLPArr ArrowEq_DSLPArr ArrowLaws_DSLPArr ArrowChoiceLaws_DSLPArr
+                 ArrowApplyLaws_DSLPArr))).
+Qed.
+
+(** ** [ret] and [bind] through the components *)
+
+Lemma getASLPPure_ret {A} (x : A) p a :
+  getASLPPure (ret x) p a
+  <-> ASPMonad.getASP (retASP x) p a \/ DSLPMonad.getDSLP (retDSLP x) p a.
+Proof.
+  pose proof (mm_ret aspOfASLP_monad_morphism x (fun _ => p) a) as Ha.
+  pose proof (mm_ret dslpOfASLP_monad_morphism x (fun _ => p) a) as Hd.
+  etransitivity; [ exact (aslp_split _ (fun _ => p) a) |].
+  split; intros [H | H].
+  - left. exact (proj1 Ha H).
+  - right. exact (proj1 Hd H).
+  - left. exact (proj2 Ha H).
+  - right. exact (proj2 Hd H).
+Qed.
+
+Lemma getASLPPure_bind {A B} (m : ASLP A) (k : A -> ASLP B) p b :
+  getASLPPure (bind m k) p b
+  <-> ASPMonad.getASP (bindASP (aspOfASLP m) (fun a => aspOfASLP (k a))) p b
+      \/ DSLPMonad.getDSLP (bindDSLP (dslpOfASLP m) (fun a => dslpOfASLP (k a))) p b.
+Proof.
+  pose proof (mm_bind aspOfASLP_monad_morphism m k (fun _ => p) b) as Ha.
+  pose proof (mm_bind dslpOfASLP_monad_morphism m k (fun _ => p) b) as Hd.
+  etransitivity; [ exact (aslp_split _ (fun _ => p) b) |].
+  split; intros [H | H].
+  - left. exact (proj1 Ha H).
+  - right. exact (proj1 Hd H).
+  - left. exact (proj2 Ha H).
+  - right. exact (proj2 Hd H).
+Qed.
+
+Lemma getASLPSt_ret {S A} (x : A) pre r :
+  getASLPSt (@ret (ASLPSt S) (Monad_ASLPSt S) A x) pre r
+  <-> @getASPSt S A (@retASPSt S A x) pre r \/ @getDSLPSt S A (@retDSLPSt S A x) pre r.
+Proof.
+  pose proof (mm_ret (aspOfASLP_St_morphism S) x (fun p => pre (snd p)) r) as Ha.
+  pose proof (mm_ret (dslpOfASLP_St_morphism S) x (fun p => pre (snd p)) r) as Hd.
+  etransitivity; [ exact (aslp_split _ (fun p => pre (snd p)) r) |].
+  split; intros [H | H].
+  - left. exact (proj1 Ha H).
+  - right. exact (proj1 Hd H).
+  - left. exact (proj2 Ha H).
+  - right. exact (proj2 Hd H).
+Qed.
+
+Lemma getASLPSt_bind {S A B} (m : ASLPSt S A) (k : A -> ASLPSt S B) pre r :
+  getASLPSt (@bind (ASLPSt S) (Monad_ASLPSt S) A B m k) pre r
+  <-> @getASPSt S B (@bindASPSt S A B (aspOfASLP m) (fun a => aspOfASLP (k a))) pre r
+      \/ @getDSLPSt S B (@bindDSLPSt S A B (dslpOfASLP m) (fun a => dslpOfASLP (k a))) pre r.
+Proof.
+  pose proof (mm_bind (aspOfASLP_St_morphism S) m k (fun p => pre (snd p)) r) as Ha.
+  pose proof (mm_bind (dslpOfASLP_St_morphism S) m k (fun p => pre (snd p)) r) as Hd.
+  etransitivity; [ exact (aslp_split _ (fun p => pre (snd p)) r) |].
+  split; intros [H | H].
+  - left. exact (proj1 Ha H).
+  - right. exact (proj1 Hd H).
+  - left. exact (proj2 Ha H).
+  - right. exact (proj2 Hd H).
+Qed.
+
+Lemma getASLPStExc_ret {S A} (x : A) pre r :
+  getASLPStExc (@ret (ASLPStExc S) (Monad_ASLPStExc S) A x) pre r
+  <-> @getASPStExc S A (@retASPStExc S A x) pre r
+      \/ @getDSLPStExc S A (@retDSLPStExc S A x) pre r.
+Proof.
+  pose proof (mm_ret (aspOfASLP_StExc_morphism S) x (fun p => pre (snd p)) r) as Ha.
+  pose proof (mm_ret (dslpOfASLP_StExc_morphism S) x (fun p => pre (snd p)) r) as Hd.
+  etransitivity; [ exact (aslp_split _ (fun p => pre (snd p)) r) |].
+  split; intros [H | H].
+  - left. exact (proj1 Ha H).
+  - right. exact (proj1 Hd H).
+  - left. exact (proj2 Ha H).
+  - right. exact (proj2 Hd H).
+Qed.
+
+Lemma getASLPStExc_bind {S A B} (m : ASLPStExc S A) (k : A -> ASLPStExc S B) pre r :
+  getASLPStExc (@bind (ASLPStExc S) (Monad_ASLPStExc S) A B m k) pre r
+  <-> @getASPStExc S B (@bindASPStExc S A B (aspOfASLP m) (fun a => aspOfASLP (k a))) pre r
+      \/ @getDSLPStExc S B
+           (@bindDSLPStExc S A B (dslpOfASLP m) (fun a => dslpOfASLP (k a))) pre r.
+Proof.
+  pose proof (mm_bind (aspOfASLP_StExc_morphism S) m k (fun p => pre (snd p)) r) as Ha.
+  pose proof (mm_bind (dslpOfASLP_StExc_morphism S) m k (fun p => pre (snd p)) r) as Hd.
+  etransitivity; [ exact (aslp_split _ (fun p => pre (snd p)) r) |].
+  split; intros [H | H].
+  - left. exact (proj1 Ha H).
+  - right. exact (proj1 Hd H).
+  - left. exact (proj2 Ha H).
+  - right. exact (proj2 Hd H).
+Qed.
+
+(** ** No ordered monad on stateful ASLP
+
+    [aslpFrom t y0] accepts [y0] at the preconditions holding at [t], and
+    every other outcome at every precondition.  [aslpEverywhere HS y0]
+    accepts [y0] at the preconditions holding at some state, and every
+    other outcome at every precondition.  Once [S] has two distinct states
+    [s0] and [s1], [ret tt] is below [aslpFrom s0 (tt, s0)].  Followed by
+    [aslpEverywhere], [ret tt] accepts [(tt, s0)] at the precondition
+    [s = s1], but [aslpFrom s0 (tt, s0)] does not: the ASP and the DSLP
+    component of that [bind] both need the precondition at [s0]. *)
+
+#[program] Definition aslpFrom {S Y} (t : S) (y0 : Y) : ASLPArr (unit * S) Y :=
+  fun (P : unit * S -> Prop) (y : Y) => y = y0 -> P (tt, t).
+Next Obligation.
+  split; [| split ].
+  - intros P Q HPQ y H Ey. exact (HPQ _ (H Ey)).
+  - intros y _. exact I.
+  - intros J [j0] p y. split.
+    + intro H. destruct (classic (y = y0)) as [Ey | Hn].
+      * destruct (H Ey) as [j Hj]. exists j. intros _. exact Hj.
+      * exists j0. intro Ey. exact (False_ind _ (Hn Ey)).
+    + intros [j Hj] Ey. exists j. exact (Hj Ey).
+Qed.
+
+#[program] Definition aslpEverywhere {S Y} (HS : inhabited S) (y0 : Y) : ASLPArr (unit * S) Y :=
+  fun (P : unit * S -> Prop) (y : Y) => y = y0 -> exists s, P (tt, s).
+Next Obligation.
+  split; [| split ].
+  - intros P Q HPQ y H Ey. destruct (H Ey) as [s Hs]. exists s. exact (HPQ _ Hs).
+  - intros y _. destruct HS as [s]. exists s. exact I.
+  - intros J [j0] p y. split.
+    + intro H. destruct (classic (y = y0)) as [Ey | Hn].
+      * destruct (H Ey) as [s [j Hj]]. exists j. intros _. exists s. exact Hj.
+      * exists j0. intro Ey. exact (False_ind _ (Hn Ey)).
+    + intros [j Hj] Ey. destruct (Hj Ey) as [s Hs]. exists s. exists j. exact Hs.
+Qed.
+
+Lemma aspOfASLP_aslpFrom {S Y} (t : S) (y0 : Y) (Q : unit * S -> Prop) y :
+  aspOfASLP (aslpFrom t y0) Q y <-> y = y0 /\ Q (tt, t).
+Proof.
+  change ((y = y0 -> Q (tt, t)) /\ ~ (y = y0 -> False) <-> y = y0 /\ Q (tt, t)).
+  split.
+  - intros [H Hn]. pose proof (NNPP _ Hn) as Ey. exact (conj Ey (H Ey)).
+  - intros [Ey HQ]. split; [ intros _; exact HQ | intro Hn; exact (Hn Ey) ].
+Qed.
+
+Lemma dslpOfASLP_aslpFrom {S Y} (t : S) (y0 : Y) (Q : unit * S -> Prop) y :
+  dslpOfASLP (aslpFrom t y0) Q y <-> (y = y0 -> Q (tt, t)).
+Proof.
+  change (~ (y = y0 -> ~ Q (tt, t)) \/ (y = y0 -> False) <-> (y = y0 -> Q (tt, t))).
+  split.
+  - intros [Hn | Hf] Ey.
+    + apply NNPP. intro HnQ. apply Hn. intros _. exact HnQ.
+    + exfalso. exact (Hf Ey).
+  - intro H. destruct (classic (y = y0)) as [Ey | Hne].
+    + left. intro Hc. exact (Hc Ey (H Ey)).
+    + right. exact Hne.
+Qed.
+
+Lemma aspOfASLP_aslpEverywhere {S Y} (HS : inhabited S) (y0 : Y) (Q : unit * S -> Prop) y :
+  aspOfASLP (aslpEverywhere HS y0) Q y <-> y = y0 /\ exists s, Q (tt, s).
+Proof.
+  change ((y = y0 -> exists s, Q (tt, s)) /\ ~ (y = y0 -> exists s : S, False)
+          <-> y = y0 /\ exists s, Q (tt, s)).
+  split.
+  - intros [H Hn]. assert (Ey : y = y0).
+    { apply NNPP. intro Hne. apply Hn. intro Ey. exfalso. exact (Hne Ey). }
+    exact (conj Ey (H Ey)).
+  - intros [Ey HQ]. split; [ intros _; exact HQ |]. intro Hf. destruct (Hf Ey) as [_ []].
+Qed.
+
+Lemma dslpOfASLP_aslpEverywhere {S Y} (HS : inhabited S) (y0 : Y) (Q : unit * S -> Prop) y :
+  dslpOfASLP (aslpEverywhere HS y0) Q y <-> (y = y0 -> forall s, Q (tt, s)).
+Proof.
+  change (~ (y = y0 -> exists s, ~ Q (tt, s)) \/ (y = y0 -> exists s : S, False)
+          <-> (y = y0 -> forall s, Q (tt, s))).
+  split.
+  - intros [Hn | Hf] Ey s.
+    + apply NNPP. intro HnQ. apply Hn. intros _. exists s. exact HnQ.
+    + destruct (Hf Ey) as [_ []].
+  - intro H. destruct (classic (y = y0)) as [Ey | Hne].
+    + left. intro Hc. destruct (Hc Ey) as [s Hs]. exact (Hs (H Ey s)).
+    + right. intro Ey. exfalso. exact (Hne Ey).
+Qed.
+
+Theorem not_OrderedMonad_ASLPSt_two_states {S} (s0 s1 : S) :
+  s0 <> s1 -> ~ @OrderedMonad (ASLPSt S) (Monad_ASLPSt S) (Eq1_ASLPSt S) (@ordASLPSt S).
+Proof.
+  intro Hne.
+  refine (@not_OrderedMonad (ASLPSt S) (Monad_ASLPSt S) (Eq1_ASLPSt S) (@ordASLPSt S) unit unit
+            (@ret (ASLPSt S) (Monad_ASLPSt S) unit tt) (aslpFrom s0 (tt, s0))
+            (fun _ => aslpEverywhere (inhabits s0) (tt, s0)) _ _ _).
+  - intros a P r H. exact H.
+  - apply (proj2 (ordASLPSt_get _ _)). intros pre r H Er. subst r.
+    destruct (proj1 (getASLPSt_ret tt pre (tt, s0)) H) as [Ha | Hd].
+    + destruct (proj1 (getASPSt_ret S tt pre (tt, s0)) Ha) as [s [Hp E]].
+      injection E as Es. subst s. exact Hp.
+    + exact (proj1 (getDSLPSt_ret S tt pre (tt, s0)) Hd s0 eq_refl).
+  - intro H.
+    assert (Hr : getASLPSt (@bind (ASLPSt S) (Monad_ASLPSt S) unit unit
+                              (@ret (ASLPSt S) (Monad_ASLPSt S) unit tt)
+                              (fun _ => aslpEverywhere (inhabits s0) (tt, s0)))
+                   (fun s => s = s1) (tt, s0)).
+    { apply (proj2 (@bind_ret_l (ASLPSt S) (Eq1_ASLPSt S) (Monad_ASLPSt S) (MonadLawsE_ASLPSt S)
+                      unit unit (fun _ => aslpEverywhere (inhabits s0) (tt, s0)) tt
+                      (fun p => snd p = s1) (tt, s0))).
+      intros _. exists s1. exact eq_refl. }
+    destruct (proj1 (getASLPSt_bind _ _ _ _) (proj1 (ordASLPSt_get _ _) H _ _ Hr))
+      as [Ha | Hd].
+    + destruct (proj1 (getASPSt_bind_formula S _ _ _ _) Ha) as [[] Hk].
+      destruct (proj1 (aspOfASLP_aslpEverywhere _ _ _ _) Hk) as [_ [s Hs]].
+      destruct (proj1 (aspOfASLP_aslpFrom _ _ _ _) Hs) as [_ Hp].
+      exact (Hne Hp).
+    + pose proof (proj1 (getDSLPSt_bind_formula S _ _ _ _) Hd tt) as Hk.
+      pose proof (proj1 (dslpOfASLP_aslpEverywhere _ _ _ _) Hk eq_refl s0) as Hs.
+      exact (Hne (proj1 (dslpOfASLP_aslpFrom _ _ _ _) Hs eq_refl)).
+Qed.
+
 Theorem not_OrderedMonad_ASLPSt :
   ~ @OrderedMonad (ASLPSt bool) (Monad_ASLPSt bool) (Eq1_ASLPSt bool) (@ordASLPSt bool).
+Proof. apply (not_OrderedMonad_ASLPSt_two_states false true). discriminate. Qed.
+
+(** With exceptions, the same witnesses with the terminating outcome
+    [(tt, s0)] read as [Some (tt, s0)]. *)
+
+Theorem not_OrderedMonad_ASLPStExc_two_states {S} (s0 s1 : S) :
+  s0 <> s1 ->
+  ~ @OrderedMonad (ASLPStExc S) (Monad_ASLPStExc S) (Eq1_ASLPStExc S) (@ordASLPStExc S).
 Proof.
-  intros [_ _ Hbind]. apply aslp_bind_R1_R0.
-  apply (Hbind unit unit _ _ aslp_R1_le_R0). intros a P b Hb. exact Hb.
+  intro Hne.
+  refine (@not_OrderedMonad (ASLPStExc S) (Monad_ASLPStExc S) (Eq1_ASLPStExc S)
+            (@ordASLPStExc S) unit unit (@ret (ASLPStExc S) (Monad_ASLPStExc S) unit tt)
+            (aslpFrom s0 (Some (tt, s0)))
+            (fun _ => aslpEverywhere (inhabits s0) (Some (tt, s0))) _ _ _).
+  - intros a P r H. exact H.
+  - apply (proj2 (ordASLPStExc_get _ _)). intros pre r H Er. subst r.
+    destruct (proj1 (getASLPStExc_ret tt pre (Some (tt, s0))) H) as [Ha | Hd].
+    + destruct (proj1 (getASPStExc_ret S tt pre (Some (tt, s0))) Ha) as [s [Hp E]].
+      injection E as Es. subst s. exact Hp.
+    + exact (proj1 (getDSLPStExc_ret S tt pre (Some (tt, s0))) Hd s0 eq_refl).
+  - intro H.
+    assert (Hr : getASLPStExc (@bind (ASLPStExc S) (Monad_ASLPStExc S) unit unit
+                                 (@ret (ASLPStExc S) (Monad_ASLPStExc S) unit tt)
+                                 (fun _ => aslpEverywhere (inhabits s0) (Some (tt, s0))))
+                   (fun s => s = s1) (Some (tt, s0))).
+    { apply (proj2 (@bind_ret_l (ASLPStExc S) (Eq1_ASLPStExc S) (Monad_ASLPStExc S)
+                      (MonadLawsE_ASLPStExc S) unit unit
+                      (fun _ => aslpEverywhere (inhabits s0) (Some (tt, s0))) tt
+                      (fun p => snd p = s1) (Some (tt, s0)))).
+      intros _. exists s1. exact eq_refl. }
+    destruct (proj1 (getASLPStExc_bind _ _ _ _) (proj1 (ordASLPStExc_get _ _) H _ _ Hr))
+      as [Ha | Hd].
+    + destruct (proj1 (getASPStExc_bind_formula S _ _ _ _) Ha) as [[[] Hk] | [E _]];
+        [| discriminate E ].
+      destruct (proj1 (aspOfASLP_aslpEverywhere _ _ _ _) Hk) as [_ [s Hs]].
+      destruct (proj1 (aspOfASLP_aslpFrom _ _ _ _) Hs) as [_ Hp].
+      exact (Hne Hp).
+    + pose proof (proj1 (proj1 (getDSLPStExc_bind_formula S _ _ _ _) Hd) tt) as Hk.
+      pose proof (proj1 (dslpOfASLP_aslpEverywhere _ _ _ _) Hk eq_refl s0) as Hs.
+      exact (Hne (proj1 (dslpOfASLP_aslpFrom _ _ _ _) Hs eq_refl)).
 Qed.
+
+Theorem not_OrderedMonad_ASLPStExc :
+  ~ @OrderedMonad (ASLPStExc bool) (Monad_ASLPStExc bool) (Eq1_ASLPStExc bool)
+      (@ordASLPStExc bool).
+Proof. apply (not_OrderedMonad_ASLPStExc_two_states false true). discriminate. Qed.
 
 (** ** No bind on [ASLPSt bool] is left-unital and monotone
 
@@ -208,136 +505,61 @@ Proof.
   rewrite <- Hf in Htr. discriminate Htr.
 Qed.
 
-(** ** With exceptions
-
-    The witnesses of [not_OrderedMonad_ASLPSt], the terminating outcome
-    [(tt, s)] read as [Some (tt, s)]. *)
-
-Lemma getASLPStExc_rel {S A} (w : ASLPStExc S A) pre r :
-  getASLPStExc w pre r <-> (exists s, pre s /\ aslpRel w (tt, s) r) \/ (forall s, aslpRel w (tt, s) r -> pre s).
-Proof.
-  unfold getASLPStExc. rewrite aslpRel_spec. unfold aslpOf, aspOf, dslpOf. split.
-  - intros [[[[] s] [Hp Hr]] | Hall];
-      [ left; exists s; split; assumption | right; intros s' Hs'; exact (Hall (tt, s') Hs') ].
-  - intros [[s [Hp Hr]] | Hall];
-      [ left; exists (tt, s); split; assumption | right; intros [[] s'] Hs'; exact (Hall s' Hs') ].
-Qed.
-Lemma aslpRelStExc_of {S A} (R : S -> option (A * S) -> Prop) s r :
-  aslpRel (aslpOfRelStExc R) (tt, s) r <-> R s r.
-Proof. exact (aslpRel_ofRelArr (fun (p : unit * S) r => R (snd p) r) (tt, s) r). Qed.
-Lemma ordASLPStExc_get {S A} (m n : ASLPStExc S A) :
-  ordASLPStExc m n <-> (forall pre r, getASLPStExc m pre r -> getASLPStExc n pre r).
-Proof.
-  split.
-  - intros H pre r. apply H.
-  - intros H P r HP.
-    refine (proj1 (getASLP_cong n (fun p => P (tt, snd p)) P r _) _);
-      [ intros [[] s]; reflexivity |].
-    apply (H (fun s => P (tt, s)) r).
-    refine (proj1 (getASLP_cong m P (fun p => P (tt, snd p)) r _) HP).
-    intros [[] s]; reflexivity.
-Qed.
-Lemma aslpRelStExc_bind_of {S A B} (R : S -> option (A * S) -> Prop)
-    (K : A -> S -> option (B * S) -> Prop) s o :
-  aslpRel (bind (aslpOfRelStExc R) (fun a => aslpOfRelStExc (K a))) (tt, s) o
-  <-> exists o1, R s o1 /\ match o1 with Some (a, s') => K a s' o | None => o = None end.
-Proof.
-  etransitivity;
-    [ exact (@relE_bind ASLPArr Arrow_ASLPArr ArrowApply_ASLPArr RelArrow_ASLPArr
-               RelArrowApply_ASLPArr ArrowChoice_ASLPArr RelArrowChoice_ASLPArr
-               S unit A B (aslpOfRelStExc R) (fun a => aslpOfRelStExc (K a)) tt s o) |].
-  split; intros [o1 [H1 H2]]; exists o1.
-  - split; [ exact (proj1 (aslpRelStExc_of R s o1) H1) |].
-    destruct o1 as [[a s']|]; [ exact (proj1 (aslpRelStExc_of (K a) s' o) H2) | exact H2 ].
-  - split; [ exact (proj2 (aslpRelStExc_of R s o1) H1) |].
-    destruct o1 as [[a s']|]; [ exact (proj2 (aslpRelStExc_of (K a) s' o) H2) | exact H2 ].
-Qed.
-
-Definition aslpR0E (s : bool) (r : option (unit * bool)) : Prop := s = false /\ r = Some (tt, false).
-Definition aslpR1E (s : bool) (r : option (unit * bool)) : Prop := r = Some (tt, s).
-Definition aslpKE (_ : unit) (_ : bool) (r : option (unit * bool)) : Prop := r = Some (tt, false).
-Lemma aslp_R1E_le_R0E : ordASLPStExc (aslpOfRelStExc aslpR1E) (aslpOfRelStExc aslpR0E).
-Proof.
-  apply (proj2 (ordASLPStExc_get _ _)). intros pre r H0.
-  pose proof (proj1 (getASLPStExc_of _ _ _) H0) as H. clear H0.
-  apply (proj2 (getASLPStExc_of _ _ _)). unfold aslpR0E, aslpR1E in *.
-  destruct H as [[s [Hp Hr]] | Hall].
-  - subst r. destruct s.
-    + right. intros t [_ Ht]. discriminate Ht.
-    + left. exists false. split; [ exact Hp | split; reflexivity ].
-  - right. intros t [Ht Hr]. subst t r. exact (Hall false eq_refl).
-Qed.
-Lemma aslp_bind_R1E_R0E :
-  ~ ordASLPStExc (bind (aslpOfRelStExc aslpR1E) (fun a => aslpOfRelStExc (aslpKE a)))
-                 (bind (aslpOfRelStExc aslpR0E) (fun a => aslpOfRelStExc (aslpKE a))).
-Proof.
-  intro H0.
-  pose proof (proj1 (ordASLPStExc_get _ _) H0 (fun s => s = true) (Some (tt, false))) as H.
-  clear H0. rewrite !getASLPStExc_rel in H. setoid_rewrite aslpRelStExc_bind_of in H.
-  unfold aslpR0E, aslpR1E, aslpKE in H. lapply H.
-  - intros [[s [Hs [o1 [[Hs0 _] _]]]] | Hall].
-    + congruence.
-    + assert (E : false = true).
-      { apply Hall. exists (Some (tt, false)). split; [ split; reflexivity | reflexivity ]. }
-      discriminate E.
-  - left. exists true. split; [ reflexivity |]. exists (Some (tt, true)). split; reflexivity.
-Qed.
-Theorem not_OrderedMonad_ASLPStExc :
-  ~ @OrderedMonad (ASLPStExc bool) (Monad_ASLPStExc bool) (Eq1_ASLPStExc bool) (@ordASLPStExc bool).
-Proof.
-  intros [_ _ Hbind]. apply aslp_bind_R1E_R0E.
-  apply (Hbind unit unit _ _ aslp_R1E_le_R0E). intros a P b Hb. exact Hb.
-Qed.
-
 (** ** Without state, ASLP is DSLP
 
-    The dual of the collapse in [DSPMonad.v].  At input [unit] the ASP
-    disjunct of an ASLP reading implies the DSLP one ([aslpOf_unit]), so the
-    two healthiness conditions cut the same transformers out of
-    [SPArrT unit A] ([dslp_aslp_unit_hom], [aslp_dslp_unit_hom]), and the
-    identity on transformers is an isomorphism between the monads [ASLP] and
-    [DSLP]: [aslp_to_dslp] and [dslp_to_aslp] are mutually inverse, preserve
-    [ret] and [bind], and carry the pointwise orders to each other.
+    The dual of the collapse in [DSPMonad.v].  At input [unit] a
+    precondition is a single proposition: a monotone, terminating
+    transformer accepts [a] at [P] exactly when [P tt] holds or it accepts
+    [a] at the false predicate ([sp_unit_terminating]).  So the two
+    healthiness conditions cut the same transformers out of
+    [SPArrT unit A] ([dslp_aslp_unit_hom], [aslp_dslp_unit_hom]), an ASLP
+    element is its DSLP component ([aslp_to_dslp_dslpOfASLP]), and the
+    identity on transformers is an isomorphism between the monads [ASLP]
+    and [DSLP]: [aslp_to_dslp] and [dslp_to_aslp] are mutually inverse,
+    preserve [ret] and [bind], and carry the pointwise orders to each
+    other.
 
     The two monads are given independently, each by its own arrow, so
     preservation of [ret] and [bind] is a theorem, and with it the ordered
-    monad structure of [ASLP] ([OrderedMonad_ASLP]).  Only [aslpOf_unit] is
-    constructive: an ASLP element preserves joins, and is read through its
-    relation, classically. *)
+    monad structure of [ASLP] ([OrderedMonad_ASLP]).  [sp_unit_terminating],
+    and with it everything below, is classical. *)
 
-Lemma aslpOf_unit {A} (R : SPureArr unit A) (P : unit -> Prop) (a : A) :
-  aslpOf R P a <-> dslpOf R P a.
+Lemma sp_unit_terminating {A} (w : SPArrT unit A) :
+  sp_monotone w -> sp_terminating w ->
+  forall P a, w P a <-> P tt \/ w (fun _ => False) a.
 Proof.
-  unfold aslpOf, aspOf, dslpOf, asp, dslp. split.
-  - intros [[[] [Hp _]] | H].
-    + intros [] _. exact Hp.
-    + exact H.
-  - intro H. right. exact H.
+  intros Hm Ht P a. split.
+  - intro H. destruct (classic (P tt)) as [Hp | Hn]; [ left; exact Hp | right ].
+    refine (Hm P (fun _ => False) _ a H). intros [] Hp. exact (Hn Hp).
+  - intros [Hp | Hb].
+    + refine (Hm (fun _ => True) P _ a (Ht a)). intros [] _. exact Hp.
+    + refine (Hm (fun _ => False) P _ a Hb). intros _ [].
 Qed.
 
 Lemma dslp_aslp_unit_hom {A} (w : SPArrT unit A) :
   sp_monotone w /\ sp_terminating w /\ sp_conjunctive w ->
   sp_monotone w /\ sp_terminating w /\ sp_disjunctive w.
 Proof.
-  intro H. apply aslp_healthy_hom.
-  exists (dslpRelT w). intros P y.
-  etransitivity; [ exact (dslp_hom_meet w H P y) |].
-  symmetry. exact (aslpOf_unit (dslpRelT w) P y).
+  intros [Hm [Ht _]]. split; [ exact Hm | split; [ exact Ht |] ].
+  intros J [j0] p b. split.
+  - intro H. destruct (proj1 (sp_unit_terminating w Hm Ht _ b) H) as [[i Hi] | Hb].
+    + exists i. exact (proj2 (sp_unit_terminating w Hm Ht (p i) b) (or_introl Hi)).
+    + exists j0. exact (proj2 (sp_unit_terminating w Hm Ht (p j0) b) (or_intror Hb)).
+  - intros [i H].
+    exact (Hm (p i) (fun u => exists i, p i u) (fun u Hu => ex_intro _ i Hu) b H).
 Qed.
 
 Lemma aslp_dslp_unit_hom {A} (w : SPArrT unit A) :
   sp_monotone w /\ sp_terminating w /\ sp_disjunctive w ->
   sp_monotone w /\ sp_terminating w /\ sp_conjunctive w.
 Proof.
-  intro H. destruct (aslp_hom_healthy w H) as [R HR].
-  apply dslp_meet_hom. intros P b.
-  etransitivity; [ exact (HR P b) |].
-  etransitivity; [ exact (aslpOf_unit R P b) |].
-  split.
-  - intros Hd a Ha. apply Ha.
-    exact (proj2 (HR P b) (proj2 (aslpOf_unit R P b) Hd)).
-  - intros Hall x Hx. apply Hall. intros Q HQ.
-    exact (proj1 (aslpOf_unit R Q b) (proj1 (HR Q b) HQ) x Hx).
+  intros [Hm [Ht _]]. split; [ exact Hm | split; [ exact Ht |] ].
+  intros J _ p b. split.
+  - intros H j. exact (Hm (fun u => forall i, p i u) (p j) (fun u Hu => Hu j) b H).
+  - intro H. apply (proj2 (sp_unit_terminating w Hm Ht _ b)).
+    destruct (classic (w (fun _ => False) b)) as [Hb | Hnb]; [ right; exact Hb | left ].
+    intro i. destruct (proj1 (sp_unit_terminating w Hm Ht (p i) b) (H i)) as [Hi | Hb];
+      [ exact Hi | exact (False_ind _ (Hnb Hb)) ].
 Qed.
 
 Definition aslp_to_dslp {A} (l : ASLP A) : DSLP A :=
@@ -370,6 +592,76 @@ Lemma ordDSLP_dslp_to_aslp {A} (n n' : DSLP A) :
   ordDSLP n n' <-> ordASLP (dslp_to_aslp n) (dslp_to_aslp n').
 Proof. split; intro H; exact H. Qed.
 
+Lemma aslp_to_dslp_dslpOfASLP {A} (l : ASLP A) :
+  @eq1 DSLP Eq1_DSLP A (aslp_to_dslp l) (dslpOfASLP l).
+Proof.
+  destruct (proj2_sig l) as [Hm [Ht _]].
+  intros P a. split.
+  - intro H. destruct (classic (getASLP l (fun _ => False) a)) as [Hb | Hnb];
+      [ right; exact Hb | left ].
+    intro Hc. destruct (proj1 (sp_unit_terminating (getASLP l) Hm Ht P a) H) as [Hp | Hb];
+      [| exact (Hnb Hb) ].
+    destruct (proj1 (sp_unit_terminating (getASLP l) Hm Ht (fun x => ~ P x) a) Hc)
+      as [Hn | Hb]; [ exact (Hn Hp) | exact (Hnb Hb) ].
+  - intro H. exact (proj2 (aslp_split l P a) (or_intror H)).
+Qed.
+
+(** So without state ASLP is a specification monad under its own order: the
+    order and its laws are DSLP's, pulled back along [aslp_to_dslp]. *)
+
+Lemma aslp_to_dslp_morphism :
+  @MonadMorphism ASLP DSLP Monad_ASLP Monad_DSLP Eq1_ASLP Eq1_DSLP
+    (fun A => @aslp_to_dslp A).
+Proof.
+  exact (@MonadMorphism_ext ASLP DSLP Monad_ASLP Monad_DSLP Eq1_ASLP Eq1_DSLP
+           Eq1Equivalence_DSLP MonadLawsE_DSLP (fun A => @aslp_to_dslp A)
+           (fun A => @dslpOfASLP unit A) (fun A l => aslp_to_dslp_dslpOfASLP l)
+           dslpOfASLP_monad_morphism).
+Qed.
+
+Lemma dslp_to_aslp_morphism :
+  @MonadMorphism DSLP ASLP Monad_DSLP Monad_ASLP Eq1_DSLP Eq1_ASLP
+    (fun A => @dslp_to_aslp A).
+Proof.
+  constructor.
+  - intros A x y H P a. exact (H P a).
+  - intros A x P a. exact (iff_sym (mm_ret aslp_to_dslp_morphism x P a)).
+  - intros A B m k P b.
+    etransitivity;
+      [| exact (iff_sym (mm_bind aslp_to_dslp_morphism (dslp_to_aslp m)
+                           (fun a => dslp_to_aslp (k a)) P b)) ].
+    exact (@Proper_bind DSLP Eq1_DSLP Monad_DSLP MonadLawsE_DSLP A B
+             m (aslp_to_dslp (dslp_to_aslp m)) (fun P a => iff_refl _)
+             k (fun a => aslp_to_dslp (dslp_to_aslp (k a))) (fun a P b => iff_refl _) P b).
+Qed.
+
+Theorem OrderedMonad_ASLP : @OrderedMonad ASLP Monad_ASLP Eq1_ASLP (@ordASLP).
+Proof.
+  exact (OrderedMonad_pullback (fun A => @aslp_to_dslp A) (@ordDSLP)
+           aslp_to_dslp_morphism OrderedMonad_DSLP).
+Qed.
+
+(* ================================================================= *)
+(** ** Readings through relations                                    *)
+(* ================================================================= *)
+
+Definition aslpOfRelSt {S A} (R : S -> A * S -> Prop) : ASLPSt S A :=
+  aslpOfRelArr (fun (p : unit * S) r => R (snd p) r).
+Lemma getASLPSt_rel {S A} (w : ASLPSt S A) pre r :
+  getASLPSt w pre r <-> (exists s, pre s /\ aslpRel w (tt, s) r) \/ (forall s, aslpRel w (tt, s) r -> pre s).
+Proof.
+  unfold getASLPSt. rewrite aslpRel_spec. unfold aslpOf, aspOf, dslpOf. split.
+  - intros [[[[] s] [Hp Hr]] | Hall];
+      [ left; exists s; split; assumption | right; intros s' Hs'; exact (Hall (tt, s') Hs') ].
+  - intros [[s [Hp Hr]] | Hall];
+      [ left; exists (tt, s); split; assumption | right; intros [[] s'] Hs'; exact (Hall s' Hs') ].
+Qed.
+Lemma aslpRelSt_of {S A} (R : S -> A * S -> Prop) s r : aslpRel (aslpOfRelSt R) (tt, s) r <-> R s r.
+Proof. exact (aslpRel_ofRelArr (fun (p : unit * S) r => R (snd p) r) (tt, s) r). Qed.
+Lemma getASLPSt_of {S A} (R : S -> A * S -> Prop) pre r :
+  getASLPSt (aslpOfRelSt R) pre r <-> (exists s, pre s /\ R s r) \/ (forall s, R s r -> pre s).
+Proof. rewrite getASLPSt_rel. setoid_rewrite aslpRelSt_of. reflexivity. Qed.
+
 (** The two elements denote one relation. *)
 Lemma aslp_to_dslp_rel {A} (l : ASLP A) i a :
   dslpRel (aslp_to_dslp l) i a <-> aslpRel l i a.
@@ -383,96 +675,6 @@ Proof.
     + refine (Hm _ _ _ a (Ht a)). intros [] _. reflexivity.
   - intros [Hn _] P HP. apply NNPP. intro Hp. apply Hn.
     refine (Hm _ _ _ a HP). intros [] Hx. exact (Hp Hx).
-Qed.
-
-Lemma dslp_to_aslp_rel {A} (n : DSLP A) i a :
-  aslpRel (dslp_to_aslp n) i a <-> dslpRel n i a.
-Proof. exact (iff_sym (aslp_to_dslp_rel (dslp_to_aslp n) i a)). Qed.
-
-Lemma aslp_to_dslp_ret {A} (x : A) :
-  @eq1 DSLP Eq1_DSLP A (aslp_to_dslp (@ret ASLP Monad_ASLP A x)) (@ret DSLP Monad_DSLP A x).
-Proof.
-  apply (proj2 (dslpRel_eq (aslp_to_dslp (@ret ASLP Monad_ASLP A x))
-                  (@ret DSLP Monad_DSLP A x))).
-  intros i a.
-  etransitivity; [ exact (aslp_to_dslp_rel (@ret ASLP Monad_ASLP A x) i a) |].
-  etransitivity;
-    [ exact (@rel_pure ASLPArr Arrow_ASLPArr RelArrow_ASLPArr unit A (fun _ => x) i a) |].
-  symmetry. exact (dslpRel_retDSLP x i a).
-Qed.
-
-Lemma aslp_to_dslp_bind {A B} (l : ASLP A) (k : A -> ASLP B) :
-  @eq1 DSLP Eq1_DSLP B (aslp_to_dslp (@bind ASLP Monad_ASLP A B l k))
-    (@bind DSLP Monad_DSLP A B (aslp_to_dslp l) (fun a => aslp_to_dslp (k a))).
-Proof.
-  apply (proj2 (dslpRel_eq (aslp_to_dslp (@bind ASLP Monad_ASLP A B l k))
-                  (@bind DSLP Monad_DSLP A B (aslp_to_dslp l)
-                     (fun a => aslp_to_dslp (k a))))).
-  intros i b.
-  etransitivity; [ exact (aslp_to_dslp_rel (@bind ASLP Monad_ASLP A B l k) i b) |].
-  etransitivity;
-    [ exact (@rel_bind ASLPArr Arrow_ASLPArr ArrowApply_ASLPArr RelArrow_ASLPArr
-               RelArrowApply_ASLPArr unit A B l k i b) |].
-  etransitivity;
-    [| symmetry;
-       exact (dslpRel_bindDSLP (aslp_to_dslp l) (fun a => aslp_to_dslp (k a)) i b) ].
-  split; intros [a [H1 H2]]; exists a; split.
-  - exact (proj2 (aslp_to_dslp_rel l i a) H1).
-  - exact (proj2 (aslp_to_dslp_rel (k a) i b) H2).
-  - exact (proj1 (aslp_to_dslp_rel l i a) H1).
-  - exact (proj1 (aslp_to_dslp_rel (k a) i b) H2).
-Qed.
-
-Lemma dslp_to_aslp_ret {A} (x : A) :
-  @eq1 ASLP Eq1_ASLP A (dslp_to_aslp (@ret DSLP Monad_DSLP A x)) (@ret ASLP Monad_ASLP A x).
-Proof.
-  apply (aslpRel_faithful (dslp_to_aslp (@ret DSLP Monad_DSLP A x))
-           (@ret ASLP Monad_ASLP A x)).
-  intros i a.
-  etransitivity; [ exact (dslp_to_aslp_rel (@ret DSLP Monad_DSLP A x) i a) |].
-  etransitivity; [ exact (dslpRel_retDSLP x i a) |].
-  symmetry.
-  exact (@rel_pure ASLPArr Arrow_ASLPArr RelArrow_ASLPArr unit A (fun _ => x) i a).
-Qed.
-
-Lemma dslp_to_aslp_bind {A B} (n : DSLP A) (k : A -> DSLP B) :
-  @eq1 ASLP Eq1_ASLP B (dslp_to_aslp (@bind DSLP Monad_DSLP A B n k))
-    (@bind ASLP Monad_ASLP A B (dslp_to_aslp n) (fun a => dslp_to_aslp (k a))).
-Proof.
-  apply (aslpRel_faithful (dslp_to_aslp (@bind DSLP Monad_DSLP A B n k))
-           (@bind ASLP Monad_ASLP A B (dslp_to_aslp n) (fun a => dslp_to_aslp (k a)))).
-  intros i b.
-  etransitivity; [ exact (dslp_to_aslp_rel (@bind DSLP Monad_DSLP A B n k) i b) |].
-  etransitivity; [ exact (dslpRel_bindDSLP n k i b) |].
-  etransitivity;
-    [| symmetry;
-       exact (@rel_bind ASLPArr Arrow_ASLPArr ArrowApply_ASLPArr RelArrow_ASLPArr
-                RelArrowApply_ASLPArr unit A B (dslp_to_aslp n)
-                (fun a => dslp_to_aslp (k a)) i b) ].
-  split; intros [a [H1 H2]]; exists a; split.
-  - exact (proj2 (dslp_to_aslp_rel n i a) H1).
-  - exact (proj2 (dslp_to_aslp_rel (k a) i b) H2).
-  - exact (proj1 (dslp_to_aslp_rel n i a) H1).
-  - exact (proj1 (dslp_to_aslp_rel (k a) i b) H2).
-Qed.
-
-(** So without state ASLP is a specification monad under its own order: the
-    order and its laws are DSLP's, pulled back along [aslp_to_dslp]. *)
-
-Lemma aslp_to_dslp_morphism :
-  @MonadMorphism ASLP DSLP Monad_ASLP Monad_DSLP Eq1_ASLP Eq1_DSLP
-    (fun A => @aslp_to_dslp A).
-Proof.
-  constructor.
-  - intros A x y H P a. exact (H P a).
-  - intros A a. exact (aslp_to_dslp_ret a).
-  - intros A B x k. exact (aslp_to_dslp_bind x k).
-Qed.
-
-Theorem OrderedMonad_ASLP : @OrderedMonad ASLP Monad_ASLP Eq1_ASLP (@ordASLP).
-Proof.
-  exact (OrderedMonad_pullback (fun A => @aslp_to_dslp A) (@ordDSLP)
-           aslp_to_dslp_morphism OrderedMonad_DSLP).
 Qed.
 
 (* ================================================================= *)
@@ -590,16 +792,6 @@ End PureASLPMonad.
 
 (** Three identifications compose: [ASLPSP] is [DSLPSP] by construction,
     [DSLPSP] is [DSLP] ([DSLPMonad.v]), and [DSLP] is [ASLP] (above). *)
-
-Lemma dslp_to_aslp_morphism :
-  @MonadMorphism DSLP ASLP Monad_DSLP Monad_ASLP Eq1_DSLP Eq1_ASLP
-    (fun A => @dslp_to_aslp A).
-Proof.
-  constructor.
-  - intros A x y H P a. exact (H P a).
-  - intros A a. exact (dslp_to_aslp_ret a).
-  - intros A B x k. exact (dslp_to_aslp_bind x k).
-Qed.
 
 Lemma aslpsp_to_dslpsp_morphism :
   @MonadMorphism ASLPSP DSLPSP Monad_ASLPSP Monad_DSLPSP Eq1_ASLPSP Eq1_DSLPSP

@@ -248,17 +248,23 @@ Check DSLPMonad.meet_iff_msingleton.
 
 (** [DSP] (conjunctive, strict) and [ASLP] (disjunctive,
     terminating); each element is the meet (join) of its [aspOf] and
-    [dslpOf] parts, the formulas displayed in the paper (Section 3.1 for
-    DSP, Appendix F.2 for ASLP); both monads are lawful. *)
+    [dslpOf] parts, and [ret] and [bind] are the meet (join) of the ASP
+    and DSLP ones on those parts, the formulas displayed in the paper
+    (Section 3.1 for DSP, Appendix F.2 for ASLP); both monads are
+    lawful. *)
 Print DSPMonad.DSP.
 Print DSPASLPArr.aspOfDSP.
 Print DSPASLPArr.dslpOfDSP.
 Check DSPASLPArr.dsp_split.
+Check DSPMonad.getDSPPure_ret.
+Check DSPMonad.getDSPPure_bind.
 Check DSPMonad.MonadLawsE_DSP.
 Print ASLPMonad.ASLP.
 Print DSPASLPArr.aspOfASLP.
 Print DSPASLPArr.dslpOfASLP.
 Check DSPASLPArr.aslp_split.
+Check ASLPMonad.getASLPPure_ret.
+Check ASLPMonad.getASLPPure_bind.
 Check ASLPMonad.MonadLawsE_ASLP.
 
 (** "the stateful dsp and aslp monads have binds that are not
@@ -1157,10 +1163,10 @@ Check DSLPMonad.dslpsp_to_dslp_morphism.
 
 (** The [ret] and [bind] of [DSPSt] and [ASLPSt] are computed through
     their [aspOf] and [dslpOf] components. *)
-Check DSPMonad.getDSPSt_rel.
-Check DSPMonad.dspRelSt_bind_of.
-Check ASLPMonad.getASLPSt_rel.
-Check ASLPMonad.aslpRelSt_bind_of.
+Check DSPMonad.getDSPSt_ret.
+Check DSPMonad.getDSPSt_bind.
+Check ASLPMonad.getASLPSt_ret.
+Check ASLPMonad.getASLPSt_bind.
 
 (* ================================================================= *)
 (** ** Appendix E, Counterexamples to the monad and arrow laws       *)

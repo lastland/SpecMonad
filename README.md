@@ -112,9 +112,10 @@ What is formalised:
   automated proofs, difficult. This is not a property of every specification
   bind: DSLP also has a universal formulation.
 
-- Stateful DSP and ASLP sequencing recovers and composes relations before
-  reading them again. DSP probes at top and a co-singleton (all states except
-  one); ASLP probes at bottom and a singleton. With state their binds do not
+- Stateful DSP and ASLP sequencing reads each element through its ASP and
+  DSLP components, which probe it at top (DSP) or bottom (ASLP) and at the
+  complement of the precondition, and combines the components' binds by meet
+  (DSP) or join (ASLP). With state their binds do not
   preserve the pointwise orders, despite satisfying the monad laws, and no
   other bind does. See `not_OrderedMonad_DSPSt` and
   `dsp_arbitrary_bind_impossible` in

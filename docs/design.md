@@ -97,7 +97,7 @@ file per monad fixes the arrow's input to `unit`:
 
 Each monad takes `ret`, `bind` and its laws from `Lib/Arrow/ArrowMonad.v`, and
 comes with a runner on state preconditions (`getASPSt`, `getDSPStExc`, …), a
-constructor from a relation (`aspOfRelSt`, `dspOfRelStExc`, …) and the
+constructor from a relation (`aspOfRelSt`, `dspOfRelSt`, …) and the
 pointwise order on readings (`ordASP`, `ordASPSt`, `ordASPStExc`, …). An
 element is determined by the relation it denotes; the relation of a DSP or
 ASLP element is recovered classically.

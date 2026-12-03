@@ -33,7 +33,7 @@ The selected reports cover:
 - Constructive canonical ASP/DSLP normal forms and all four canonical SP law
   packages in [SPostArr.v](../../../Code/SP/SPostArr.v) and
   [DSPASLPArr.v](../../../Code/SP/DSPASLPArr.v). DSP/ASLP law
-  packages retain classical relation recovery.
+  packages use excluded middle.
 - `rel_state_option_bind` in
   [RelArrowCoherence.v](../../../Code/Lib/Arrow/RelArrowCoherence.v).
 - Canonical ASP/DSLP fixed-input, state, option, and state-option relation

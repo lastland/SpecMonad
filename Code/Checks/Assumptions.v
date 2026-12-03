@@ -119,7 +119,7 @@ Print Assumptions BaseGaloisConnections.wp_pp_over_adjunction.
 
 (** DSP and ASLP under their pointwise order.  With state and with
     exceptions the monad is not ordered: excluded middle, through the
-    recovered relation.  No bind at all is left-unital and monotone:
+    components.  No bind at all is left-unital and monotone:
     excluded middle, because the statements mention the monad instance,
     whose operations are built from the components.  Without state both
     are ordered, as ASP and DSLP: excluded middle. *)
@@ -179,8 +179,8 @@ Print Assumptions DSLPMonad.dslp_to_dm4all_dem_order.
 
 
 (** Canonical carriers share law dictionaries with their compatibility names.
-    ASP/DSLP normal forms and base laws are constructive; DSP/ASLP recovery
-    retains excluded middle. Cross-API test clients remain outside this audit. *)
+    ASP/DSLP normal forms and base laws are constructive; the DSP/ASLP laws
+    use excluded middle. Cross-API test clients remain outside this audit. *)
 Print Assumptions SPostArr.ASP_normal_form.
 Print Assumptions SPostArr.DSLP_normal_form.
 Print Assumptions SPostArr.ArrowLaws_ASPArr.

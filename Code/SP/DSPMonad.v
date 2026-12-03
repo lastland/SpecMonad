@@ -2,11 +2,19 @@
 
     [DSP], [DSPSt S] and [DSPStExc S] are the monads of the arrows [DSPArr],
     [DSPStArr S] and [DSPStExcArr S] at input [unit], ordered pointwise on
-    their readings.  Without state [DSP] is a specification monad, because
-    it is [ASP] ([OrderedMonad_DSP]).  [DSPSt S] and [DSPStExc S] are not
-    ([not_OrderedMonad_DSPSt], [not_OrderedMonad_DSPStExc]), and on
-    [DSPSt bool] no bind at all is left-unital and monotone
-    ([dsp_arbitrary_bind_impossible]).
+    their readings.  Taking the ASP or the DSLP component is a monad
+    morphism into the ASP or DSLP monad of the same stack
+    ([aspOfDSP_monad_morphism], [dslpOfDSP_St_morphism], ...).  A DSP element
+    is the meet of its components ([dsp_split]), so [ret] and [bind] are the
+    meets of the ASP and DSLP [ret] and [bind] on the components: the
+    paper's formulas ([getDSPPure_ret], [getDSPPure_bind], [getDSPSt_ret],
+    [getDSPSt_bind], [getDSPStExc_ret], [getDSPStExc_bind]).
+
+    Without state [DSP] is a specification monad, because it is [ASP]
+    ([OrderedMonad_DSP]).  [DSPSt S] and [DSPStExc S] are not once [S] has
+    two distinct states ([not_OrderedMonad_DSPSt_two_states],
+    [not_OrderedMonad_DSPStExc_two_states]), and on [DSPSt bool] no bind at
+    all is left-unital and monotone ([dsp_arbitrary_bind_impossible]).
 
     The last part of the file defines the stateless monad directly, with no
     arrow, as [DSPSP], and shows that it is [DSP]. *)
@@ -15,10 +23,10 @@ From ExtLib Require Import Monad.
 From ITree Require Import Basics.Monad.
 From Incorrectness.Lib.Arrow Require Import Arrow OptionArrowT StateArrowT.
 From Incorrectness.Lib.Monad Require Import OrderedMonad.
-From Incorrectness.Lib.Arrow Require Import ArrowMonad RelArrowCoherence.
-From Incorrectness.Relational Require Import Rel RelSPostArr.
+From Incorrectness.Lib.Arrow Require Import ArrowMonad ArrowMorphism.
+From Incorrectness.Relational Require Import RelSPostArr.
 From Incorrectness.SP Require Export SPostArr DSPASLPArr.
-From Incorrectness.SP Require Import ASPMonad.
+From Incorrectness.SP Require Import ASPMonad DSLPMonad.
 
 Definition DSP (A : Type) : Type := DSPArr unit A.
 #[global] Instance Monad_DSP : Monad DSP := Monad_Arrow DSPArr unit.
@@ -47,34 +55,9 @@ Definition ordDSP {A} (m n : DSP A) : Prop := forall P b, getDSP m P b -> getDSP
 Definition ordDSPSt {S A} (m n : DSPSt S A) : Prop := forall P b, getDSP m P b -> getDSP n P b.
 Definition ordDSPStExc {S A} (m n : DSPStExc S A) : Prop := forall P b, getDSP m P b -> getDSP n P b.
 
-Definition dspOfPred {A} (Q : A -> Prop) : DSP A := dspOfRelArr (fun (_ : unit) a => Q a).
 Definition getDSPPure {A} (w : DSP A) (p : Prop) (a : A) : Prop := getDSP w (fun _ => p) a.
-Lemma getDSPPure_of {A} (Q : A -> Prop) p a :
-  getDSPPure (dspOfPred Q) p a <-> ((p /\ Q a) /\ (Q a -> p)).
-Proof.
-  unfold getDSPPure, dspOfPred, dspOfRelArr, getDSP. cbn [proj1_sig].
-  unfold dspOf, aspOf, dslpOf. split.
-  - intros [[[] [Hp Hq]] Hall]. split; [ split; assumption | intro Hq'; exact (Hall tt Hq') ].
-  - intros [[Hp Hq] Hall]. split; [ exists tt; split; assumption | intros [] Hq'; exact (Hall Hq') ].
-Qed.
-Definition dspOfRelSt {S A} (R : S -> A * S -> Prop) : DSPSt S A :=
-  dspOfRelArr (fun (p : unit * S) r => R (snd p) r).
 Definition getDSPSt {S A} (w : DSPSt S A) (pre : S -> Prop) (r : A * S) : Prop :=
   getDSP w (fun p => pre (snd p)) r.
-Lemma getDSPSt_rel {S A} (w : DSPSt S A) pre r :
-  getDSPSt w pre r <-> (exists s, pre s /\ dspRel w (tt, s) r) /\ (forall s, dspRel w (tt, s) r -> pre s).
-Proof.
-  unfold getDSPSt. rewrite dspRel_spec. unfold dspOf, aspOf, dslpOf. split.
-  - intros [[[[] s] [Hp Hr]] Hall].
-    split; [ exists s; split; assumption | intros s' Hs'; exact (Hall (tt, s') Hs') ].
-  - intros [[s [Hp Hr]] Hall].
-    split; [ exists (tt, s); split; assumption | intros [[] s'] Hs'; exact (Hall s' Hs') ].
-Qed.
-Lemma dspRelSt_of {S A} (R : S -> A * S -> Prop) s r : dspRel (dspOfRelSt R) (tt, s) r <-> R s r.
-Proof. exact (dspRel_ofRelArr (fun (p : unit * S) r => R (snd p) r) (tt, s) r). Qed.
-Lemma getDSPSt_of {S A} (R : S -> A * S -> Prop) pre r :
-  getDSPSt (dspOfRelSt R) pre r <-> (exists s, pre s /\ R s r) /\ (forall s, R s r -> pre s).
-Proof. rewrite getDSPSt_rel. setoid_rewrite dspRelSt_of. reflexivity. Qed.
 Lemma ordDSPSt_get {S A} (m n : DSPSt S A) :
   ordDSPSt m n <-> (forall pre r, getDSPSt m pre r -> getDSPSt n pre r).
 Proof.
@@ -87,64 +70,362 @@ Proof.
     refine (proj1 (getDSP_cong m P (fun p => P (tt, snd p)) r _) HP).
     intros [[] s]; reflexivity.
 Qed.
-Lemma dspRelSt_bind_of {S A B} (R : S -> A * S -> Prop) (K : A -> S -> B * S -> Prop) s r :
-  dspRel (bind (dspOfRelSt R) (fun a => dspOfRelSt (K a))) (tt, s) r <-> exists a s', R s (a, s') /\ K a s' r.
-Proof.
-  etransitivity;
-    [ exact (@relS_bind DSPArr Arrow_DSPArr ArrowApply_DSPArr
-               RelArrow_DSPArr RelArrowApply_DSPArr S unit A B
-               (dspOfRelSt R) (fun a => dspOfRelSt (K a)) tt s r) |].
-  setoid_rewrite dspRelSt_of. reflexivity.
-Qed.
-Definition dspOfRelStExc {S A} (R : S -> option (A * S) -> Prop) : DSPStExc S A :=
-  dspOfRelArr (fun (p : unit * S) r => R (snd p) r).
 Definition getDSPStExc {S A} (w : DSPStExc S A) (pre : S -> Prop) (r : option (A * S)) : Prop :=
   getDSP w (fun p => pre (snd p)) r.
-Lemma getDSPStExc_of {S A} (R : S -> option (A * S) -> Prop) pre r :
-  getDSPStExc (dspOfRelStExc R) pre r <-> (exists s, pre s /\ R s r) /\ (forall s, R s r -> pre s).
+Lemma ordDSPStExc_get {S A} (m n : DSPStExc S A) :
+  ordDSPStExc m n <-> (forall pre r, getDSPStExc m pre r -> getDSPStExc n pre r).
 Proof.
-  unfold getDSPStExc, dspOfRelStExc, dspOfRelArr, getDSP. cbn [proj1_sig].
-  unfold dspOf, aspOf, dslpOf. split.
-  - intros [[[[] s] [Hp Hr]] Hall].
-    split; [ exists s; split; assumption | intros s' Hs'; exact (Hall (tt, s') Hs') ].
-  - intros [[s [Hp Hr]] Hall].
-    split; [ exists (tt, s); split; assumption | intros [[] s'] Hs'; exact (Hall s' Hs') ].
+  split.
+  - intros H pre r. apply H.
+  - intros H P r HP.
+    refine (proj1 (getDSP_cong n (fun p => P (tt, snd p)) P r _) _);
+      [ intros [[] s]; reflexivity |].
+    apply (H (fun s => P (tt, s)) r).
+    refine (proj1 (getDSP_cong m P (fun p => P (tt, snd p)) r _) HP).
+    intros [[] s]; reflexivity.
 Qed.
 
-Definition dspR0 (s : bool) (r : unit * bool) : Prop := s = false /\ r = (tt, false).
-Definition dspR1 (s : bool) (r : unit * bool) : Prop := r = (tt, s).
-Definition dspK (_ : unit) (_ : bool) (r : unit * bool) : Prop := r = (tt, false).
-Lemma dsp_R0_le_R1 : ordDSPSt (dspOfRelSt dspR0) (dspOfRelSt dspR1).
+(** ** The components are monad morphisms
+
+    At input [unit], the arrow morphisms [aspOfDSP_morphism] and
+    [dslpOfDSP_morphism], and their lifts through the state and option
+    transformers, are monad morphisms. *)
+
+Lemma aspOfDSP_monad_morphism :
+  @MonadMorphism DSP ASP Monad_DSP Monad_ASP Eq1_DSP Eq1_ASP (fun A => @aspOfDSP unit A).
 Proof.
-  apply (proj2 (ordDSPSt_get _ _)). intros pre r H0.
-  pose proof (proj1 (getDSPSt_of _ _ _) H0) as H. clear H0.
-  apply (proj2 (getDSPSt_of _ _ _)). unfold dspR0, dspR1 in *.
-  destruct H as [[s [Hp [Hs Hr]]] _]. subst s r. split.
-  - exists false. split; [ exact Hp | reflexivity ].
-  - intros t Ht. injection Ht as <-. exact Hp.
+  exact (@arrow_morphism_monad DSPArr ASPArr _ _ _ _ _ _ _ _ (fun A B => @aspOfDSP A B)
+           aspOfDSP_morphism ArrowLaws_ASPArr unit ArrowApplyLaws_ASPArr).
 Qed.
-Lemma dsp_bind_R0_R1 :
-  ~ ordDSPSt (bind (dspOfRelSt dspR0) (fun a => dspOfRelSt (dspK a)))
-             (bind (dspOfRelSt dspR1) (fun a => dspOfRelSt (dspK a))).
+
+Lemma dslpOfDSP_monad_morphism :
+  @MonadMorphism DSP DSLP Monad_DSP Monad_DSLP Eq1_DSP Eq1_DSLP (fun A => @dslpOfDSP unit A).
 Proof.
-  intro H0.
-  pose proof (proj1 (ordDSPSt_get _ _) H0 (fun s => s = false) (tt, false)) as H.
-  clear H0. rewrite !getDSPSt_rel in H. setoid_rewrite dspRelSt_bind_of in H.
-  unfold dspR0, dspR1, dspK in H. lapply H.
-  - intros [_ Hall]. assert (E : true = false).
-    { apply Hall. exists tt, true. split; reflexivity. }
-    discriminate E.
-  - split.
-    + exists false. split; [ reflexivity |]. exists tt, false.
-      split; [ split; reflexivity | reflexivity ].
-    + intros s [a [s' [[Hs _] _]]]. exact Hs.
+  exact (@arrow_morphism_monad DSPArr DSLPArr _ _ _ _ _ _ _ _ (fun A B => @dslpOfDSP A B)
+           dslpOfDSP_morphism ArrowLaws_DSLPArr unit ArrowApplyLaws_DSLPArr).
 Qed.
+
+Lemma aspOfDSP_St_morphism S :
+  @MonadMorphism (DSPSt S) (ASPSt S) (Monad_DSPSt S) (Monad_ASPSt S) (Eq1_DSPSt S) (Eq1_ASPSt S)
+    (fun A => @aspOfDSP (unit * S) (A * S)).
+Proof.
+  exact (@arrow_morphism_monad (stateArrT S DSPArr) (stateArrT S ASPArr) _ _ _ _ _ _ _ _
+           (state_arrow_map S (fun A B => @aspOfDSP A B))
+           (@state_arrow_morphism DSPArr ASPArr _ _ _ _ _ _ _ _ (fun A B => @aspOfDSP A B)
+              aspOfDSP_morphism ArrowLaws_ASPArr S ArrowApplyLaws_ASPArr)
+           (@ArrowLaws_stateArrT S ASPArr Arrow_ASPArr ArrowEq_ASPArr ArrowLaws_ASPArr) unit
+           (@ArrowApplyLaws_stateArrT S ASPArr Arrow_ASPArr ArrowApply_ASPArr ArrowEq_ASPArr
+              ArrowLaws_ASPArr ArrowApplyLaws_ASPArr)).
+Qed.
+
+Lemma dslpOfDSP_St_morphism S :
+  @MonadMorphism (DSPSt S) (DSLPSt S) (Monad_DSPSt S) (Monad_DSLPSt S) (Eq1_DSPSt S)
+    (Eq1_DSLPSt S) (fun A => @dslpOfDSP (unit * S) (A * S)).
+Proof.
+  exact (@arrow_morphism_monad (stateArrT S DSPArr) (stateArrT S DSLPArr) _ _ _ _ _ _ _ _
+           (state_arrow_map S (fun A B => @dslpOfDSP A B))
+           (@state_arrow_morphism DSPArr DSLPArr _ _ _ _ _ _ _ _ (fun A B => @dslpOfDSP A B)
+              dslpOfDSP_morphism ArrowLaws_DSLPArr S ArrowApplyLaws_DSLPArr)
+           (@ArrowLaws_stateArrT S DSLPArr Arrow_DSLPArr ArrowEq_DSLPArr ArrowLaws_DSLPArr) unit
+           (@ArrowApplyLaws_stateArrT S DSLPArr Arrow_DSLPArr ArrowApply_DSLPArr ArrowEq_DSLPArr
+              ArrowLaws_DSLPArr ArrowApplyLaws_DSLPArr)).
+Qed.
+
+Lemma aspOfDSP_StExc_morphism S :
+  @MonadMorphism (DSPStExc S) (ASPStExc S) (Monad_DSPStExc S) (Monad_ASPStExc S)
+    (Eq1_DSPStExc S) (Eq1_ASPStExc S) (fun A => @aspOfDSP (unit * S) (option (A * S))).
+Proof.
+  exact (@arrow_morphism_monad (stateArrT S (optionArrT DSPArr)) (stateArrT S (optionArrT ASPArr))
+           _ _ _ _ _ _ _ _
+           (state_arrow_map S (option_arrow_map (fun A B => @aspOfDSP A B)))
+           (@state_option_arrow_morphism DSPArr ASPArr _ _ _ _ _ _ _ _ (fun A B => @aspOfDSP A B)
+              aspOfDSP_morphism ArrowLaws_ASPArr S ArrowChoiceLaws_ASPArr ArrowApplyLaws_ASPArr)
+           (@ArrowLaws_stateArrT S (optionArrT ASPArr)
+              (@Arrow_optionArrT ASPArr Arrow_ASPArr ArrowChoice_ASPArr)
+              (@ArrowEq_optionArrT ASPArr ArrowEq_ASPArr)
+              (@ArrowLaws_optionArrT ASPArr Arrow_ASPArr ArrowChoice_ASPArr ArrowEq_ASPArr
+                 ArrowLaws_ASPArr ArrowChoiceLaws_ASPArr))
+           unit
+           (@ArrowApplyLaws_stateArrT S (optionArrT ASPArr)
+              (@Arrow_optionArrT ASPArr Arrow_ASPArr ArrowChoice_ASPArr)
+              (@ArrowApply_optionArrT ASPArr Arrow_ASPArr ArrowChoice_ASPArr ArrowApply_ASPArr)
+              (@ArrowEq_optionArrT ASPArr ArrowEq_ASPArr)
+              (@ArrowLaws_optionArrT ASPArr Arrow_ASPArr ArrowChoice_ASPArr ArrowEq_ASPArr
+                 ArrowLaws_ASPArr ArrowChoiceLaws_ASPArr)
+              (@ArrowApplyLaws_optionArrT ASPArr Arrow_ASPArr ArrowChoice_ASPArr ArrowApply_ASPArr
+                 ArrowEq_ASPArr ArrowLaws_ASPArr ArrowChoiceLaws_ASPArr ArrowApplyLaws_ASPArr))).
+Qed.
+
+Lemma dslpOfDSP_StExc_morphism S :
+  @MonadMorphism (DSPStExc S) (DSLPStExc S) (Monad_DSPStExc S) (Monad_DSLPStExc S)
+    (Eq1_DSPStExc S) (Eq1_DSLPStExc S) (fun A => @dslpOfDSP (unit * S) (option (A * S))).
+Proof.
+  exact (@arrow_morphism_monad (stateArrT S (optionArrT DSPArr))
+           (stateArrT S (optionArrT DSLPArr)) _ _ _ _ _ _ _ _
+           (state_arrow_map S (option_arrow_map (fun A B => @dslpOfDSP A B)))
+           (@state_option_arrow_morphism DSPArr DSLPArr _ _ _ _ _ _ _ _
+              (fun A B => @dslpOfDSP A B) dslpOfDSP_morphism ArrowLaws_DSLPArr S
+              ArrowChoiceLaws_DSLPArr ArrowApplyLaws_DSLPArr)
+           (@ArrowLaws_stateArrT S (optionArrT DSLPArr)
+              (@Arrow_optionArrT DSLPArr Arrow_DSLPArr ArrowChoice_DSLPArr)
+              (@ArrowEq_optionArrT DSLPArr ArrowEq_DSLPArr)
+              (@ArrowLaws_optionArrT DSLPArr Arrow_DSLPArr ArrowChoice_DSLPArr ArrowEq_DSLPArr
+                 ArrowLaws_DSLPArr ArrowChoiceLaws_DSLPArr))
+           unit
+           (@ArrowApplyLaws_stateArrT S (optionArrT DSLPArr)
+              (@Arrow_optionArrT DSLPArr Arrow_DSLPArr ArrowChoice_DSLPArr)
+              (@ArrowApply_optionArrT DSLPArr Arrow_DSLPArr ArrowChoice_DSLPArr ArrowApply_DSLPArr)
+              (@ArrowEq_optionArrT DSLPArr ArrowEq_DSLPArr)
+              (@ArrowLaws_optionArrT DSLPArr Arrow_DSLPArr ArrowChoice_DSLPArr ArrowEq_DSLPArr
+                 ArrowLaws_DSLPArr ArrowChoiceLaws_DSLPArr)
+              (@ArrowApplyLaws_optionArrT DSLPArr Arrow_DSLPArr ArrowChoice_DSLPArr
+                 ArrowApply_DSLPArr ArrowEq_DSLPArr ArrowLaws_DSLPArr ArrowChoiceLaws_DSLPArr
+                 ArrowApplyLaws_DSLPArr))).
+Qed.
+
+(** ** [ret] and [bind] through the components *)
+
+Lemma getDSPPure_ret {A} (x : A) p a :
+  getDSPPure (ret x) p a
+  <-> ASPMonad.getASP (retASP x) p a /\ DSLPMonad.getDSLP (retDSLP x) p a.
+Proof.
+  pose proof (mm_ret aspOfDSP_monad_morphism x (fun _ => p) a) as Ha.
+  pose proof (mm_ret dslpOfDSP_monad_morphism x (fun _ => p) a) as Hd.
+  etransitivity; [ exact (dsp_split _ (fun _ => p) a) |].
+  split; intros [H1 H2]; split.
+  - exact (proj1 Ha H1).
+  - exact (proj1 Hd H2).
+  - exact (proj2 Ha H1).
+  - exact (proj2 Hd H2).
+Qed.
+
+Lemma getDSPPure_bind {A B} (m : DSP A) (k : A -> DSP B) p b :
+  getDSPPure (bind m k) p b
+  <-> ASPMonad.getASP (bindASP (aspOfDSP m) (fun a => aspOfDSP (k a))) p b
+      /\ DSLPMonad.getDSLP (bindDSLP (dslpOfDSP m) (fun a => dslpOfDSP (k a))) p b.
+Proof.
+  pose proof (mm_bind aspOfDSP_monad_morphism m k (fun _ => p) b) as Ha.
+  pose proof (mm_bind dslpOfDSP_monad_morphism m k (fun _ => p) b) as Hd.
+  etransitivity; [ exact (dsp_split _ (fun _ => p) b) |].
+  split; intros [H1 H2]; split.
+  - exact (proj1 Ha H1).
+  - exact (proj1 Hd H2).
+  - exact (proj2 Ha H1).
+  - exact (proj2 Hd H2).
+Qed.
+
+Lemma getDSPSt_ret {S A} (x : A) pre r :
+  getDSPSt (@ret (DSPSt S) (Monad_DSPSt S) A x) pre r
+  <-> @getASPSt S A (@retASPSt S A x) pre r /\ @getDSLPSt S A (@retDSLPSt S A x) pre r.
+Proof.
+  pose proof (mm_ret (aspOfDSP_St_morphism S) x (fun p => pre (snd p)) r) as Ha.
+  pose proof (mm_ret (dslpOfDSP_St_morphism S) x (fun p => pre (snd p)) r) as Hd.
+  etransitivity; [ exact (dsp_split _ (fun p => pre (snd p)) r) |].
+  split; intros [H1 H2]; split.
+  - exact (proj1 Ha H1).
+  - exact (proj1 Hd H2).
+  - exact (proj2 Ha H1).
+  - exact (proj2 Hd H2).
+Qed.
+
+Lemma getDSPSt_bind {S A B} (m : DSPSt S A) (k : A -> DSPSt S B) pre r :
+  getDSPSt (@bind (DSPSt S) (Monad_DSPSt S) A B m k) pre r
+  <-> @getASPSt S B (@bindASPSt S A B (aspOfDSP m) (fun a => aspOfDSP (k a))) pre r
+      /\ @getDSLPSt S B (@bindDSLPSt S A B (dslpOfDSP m) (fun a => dslpOfDSP (k a))) pre r.
+Proof.
+  pose proof (mm_bind (aspOfDSP_St_morphism S) m k (fun p => pre (snd p)) r) as Ha.
+  pose proof (mm_bind (dslpOfDSP_St_morphism S) m k (fun p => pre (snd p)) r) as Hd.
+  etransitivity; [ exact (dsp_split _ (fun p => pre (snd p)) r) |].
+  split; intros [H1 H2]; split.
+  - exact (proj1 Ha H1).
+  - exact (proj1 Hd H2).
+  - exact (proj2 Ha H1).
+  - exact (proj2 Hd H2).
+Qed.
+
+Lemma getDSPStExc_ret {S A} (x : A) pre r :
+  getDSPStExc (@ret (DSPStExc S) (Monad_DSPStExc S) A x) pre r
+  <-> @getASPStExc S A (@retASPStExc S A x) pre r
+      /\ @getDSLPStExc S A (@retDSLPStExc S A x) pre r.
+Proof.
+  pose proof (mm_ret (aspOfDSP_StExc_morphism S) x (fun p => pre (snd p)) r) as Ha.
+  pose proof (mm_ret (dslpOfDSP_StExc_morphism S) x (fun p => pre (snd p)) r) as Hd.
+  etransitivity; [ exact (dsp_split _ (fun p => pre (snd p)) r) |].
+  split; intros [H1 H2]; split.
+  - exact (proj1 Ha H1).
+  - exact (proj1 Hd H2).
+  - exact (proj2 Ha H1).
+  - exact (proj2 Hd H2).
+Qed.
+
+Lemma getDSPStExc_bind {S A B} (m : DSPStExc S A) (k : A -> DSPStExc S B) pre r :
+  getDSPStExc (@bind (DSPStExc S) (Monad_DSPStExc S) A B m k) pre r
+  <-> @getASPStExc S B (@bindASPStExc S A B (aspOfDSP m) (fun a => aspOfDSP (k a))) pre r
+      /\ @getDSLPStExc S B (@bindDSLPStExc S A B (dslpOfDSP m) (fun a => dslpOfDSP (k a))) pre r.
+Proof.
+  pose proof (mm_bind (aspOfDSP_StExc_morphism S) m k (fun p => pre (snd p)) r) as Ha.
+  pose proof (mm_bind (dslpOfDSP_StExc_morphism S) m k (fun p => pre (snd p)) r) as Hd.
+  etransitivity; [ exact (dsp_split _ (fun p => pre (snd p)) r) |].
+  split; intros [H1 H2]; split.
+  - exact (proj1 Ha H1).
+  - exact (proj1 Hd H2).
+  - exact (proj2 Ha H1).
+  - exact (proj2 Hd H2).
+Qed.
+
+(** ** No ordered monad on stateful DSP
+
+    [dspFrom t y0] accepts only [y0], at the preconditions holding at [t].
+    [dspEverywhere HS y0] accepts only [y0], at the preconditions holding at
+    every state.  Once [S] has two distinct states [s0] and [s1],
+    [dspFrom s0 (tt, s0)] is below [ret tt].  Followed by [dspEverywhere],
+    the first accepts [(tt, s0)] at the precondition [s = s0], but [ret tt]
+    followed by it does not, since that precondition fails at [s1]. *)
+
+#[program] Definition dspFrom {S Y} (t : S) (y0 : Y) : DSPArr (unit * S) Y :=
+  fun (P : unit * S -> Prop) (y : Y) => y = y0 /\ P (tt, t).
+Next Obligation.
+  split; [| split ].
+  - intros P Q HPQ y [Ey HP]. exact (conj Ey (HPQ _ HP)).
+  - intros y [_ []].
+  - intros J [j0] p y. split.
+    + intros [Ey Hp] j. exact (conj Ey (Hp j)).
+    + intro H. exact (conj (proj1 (H j0)) (fun j => proj2 (H j))).
+Qed.
+
+#[program] Definition dspEverywhere {S Y} (HS : inhabited S) (y0 : Y) : DSPArr (unit * S) Y :=
+  fun (P : unit * S -> Prop) (y : Y) => y = y0 /\ forall s, P (tt, s).
+Next Obligation.
+  split; [| split ].
+  - intros P Q HPQ y [Ey HP]. exact (conj Ey (fun s => HPQ _ (HP s))).
+  - intros y [_ H]. destruct HS as [s]. exact (H s).
+  - intros J [j0] p y. split.
+    + intros [Ey Hp] j. exact (conj Ey (fun s => Hp s j)).
+    + intro H. exact (conj (proj1 (H j0)) (fun s j => proj2 (H j) s)).
+Qed.
+
+Lemma aspOfDSP_dspFrom {S Y} (t : S) (y0 : Y) (Q : unit * S -> Prop) y :
+  aspOfDSP (dspFrom t y0) Q y <-> y = y0 /\ Q (tt, t).
+Proof.
+  change ((y = y0 /\ True) /\ ~ (y = y0 /\ ~ Q (tt, t)) <-> y = y0 /\ Q (tt, t)).
+  split.
+  - intros [[Ey _] Hn]. split; [ exact Ey |]. apply NNPP. intro HQ. exact (Hn (conj Ey HQ)).
+  - intros [Ey HQ]. split; [ exact (conj Ey I) |]. intros [_ Hn]. exact (Hn HQ).
+Qed.
+
+Lemma dslpOfDSP_dspFrom {S Y} (t : S) (y0 : Y) (Q : unit * S -> Prop) y :
+  dslpOfDSP (dspFrom t y0) Q y <-> (y = y0 -> Q (tt, t)).
+Proof.
+  change ((y = y0 /\ Q (tt, t)) \/ ~ (y = y0 /\ True) <-> (y = y0 -> Q (tt, t))).
+  split.
+  - intros [[_ HQ] | Hn] Ey; [ exact HQ | exfalso; exact (Hn (conj Ey I)) ].
+  - intro H. destruct (classic (y = y0)) as [Ey | Hn].
+    + left. exact (conj Ey (H Ey)).
+    + right. intros [Ey _]. exact (Hn Ey).
+Qed.
+
+Lemma aspOfDSP_dspEverywhere {S Y} (HS : inhabited S) (y0 : Y) (Q : unit * S -> Prop) y :
+  aspOfDSP (dspEverywhere HS y0) Q y <-> y = y0 /\ exists s, Q (tt, s).
+Proof.
+  change ((y = y0 /\ forall s : S, True) /\ ~ (y = y0 /\ forall s, ~ Q (tt, s))
+          <-> y = y0 /\ exists s, Q (tt, s)).
+  split.
+  - intros [[Ey _] Hn]. split; [ exact Ey |]. apply NNPP. intro Hno.
+    apply Hn. split; [ exact Ey |]. intros s HQ. apply Hno. exists s. exact HQ.
+  - intros [Ey [s HQ]]. split; [ exact (conj Ey (fun _ => I)) |]. intros [_ Hn]. exact (Hn s HQ).
+Qed.
+
+Lemma dslpOfDSP_dspEverywhere {S Y} (HS : inhabited S) (y0 : Y) (Q : unit * S -> Prop) y :
+  dslpOfDSP (dspEverywhere HS y0) Q y <-> (y = y0 -> forall s, Q (tt, s)).
+Proof.
+  change ((y = y0 /\ forall s, Q (tt, s)) \/ ~ (y = y0 /\ forall s : S, True)
+          <-> (y = y0 -> forall s, Q (tt, s))).
+  split.
+  - intros [[_ HQ] | Hn] Ey; [ exact HQ | exfalso; exact (Hn (conj Ey (fun _ => I))) ].
+  - intro H. destruct (classic (y = y0)) as [Ey | Hn].
+    + left. exact (conj Ey (H Ey)).
+    + right. intros [Ey _]. exact (Hn Ey).
+Qed.
+
+Theorem not_OrderedMonad_DSPSt_two_states {S} (s0 s1 : S) :
+  s0 <> s1 -> ~ @OrderedMonad (DSPSt S) (Monad_DSPSt S) (Eq1_DSPSt S) (@ordDSPSt S).
+Proof.
+  intro Hne.
+  refine (@not_OrderedMonad (DSPSt S) (Monad_DSPSt S) (Eq1_DSPSt S) (@ordDSPSt S) unit unit
+            (dspFrom s0 (tt, s0)) (@ret (DSPSt S) (Monad_DSPSt S) unit tt)
+            (fun _ => dspEverywhere (inhabits s0) (tt, s0)) _ _ _).
+  - intros a P r H. exact H.
+  - apply (proj2 (ordDSPSt_get _ _)). intros pre r [Er Hp]. subst r.
+    apply (proj2 (getDSPSt_ret tt pre (tt, s0))). split.
+    + apply (proj2 (getASPSt_ret S tt pre (tt, s0))). exists s0. exact (conj Hp eq_refl).
+    + apply (proj2 (getDSLPSt_ret S tt pre (tt, s0))).
+      intros s E. injection E as Es. subst s. exact Hp.
+  - intro H.
+    assert (Hb : getDSPSt (@bind (DSPSt S) (Monad_DSPSt S) unit unit (dspFrom s0 (tt, s0))
+                             (fun _ => dspEverywhere (inhabits s0) (tt, s0)))
+                   (fun s => s = s0) (tt, s0)).
+    { apply (proj2 (getDSPSt_bind _ _ _ _)). split.
+      - apply (proj2 (getASPSt_bind_formula S _ _ _ _)). exists tt.
+        apply (proj2 (aspOfDSP_dspEverywhere _ _ _ _)). split; [ exact eq_refl |].
+        exists s0. apply (proj2 (aspOfDSP_dspFrom _ _ _ _)). exact (conj eq_refl eq_refl).
+      - apply (proj2 (getDSLPSt_bind_formula S _ _ _ _)). intros [].
+        apply (proj2 (dslpOfDSP_dspEverywhere _ _ _ _)). intros _ s.
+        apply (proj2 (dslpOfDSP_dspFrom _ _ _ _)). intros _. exact eq_refl. }
+    pose proof (proj1 (ordDSPSt_get _ _) H _ _ Hb) as Hr.
+    apply (proj1 (@bind_ret_l (DSPSt S) (Eq1_DSPSt S) (Monad_DSPSt S) (MonadLawsE_DSPSt S)
+                    unit unit (fun _ => dspEverywhere (inhabits s0) (tt, s0)) tt
+                    (fun p => snd p = s0) (tt, s0))) in Hr.
+    destruct (proj1 (dsp_split _ _ _) Hr) as [_ Hd].
+    apply Hne. symmetry. exact (proj1 (dslpOfDSP_dspEverywhere _ _ _ _) Hd eq_refl s1).
+Qed.
+
 Theorem not_OrderedMonad_DSPSt :
   ~ @OrderedMonad (DSPSt bool) (Monad_DSPSt bool) (Eq1_DSPSt bool) (@ordDSPSt bool).
+Proof. apply (not_OrderedMonad_DSPSt_two_states false true). discriminate. Qed.
+
+(** With exceptions, the same witnesses with the terminating outcome
+    [(tt, s0)] read as [Some (tt, s0)]. *)
+
+Theorem not_OrderedMonad_DSPStExc_two_states {S} (s0 s1 : S) :
+  s0 <> s1 ->
+  ~ @OrderedMonad (DSPStExc S) (Monad_DSPStExc S) (Eq1_DSPStExc S) (@ordDSPStExc S).
 Proof.
-  intros [_ _ Hbind]. apply dsp_bind_R0_R1.
-  apply (Hbind unit unit _ _ dsp_R0_le_R1). intros a P b Hb. exact Hb.
+  intro Hne.
+  refine (@not_OrderedMonad (DSPStExc S) (Monad_DSPStExc S) (Eq1_DSPStExc S) (@ordDSPStExc S)
+            unit unit (dspFrom s0 (Some (tt, s0))) (@ret (DSPStExc S) (Monad_DSPStExc S) unit tt)
+            (fun _ => dspEverywhere (inhabits s0) (Some (tt, s0))) _ _ _).
+  - intros a P r H. exact H.
+  - apply (proj2 (ordDSPStExc_get _ _)). intros pre r [Er Hp]. subst r.
+    apply (proj2 (getDSPStExc_ret tt pre (Some (tt, s0)))). split.
+    + apply (proj2 (getASPStExc_ret S tt pre (Some (tt, s0)))). exists s0.
+      exact (conj Hp eq_refl).
+    + apply (proj2 (getDSLPStExc_ret S tt pre (Some (tt, s0)))).
+      intros s E. injection E as Es. subst s. exact Hp.
+  - intro H.
+    assert (Hb : getDSPStExc (@bind (DSPStExc S) (Monad_DSPStExc S) unit unit
+                                (dspFrom s0 (Some (tt, s0)))
+                                (fun _ => dspEverywhere (inhabits s0) (Some (tt, s0))))
+                   (fun s => s = s0) (Some (tt, s0))).
+    { apply (proj2 (getDSPStExc_bind _ _ _ _)). split.
+      - apply (proj2 (getASPStExc_bind_formula S _ _ _ _)). left. exists tt.
+        apply (proj2 (aspOfDSP_dspEverywhere _ _ _ _)). split; [ exact eq_refl |].
+        exists s0. apply (proj2 (aspOfDSP_dspFrom _ _ _ _)). exact (conj eq_refl eq_refl).
+      - apply (proj2 (getDSLPStExc_bind_formula S _ _ _ _)). split.
+        + intros []. apply (proj2 (dslpOfDSP_dspEverywhere _ _ _ _)). intros _ s.
+          apply (proj2 (dslpOfDSP_dspFrom _ _ _ _)). intros _. exact eq_refl.
+        + intro E. discriminate E. }
+    pose proof (proj1 (ordDSPStExc_get _ _) H _ _ Hb) as Hr.
+    apply (proj1 (@bind_ret_l (DSPStExc S) (Eq1_DSPStExc S) (Monad_DSPStExc S)
+                    (MonadLawsE_DSPStExc S) unit unit
+                    (fun _ => dspEverywhere (inhabits s0) (Some (tt, s0))) tt
+                    (fun p => snd p = s0) (Some (tt, s0)))) in Hr.
+    destruct (proj1 (dsp_split _ _ _) Hr) as [_ Hd].
+    apply Hne. symmetry. exact (proj1 (dslpOfDSP_dspEverywhere _ _ _ _) Hd eq_refl s1).
 Qed.
+
+Theorem not_OrderedMonad_DSPStExc :
+  ~ @OrderedMonad (DSPStExc bool) (Monad_DSPStExc bool) (Eq1_DSPStExc bool) (@ordDSPStExc bool).
+Proof. apply (not_OrderedMonad_DSPStExc_two_states false true). discriminate. Qed.
 
 (** ** No bind on [DSPSt bool] is left-unital and monotone
 
@@ -202,134 +483,69 @@ Proof.
   - exact (proj2 (Hc bool (inhabits true) (fun b p => snd p = b) (tt, false)) Hsing).
 Qed.
 
-(** ** With exceptions
-
-    The witnesses of [not_OrderedMonad_DSPSt], the terminating outcome
-    [(tt, s)] read as [Some (tt, s)]. *)
-
-Lemma getDSPStExc_rel {S A} (w : DSPStExc S A) pre r :
-  getDSPStExc w pre r <-> (exists s, pre s /\ dspRel w (tt, s) r) /\ (forall s, dspRel w (tt, s) r -> pre s).
-Proof.
-  unfold getDSPStExc. rewrite dspRel_spec. unfold dspOf, aspOf, dslpOf. split.
-  - intros [[[[] s] [Hp Hr]] Hall].
-    split; [ exists s; split; assumption | intros s' Hs'; exact (Hall (tt, s') Hs') ].
-  - intros [[s [Hp Hr]] Hall].
-    split; [ exists (tt, s); split; assumption | intros [[] s'] Hs'; exact (Hall s' Hs') ].
-Qed.
-Lemma dspRelStExc_of {S A} (R : S -> option (A * S) -> Prop) s r :
-  dspRel (dspOfRelStExc R) (tt, s) r <-> R s r.
-Proof. exact (dspRel_ofRelArr (fun (p : unit * S) r => R (snd p) r) (tt, s) r). Qed.
-Lemma ordDSPStExc_get {S A} (m n : DSPStExc S A) :
-  ordDSPStExc m n <-> (forall pre r, getDSPStExc m pre r -> getDSPStExc n pre r).
-Proof.
-  split.
-  - intros H pre r. apply H.
-  - intros H P r HP.
-    refine (proj1 (getDSP_cong n (fun p => P (tt, snd p)) P r _) _);
-      [ intros [[] s]; reflexivity |].
-    apply (H (fun s => P (tt, s)) r).
-    refine (proj1 (getDSP_cong m P (fun p => P (tt, snd p)) r _) HP).
-    intros [[] s]; reflexivity.
-Qed.
-Lemma dspRelStExc_bind_of {S A B} (R : S -> option (A * S) -> Prop)
-    (K : A -> S -> option (B * S) -> Prop) s o :
-  dspRel (bind (dspOfRelStExc R) (fun a => dspOfRelStExc (K a))) (tt, s) o
-  <-> exists o1, R s o1 /\ match o1 with Some (a, s') => K a s' o | None => o = None end.
-Proof.
-  etransitivity;
-    [ exact (@relE_bind DSPArr Arrow_DSPArr ArrowApply_DSPArr RelArrow_DSPArr
-               RelArrowApply_DSPArr ArrowChoice_DSPArr RelArrowChoice_DSPArr
-               S unit A B (dspOfRelStExc R) (fun a => dspOfRelStExc (K a)) tt s o) |].
-  split; intros [o1 [H1 H2]]; exists o1.
-  - split; [ exact (proj1 (dspRelStExc_of R s o1) H1) |].
-    destruct o1 as [[a s']|]; [ exact (proj1 (dspRelStExc_of (K a) s' o) H2) | exact H2 ].
-  - split; [ exact (proj2 (dspRelStExc_of R s o1) H1) |].
-    destruct o1 as [[a s']|]; [ exact (proj2 (dspRelStExc_of (K a) s' o) H2) | exact H2 ].
-Qed.
-
-Definition dspR0E (s : bool) (r : option (unit * bool)) : Prop := s = false /\ r = Some (tt, false).
-Definition dspR1E (s : bool) (r : option (unit * bool)) : Prop := r = Some (tt, s).
-Definition dspKE (_ : unit) (_ : bool) (r : option (unit * bool)) : Prop := r = Some (tt, false).
-Lemma dsp_R0E_le_R1E : ordDSPStExc (dspOfRelStExc dspR0E) (dspOfRelStExc dspR1E).
-Proof.
-  apply (proj2 (ordDSPStExc_get _ _)). intros pre r H0.
-  pose proof (proj1 (getDSPStExc_of _ _ _) H0) as H. clear H0.
-  apply (proj2 (getDSPStExc_of _ _ _)). unfold dspR0E, dspR1E in *.
-  destruct H as [[s [Hp [Hs Hr]]] _]. subst s r. split.
-  - exists false. split; [ exact Hp | reflexivity ].
-  - intros t Ht. injection Ht as <-. exact Hp.
-Qed.
-Lemma dsp_bind_R0E_R1E :
-  ~ ordDSPStExc (bind (dspOfRelStExc dspR0E) (fun a => dspOfRelStExc (dspKE a)))
-                (bind (dspOfRelStExc dspR1E) (fun a => dspOfRelStExc (dspKE a))).
-Proof.
-  intro H0.
-  pose proof (proj1 (ordDSPStExc_get _ _) H0 (fun s => s = false) (Some (tt, false))) as H.
-  clear H0. rewrite !getDSPStExc_rel in H. setoid_rewrite dspRelStExc_bind_of in H.
-  unfold dspR0E, dspR1E, dspKE in H. lapply H.
-  - intros [_ Hall]. assert (E : true = false).
-    { apply Hall. exists (Some (tt, true)). split; reflexivity. }
-    discriminate E.
-  - split.
-    + exists false. split; [ reflexivity |]. exists (Some (tt, false)).
-      split; [ split; reflexivity | reflexivity ].
-    + intros s [o1 [[Hs _] _]]. exact Hs.
-Qed.
-Theorem not_OrderedMonad_DSPStExc :
-  ~ @OrderedMonad (DSPStExc bool) (Monad_DSPStExc bool) (Eq1_DSPStExc bool) (@ordDSPStExc bool).
-Proof.
-  intros [_ _ Hbind]. apply dsp_bind_R0E_R1E.
-  apply (Hbind unit unit _ _ dsp_R0E_le_R1E). intros a P b Hb. exact Hb.
-Qed.
-
 (** ** Without state, DSP is ASP
 
-    At input [unit] a precondition is a single proposition, and the DSLP
-    conjunct of a DSP reading follows from the ASP one ([dspOf_unit]).  So
-    the two healthiness conditions cut the same transformers out of
-    [SPArrT unit A] ([asp_dsp_unit_hom], [dsp_asp_unit_hom]), and the
-    identity on transformers is an isomorphism between the monads [DSP] and
-    [ASP]: [dsp_to_asp] and [asp_to_dsp] are mutually inverse, preserve
-    [ret] and [bind], and carry the pointwise orders to each other.
+    At input [unit] a precondition is a single proposition: a transformer
+    of either carrier accepts [a] at [P] exactly when [P tt] holds and it
+    accepts [a] at the true predicate.  For ASP this is [getASP_singleton];
+    for DSP it holds of every monotone, strict transformer
+    ([sp_unit_strict]).  So the two healthiness conditions cut the same
+    transformers out of [SPArrT unit A] ([asp_dsp_unit_hom],
+    [dsp_asp_unit_hom]), a DSP element is its ASP component
+    ([dsp_to_asp_aspOfDSP]), and the identity on transformers is an
+    isomorphism between the monads [DSP] and [ASP]: [dsp_to_asp] and
+    [asp_to_dsp] are mutually inverse, preserve [ret] and [bind], and carry
+    the pointwise orders to each other.
 
     The two monads are given independently, each by its own arrow, so
     preservation of [ret] and [bind] is a theorem, and with it the ordered
-    monad structure of [DSP] ([OrderedMonad_DSP]).  [dspOf_unit], [asp_dsp_unit_hom] and [asp_to_dsp]
-    are constructive; the converse inclusion of carriers, and so everything
-    stated with [dsp_to_asp], is classical. *)
+    monad structure of [DSP] ([OrderedMonad_DSP]).  [asp_dsp_unit_hom] and
+    [asp_to_dsp] are constructive; [sp_unit_strict], and with it the
+    converse inclusion of carriers and everything stated with
+    [dsp_to_asp], is classical. *)
 
-Lemma dspOf_unit {A} (R : SPureArr unit A) (P : unit -> Prop) (a : A) :
-  dspOf R P a <-> aspOf R P a.
+Lemma sp_unit_strict {A} (w : SPArrT unit A) :
+  sp_monotone w -> sp_strict w -> forall P a, w P a <-> P tt /\ w (fun _ => True) a.
 Proof.
-  unfold dspOf, aspOf, dslpOf, asp, dslp. split.
-  - intros [H _]. exact H.
-  - intros [[] [Hp Hr]]. split.
-    + exists tt. split; assumption.
-    + intros [] _. exact Hp.
+  intros Hm Hs P a. split.
+  - intro H. split.
+    + apply NNPP. intro Hn. apply (Hs a). refine (Hm P (fun _ => False) _ a H).
+      intros [] Hp. exact (Hn Hp).
+    + exact (Hm P (fun _ => True) (fun _ _ => I) a H).
+  - intros [HP Ht]. refine (Hm (fun _ => True) P _ a Ht). intros [] _. exact HP.
 Qed.
 
 Lemma asp_dsp_unit_hom {A} (w : SPArrT unit A) :
   sp_monotone w /\ sp_strict w /\ sp_disjunctive w ->
   sp_monotone w /\ sp_strict w /\ sp_conjunctive w.
 Proof.
-  intro H. apply dsp_healthy_hom.
-  exists (fun x y => w (fun z => z = x) y). intros P y.
-  etransitivity; [ exact (asp_hom_join w H P y) |].
-  symmetry. exact (dspOf_unit (fun x y => w (fun z => z = x) y) P y).
+  intro H.
+  assert (Hunit : forall P a, w P a <-> P tt /\ w (fun _ => True) a).
+  { intros P a.
+    pose proof (ASPMonad.getASP_singleton (exist _ w H : ASP A) (P tt) a) as E.
+    split.
+    - intro Hw. apply (proj1 E). refine (proj1 H P (fun _ => P tt) _ a Hw).
+      intros [] Hp. exact Hp.
+    - intro Hc. refine (proj1 H (fun _ => P tt) P _ a (proj2 E Hc)).
+      intros [] Hp. exact Hp. }
+  destruct H as [Hm [Hs _]]. split; [ exact Hm | split; [ exact Hs |] ].
+  intros J [j0] p b. split.
+  - intros Hw j. exact (Hm (fun u => forall i, p i u) (p j) (fun u Hu => Hu j) b Hw).
+  - intro Hw. apply (proj2 (Hunit _ b)). split.
+    + intro i. exact (proj1 (proj1 (Hunit (p i) b) (Hw i))).
+    + exact (proj2 (proj1 (Hunit (p j0) b) (Hw j0))).
 Qed.
 
 Lemma dsp_asp_unit_hom {A} (w : SPArrT unit A) :
   sp_monotone w /\ sp_strict w /\ sp_conjunctive w ->
   sp_monotone w /\ sp_strict w /\ sp_disjunctive w.
 Proof.
-  intro H. destruct (dsp_hom_healthy w H) as [R HR].
-  apply asp_join_hom. intros P b.
-  etransitivity; [ exact (HR P b) |].
-  etransitivity; [ exact (dspOf_unit R P b) |].
-  etransitivity; [ exact (aspOf_join R P b) |].
-  split; intros [x [Hp Hx]]; exists x; (split; [ exact Hp |]).
-  - exact (proj2 (HR _ b) (proj2 (dspOf_unit R _ b) Hx)).
-  - exact (proj1 (dspOf_unit R _ b) (proj1 (HR _ b) Hx)).
+  intros [Hm [Hs _]]. split; [ exact Hm | split; [ exact Hs |] ].
+  intros J _ p b. split.
+  - intro H. destruct (proj1 (sp_unit_strict w Hm Hs _ b) H) as [[i Hi] Ht].
+    exists i. exact (proj2 (sp_unit_strict w Hm Hs (p i) b) (conj Hi Ht)).
+  - intros [i H].
+    exact (Hm (p i) (fun u => exists i, p i u) (fun u Hu => ex_intro _ i Hu) b H).
 Qed.
 
 Definition dsp_to_asp {A} (d : DSP A) : ASP A :=
@@ -362,6 +578,69 @@ Lemma ordASP_asp_to_dsp {A} (m m' : ASP A) :
   ordASP m m' <-> ordDSP (asp_to_dsp m) (asp_to_dsp m').
 Proof. split; intro H; exact H. Qed.
 
+Lemma dsp_to_asp_aspOfDSP {A} (d : DSP A) : @eq1 ASP Eq1_ASP A (dsp_to_asp d) (aspOfDSP d).
+Proof.
+  destruct (proj2_sig d) as [Hm [Hs _]].
+  intros P a. split.
+  - intro H. exact (proj1 (proj1 (dsp_split d P a) H)).
+  - intros [Ht Hn]. apply (proj2 (sp_unit_strict (getDSP d) Hm Hs P a)). split; [| exact Ht ].
+    apply NNPP. intro HnP. apply Hn.
+    exact (proj2 (sp_unit_strict (getDSP d) Hm Hs (fun x => ~ P x) a) (conj HnP Ht)).
+Qed.
+
+(** So without state DSP is a specification monad under its own order: the
+    order and its laws are ASP's, pulled back along [dsp_to_asp]. *)
+
+Lemma dsp_to_asp_morphism :
+  @MonadMorphism DSP ASP Monad_DSP Monad_ASP Eq1_DSP Eq1_ASP (fun A => @dsp_to_asp A).
+Proof.
+  exact (@MonadMorphism_ext DSP ASP Monad_DSP Monad_ASP Eq1_DSP Eq1_ASP Eq1Equivalence_ASP
+           MonadLawsE_ASP (fun A => @dsp_to_asp A) (fun A => @aspOfDSP unit A)
+           (fun A d => dsp_to_asp_aspOfDSP d) aspOfDSP_monad_morphism).
+Qed.
+
+Lemma asp_to_dsp_morphism :
+  @MonadMorphism ASP DSP Monad_ASP Monad_DSP Eq1_ASP Eq1_DSP (fun A => @asp_to_dsp A).
+Proof.
+  constructor.
+  - intros A x y H P a. exact (H P a).
+  - intros A x P a. exact (iff_sym (mm_ret dsp_to_asp_morphism x P a)).
+  - intros A B m k P b.
+    etransitivity;
+      [| exact (iff_sym (mm_bind dsp_to_asp_morphism (asp_to_dsp m)
+                           (fun a => asp_to_dsp (k a)) P b)) ].
+    exact (@Proper_bind ASP Eq1_ASP Monad_ASP MonadLawsE_ASP A B
+             m (dsp_to_asp (asp_to_dsp m)) (fun P a => iff_refl _)
+             k (fun a => dsp_to_asp (asp_to_dsp (k a))) (fun a P b => iff_refl _) P b).
+Qed.
+
+Theorem OrderedMonad_DSP : @OrderedMonad DSP Monad_DSP Eq1_DSP (@ordDSP).
+Proof.
+  exact (OrderedMonad_pullback (fun A => @dsp_to_asp A) (@ordASP)
+           dsp_to_asp_morphism OrderedMonad_ASP).
+Qed.
+
+(* ================================================================= *)
+(** ** Readings through relations                                    *)
+(* ================================================================= *)
+
+Definition dspOfRelSt {S A} (R : S -> A * S -> Prop) : DSPSt S A :=
+  dspOfRelArr (fun (p : unit * S) r => R (snd p) r).
+Lemma getDSPSt_rel {S A} (w : DSPSt S A) pre r :
+  getDSPSt w pre r <-> (exists s, pre s /\ dspRel w (tt, s) r) /\ (forall s, dspRel w (tt, s) r -> pre s).
+Proof.
+  unfold getDSPSt. rewrite dspRel_spec. unfold dspOf, aspOf, dslpOf. split.
+  - intros [[[[] s] [Hp Hr]] Hall].
+    split; [ exists s; split; assumption | intros s' Hs'; exact (Hall (tt, s') Hs') ].
+  - intros [[s [Hp Hr]] Hall].
+    split; [ exists (tt, s); split; assumption | intros [[] s'] Hs'; exact (Hall s' Hs') ].
+Qed.
+Lemma dspRelSt_of {S A} (R : S -> A * S -> Prop) s r : dspRel (dspOfRelSt R) (tt, s) r <-> R s r.
+Proof. exact (dspRel_ofRelArr (fun (p : unit * S) r => R (snd p) r) (tt, s) r). Qed.
+Lemma getDSPSt_of {S A} (R : S -> A * S -> Prop) pre r :
+  getDSPSt (dspOfRelSt R) pre r <-> (exists s, pre s /\ R s r) /\ (forall s, R s r -> pre s).
+Proof. rewrite getDSPSt_rel. setoid_rewrite dspRelSt_of. reflexivity. Qed.
+
 (** The two elements denote one relation. *)
 Lemma dsp_to_asp_rel {A} (d : DSP A) i a :
   aspRel (dsp_to_asp d) i a <-> dspRel d i a.
@@ -374,91 +653,6 @@ Proof.
     + exact (Hm _ _ (fun _ _ => I) a H).
     + intro H2. apply (Hs a). refine (Hm _ _ _ a H2). intros [] Hn. exact (Hn eq_refl).
   - intros [H _]. refine (Hm _ _ _ a H). intros [] _. reflexivity.
-Qed.
-
-Lemma asp_to_dsp_rel {A} (m : ASP A) i a :
-  dspRel (asp_to_dsp m) i a <-> aspRel m i a.
-Proof. exact (iff_sym (dsp_to_asp_rel (asp_to_dsp m) i a)). Qed.
-
-Lemma dsp_to_asp_ret {A} (x : A) :
-  @eq1 ASP Eq1_ASP A (dsp_to_asp (@ret DSP Monad_DSP A x)) (@ret ASP Monad_ASP A x).
-Proof.
-  apply (proj2 (aspRel_eq (dsp_to_asp (@ret DSP Monad_DSP A x)) (@ret ASP Monad_ASP A x))).
-  intros i a.
-  etransitivity; [ exact (dsp_to_asp_rel (@ret DSP Monad_DSP A x) i a) |].
-  etransitivity;
-    [ exact (@rel_pure DSPArr Arrow_DSPArr RelArrow_DSPArr unit A (fun _ => x) i a) |].
-  symmetry. exact (aspRel_retASP x i a).
-Qed.
-
-Lemma dsp_to_asp_bind {A B} (d : DSP A) (k : A -> DSP B) :
-  @eq1 ASP Eq1_ASP B (dsp_to_asp (@bind DSP Monad_DSP A B d k))
-    (@bind ASP Monad_ASP A B (dsp_to_asp d) (fun a => dsp_to_asp (k a))).
-Proof.
-  apply (proj2 (aspRel_eq (dsp_to_asp (@bind DSP Monad_DSP A B d k))
-                  (@bind ASP Monad_ASP A B (dsp_to_asp d) (fun a => dsp_to_asp (k a))))).
-  intros i b.
-  etransitivity; [ exact (dsp_to_asp_rel (@bind DSP Monad_DSP A B d k) i b) |].
-  etransitivity;
-    [ exact (@rel_bind DSPArr Arrow_DSPArr ArrowApply_DSPArr RelArrow_DSPArr
-               RelArrowApply_DSPArr unit A B d k i b) |].
-  etransitivity;
-    [| symmetry;
-       exact (aspRel_bindASP (dsp_to_asp d) (fun a => dsp_to_asp (k a)) i b) ].
-  split; intros [a [H1 H2]]; exists a; split.
-  - exact (proj2 (dsp_to_asp_rel d i a) H1).
-  - exact (proj2 (dsp_to_asp_rel (k a) i b) H2).
-  - exact (proj1 (dsp_to_asp_rel d i a) H1).
-  - exact (proj1 (dsp_to_asp_rel (k a) i b) H2).
-Qed.
-
-Lemma asp_to_dsp_ret {A} (x : A) :
-  @eq1 DSP Eq1_DSP A (asp_to_dsp (@ret ASP Monad_ASP A x)) (@ret DSP Monad_DSP A x).
-Proof.
-  apply (dspRel_faithful (asp_to_dsp (@ret ASP Monad_ASP A x)) (@ret DSP Monad_DSP A x)).
-  intros i a.
-  etransitivity; [ exact (asp_to_dsp_rel (@ret ASP Monad_ASP A x) i a) |].
-  etransitivity; [ exact (aspRel_retASP x i a) |].
-  symmetry. exact (@rel_pure DSPArr Arrow_DSPArr RelArrow_DSPArr unit A (fun _ => x) i a).
-Qed.
-
-Lemma asp_to_dsp_bind {A B} (m : ASP A) (k : A -> ASP B) :
-  @eq1 DSP Eq1_DSP B (asp_to_dsp (@bind ASP Monad_ASP A B m k))
-    (@bind DSP Monad_DSP A B (asp_to_dsp m) (fun a => asp_to_dsp (k a))).
-Proof.
-  apply (dspRel_faithful (asp_to_dsp (@bind ASP Monad_ASP A B m k))
-           (@bind DSP Monad_DSP A B (asp_to_dsp m) (fun a => asp_to_dsp (k a)))).
-  intros i b.
-  etransitivity; [ exact (asp_to_dsp_rel (@bind ASP Monad_ASP A B m k) i b) |].
-  etransitivity; [ exact (aspRel_bindASP m k i b) |].
-  etransitivity;
-    [| symmetry;
-       exact (@rel_bind DSPArr Arrow_DSPArr ArrowApply_DSPArr RelArrow_DSPArr
-                RelArrowApply_DSPArr unit A B (asp_to_dsp m)
-                (fun a => asp_to_dsp (k a)) i b) ].
-  split; intros [a [H1 H2]]; exists a; split.
-  - exact (proj2 (asp_to_dsp_rel m i a) H1).
-  - exact (proj2 (asp_to_dsp_rel (k a) i b) H2).
-  - exact (proj1 (asp_to_dsp_rel m i a) H1).
-  - exact (proj1 (asp_to_dsp_rel (k a) i b) H2).
-Qed.
-
-(** So without state DSP is a specification monad under its own order: the
-    order and its laws are ASP's, pulled back along [dsp_to_asp]. *)
-
-Lemma dsp_to_asp_morphism :
-  @MonadMorphism DSP ASP Monad_DSP Monad_ASP Eq1_DSP Eq1_ASP (fun A => @dsp_to_asp A).
-Proof.
-  constructor.
-  - intros A x y H P a. exact (H P a).
-  - intros A a. exact (dsp_to_asp_ret a).
-  - intros A B x k. exact (dsp_to_asp_bind x k).
-Qed.
-
-Theorem OrderedMonad_DSP : @OrderedMonad DSP Monad_DSP Eq1_DSP (@ordDSP).
-Proof.
-  exact (OrderedMonad_pullback (fun A => @dsp_to_asp A) (@ordASP)
-           dsp_to_asp_morphism OrderedMonad_ASP).
 Qed.
 
 (* ================================================================= *)
@@ -593,15 +787,6 @@ End PureDSPMonad.
     [ASPSP] is [ASP] ([ASPMonad.v]), and [ASP] is [DSP] (above).  Each is
     the identity on transformers, up to reading a proposition as a predicate
     on [unit]. *)
-
-Lemma asp_to_dsp_morphism :
-  @MonadMorphism ASP DSP Monad_ASP Monad_DSP Eq1_ASP Eq1_DSP (fun A => @asp_to_dsp A).
-Proof.
-  constructor.
-  - intros A x y H P a. exact (H P a).
-  - intros A a. exact (asp_to_dsp_ret a).
-  - intros A B x k. exact (asp_to_dsp_bind x k).
-Qed.
 
 Lemma dspsp_to_aspsp_morphism :
   @MonadMorphism DSPSP ASPSP Monad_DSPSP Monad_ASPSP Eq1_DSPSP Eq1_ASPSP
