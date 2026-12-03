@@ -62,6 +62,8 @@ Lib/Arrow/StateArrowT/ArrowApplyLaws.v
 Lib/Arrow/StateArrowT/TransformerLaws.v
 Lib/Arrow/StateArrowT.v
 Lib/Arrow/ArrowMorphism.v
+Lib/Arrow/ArrowLawReflection.v
+Lib/Arrow/KleisliArrow.v
 Lib/Arrow/RelArrowCoherence.v
 Lib/Galois.v
 Lib/Monad/OrderedMonad.v
