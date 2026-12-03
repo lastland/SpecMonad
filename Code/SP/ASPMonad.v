@@ -13,11 +13,12 @@
 
     The [MonadLawsE] instances are [MonadLawsE_Arrow] ([Lib/Arrow/ArrowMonad.v])
     at the arrow and at its two transformer stacks.  The orders are not
-    generic -- [bind] monotonicity is proved below from [aspRel_incl].
+    generic -- [bind] monotonicity is proved below from the readings of
+    [bind]: (ang), (ang-st), and the analogue of (ang-st) with exceptions.
 
-    [SP/SPostArr.v] owns the binary carrier, operations, recovered-relation
-    facts and laws. This module re-exports that infrastructure and fixes the
-    input for unary specifications, runners and refinement orders.
+    [SP/SPostArr.v] owns the binary carrier, operations and laws. This
+    module re-exports that infrastructure and fixes the input for unary
+    specifications, runners and refinement orders.
 
     The carriers of [stateT S ASP] and [ASPSt S] are isomorphic, and the
     isomorphism is one of ordered monads ([toArrowASPState_morphism],
@@ -59,15 +60,6 @@ Section ASP.
   #[global] Instance Eq1Equivalence_ASP : @Eq1Equivalence ASP _ Eq1_ASP :=
     fun A => ASPArr_eq_Equivalence.
 
-  (** The two operations, on relations. *)
-
-  Lemma aspRel_retASP {A} (x : A) i a : aspRel (retASP x) i a <-> x = a.
-  Proof. apply aspRel_pure. Qed.
-
-  Lemma aspRel_bindASP {A B} (m : ASP A) (k : A -> ASP B) i b :
-    aspRel (bindASP m k) i b <-> exists a, aspRel m i a /\ aspRel (k a) i b.
-  Proof. apply aspRel_bind. Qed.
-
   #[global] Instance MonadLawsE_ASP : @MonadLawsE ASP Eq1_ASP _ :=
     @MonadLawsE_Arrow ASPArr _ _ _ _ _ unit.
 
@@ -80,20 +72,6 @@ Section ASP.
     constructor.
     - intros m P a H. exact H.
     - intros m1 m2 m3 H1 H2 P a H. exact (H2 P a (H1 P a H)).
-  Qed.
-
-  #[global] Instance OrderedMonad_ASP : OrderedMonad ASP (@ordASP).
-  Proof.
-    constructor.
-    - intro A. exact ordASP_PreOrder.
-    - intros A m1 m2 H P a. unfold eq1, Eq1_ASP, ASPArr_eq in H. apply H.
-    - intros A B m1 m2 Hm k1 k2 Hk.
-      pose proof (proj1 (aspRel_incl m1 m2) Hm) as Hm'.
-      unfold ordASP.
-      apply (proj2 (aspRel_incl (bindASP m1 k1) (bindASP m2 k2))).
-      intros i b. rewrite !aspRel_bindASP.
-      intros [a [H1 H2]]. exists a.
-      split; [ apply Hm', H1 | apply (proj1 (aspRel_incl (k1 a) (k2 a)) (Hk a)), H2 ].
   Qed.
 
 End ASP.
@@ -132,20 +110,6 @@ Section ASPSt.
     constructor.
     - intros m P r H. exact H.
     - intros m1 m2 m3 H1 H2 P r H. exact (H2 P r (H1 P r H)).
-  Qed.
-
-  #[global] Instance OrderedMonad_ASPSt : OrderedMonad ASPSt (@ordASPSt).
-  Proof.
-    constructor.
-    - intro A. exact ordASPSt_PreOrder.
-    - intros A m1 m2 H P r. unfold eq1, Eq1_ASPSt, ASPArr_eq in H. apply H.
-    - intros A B m1 m2 Hm k1 k2 Hk.
-      pose proof (proj1 (aspRel_incl m1 m2) Hm) as Hm'.
-      unfold ordASPSt.
-      apply (proj2 (aspRel_incl (bindASPSt m1 k1) (bindASPSt m2 k2))).
-      intros [[] s] r. unfold bindASPSt. rewrite !aspRelS_bind.
-      intros [a [s' [H1 H2]]]. exists a, s'.
-      split; [ apply Hm', H1 | apply (proj1 (aspRel_incl (k1 a) (k2 a)) (Hk a)), H2 ].
   Qed.
 
 End ASPSt.
@@ -190,21 +154,6 @@ Section ASPStExc.
     - intros m1 m2 m3 H1 H2 P o H. exact (H2 P o (H1 P o H)).
   Qed.
 
-  #[global] Instance OrderedMonad_ASPStExc
-    : OrderedMonad ASPStExc (@ordASPStExc).
-  Proof.
-    constructor.
-    - intro A. exact ordASPStExc_PreOrder.
-    - intros A m1 m2 H P o. unfold eq1, Eq1_ASPStExc, ASPArr_eq in H. apply H.
-    - intros A B m1 m2 Hm k1 k2 Hk.
-      pose proof (proj1 (aspRel_incl m1 m2) Hm) as Hm'.
-      unfold ordASPStExc.
-      apply (proj2 (aspRel_incl (bindASPStExc m1 k1) (bindASPStExc m2 k2))).
-      intros [[] s] o. unfold bindASPStExc. rewrite !aspRelE_bind.
-      intros [o1 [H1 H2]]. exists o1. split; [ apply Hm', H1 |].
-      destruct o1 as [[a s']|]; [ apply (proj1 (aspRel_incl (k1 a) (k2 a)) (Hk a)), H2 | exact H2 ].
-  Qed.
-
 End ASPStExc.
 
 (* ================================================================= *)
@@ -214,61 +163,56 @@ End ASPStExc.
 (** The arrows take a precondition on their whole input, [unit] or
     [unit * S]; the SP monads of this directory take one on [S] alone.  The
     two agree, since [unit] has one element, and this section provides the
-    monad-shaped interface: a constructor from a relation, the reading
-    [getASP*] at a shared precondition, and the facts join preservation
-    supplies — singletons, congruence, monotonicity, strictness.  It is what
-    a client of [ASPMonad.v] needs in order to use these monads instead. *)
+    monad-shaped interface: the reading [getASP*] at a shared precondition,
+    the readings of [ret] and [bind], and the facts the carrier conditions
+    supply -- congruence, monotonicity, strictness.  It is what a client of
+    [ASPMonad.v] needs in order to use these monads instead. *)
 
 Section Readings.
 
   Definition getASP {A} (w : ASP A) (p : Prop) (a : A) : Prop :=
     getASPArr w (fun _ => p) a.
 
-  Definition aspOfPred {A} (Q : A -> Prop) : ASP A :=
-    ofRelASPArr (fun _ => Q).
-
-  Lemma getASP_of {A} (Q : A -> Prop) p a : getASP (aspOfPred Q) p a <-> p /\ Q a.
-  Proof.
-    unfold getASP, aspOfPred, ofRelASPArr. cbn. split.
-    - intros [[] [Hp HQ]]. exact (conj Hp HQ).
-    - intros [Hp HQ]. exists tt. exact (conj Hp HQ).
-  Qed.
-
+  (** At input [unit] the precondition factors out as a conjunct:
+      disjunctivity at the constant family indexed by the proofs of [p],
+      which is empty exactly when [p] is false. *)
   Lemma getASP_singleton {A} (w : ASP A) p a : getASP w p a <-> p /\ getASP w True a.
   Proof.
-    unfold getASP. rewrite !get_aspRel. split.
-    - intros [[] [Hp Hr]]. split; [ exact Hp | exists tt; auto ].
-    - intros [Hp [[] [_ Hr]]]. exists tt. auto.
+    unfold getASP.
+    transitivity (getASPArr w (fun _ => exists _ : p, True) a).
+    - apply getASPArr_ext_iff. intros _.
+      split; [ intro Hp; exists Hp; exact I | intros [Hp _]; exact Hp ].
+    - rewrite (getASPArr_exists w (fun (_ : p) (_ : unit) => True) a). split.
+      + intros [Hp H]. exact (conj Hp H).
+      + intros [Hp H]. exists Hp. exact H.
   Qed.
 
   Lemma getASP_mono {A} (w : ASP A) (p q : Prop) a : (p -> q) -> getASP w p a -> getASP w q a.
-  Proof.
-    intros Hpq H. apply getASP_singleton in H.
-    apply getASP_singleton. split; [ apply Hpq, (proj1 H) | exact (proj2 H) ].
-  Qed.
+  Proof. intro Hpq. unfold getASP. apply getASPArr_mono. intros _. exact Hpq. Qed.
 
   Lemma getASP_bot {A} (w : ASP A) a : ~ getASP w False a.
-  Proof. intro H. exact (proj1 (proj1 (getASP_singleton w False a) H)). Qed.
+  Proof. exact (getASPArr_strict w a). Qed.
 
   Lemma getASP_ret {A} (x : A) p a : getASP (retASP x) p a <-> p /\ x = a.
   Proof.
-    unfold getASP. rewrite get_aspRel. split.
-    - intros [[] [Hp Hr]]. apply aspRel_retASP in Hr. auto.
-    - intros [Hp Hx]. exists tt. split; [ exact Hp | apply aspRel_retASP, Hx ].
+    unfold getASP, retASP, ret_arrow. cbn.
+    split; [ intros [_ H]; exact H | intro H; exists tt; exact H ].
   Qed.
 
+  (** (ang): [bind] hands the postcondition of [m] to the continuation as
+      its precondition. *)
   Lemma getASP_bind {A B} (m : ASP A) (k : A -> ASP B) p b :
-    getASP (bindASP m k) p b <-> exists a, getASP m p a /\ getASP (k a) True b.
+    getASP (bindASP m k) p b <-> exists a, getASP (k a) (getASP m p a) b.
   Proof.
-    unfold getASP in *. split.
-    - intro H. apply (proj1 (get_aspRel _ _ _)) in H. destruct H as [[] [Hp H]].
-      apply aspRel_bindASP in H. destruct H as [a [Hm Hk]].
-      exists a. split; apply (proj2 (get_aspRel _ _ _)); exists tt; auto.
-    - intros [a [Hm Hk]].
-      apply (proj1 (get_aspRel _ _ _)) in Hm. destruct Hm as [[] [Hp Hm]].
-      apply (proj1 (get_aspRel _ _ _)) in Hk. destruct Hk as [[] [_ Hk]].
-      apply (proj2 (get_aspRel _ _ _)). exists tt. split; [ exact Hp |].
-      apply aspRel_bindASP. exists a. auto.
+    unfold getASP.
+    etransitivity; [ exact (@bind_arrow_unit ASPArr _ _ _ _ _ A B m k (fun _ => p) b) |].
+    cbn. split.
+    - intros (f & [] & (a & Hm & E) & Hf). injection E as <-.
+      exists a. apply getASP_singleton. split; [ exact Hm |].
+      revert Hf. apply getASPArr_mono. intros _ _. exact I.
+    - intros [a H]. apply getASP_singleton in H. destruct H as [Hm Hk].
+      exists (k a), tt. split; [ exists a; split; [ exact Hm | reflexivity ] |].
+      revert Hk. apply getASPArr_mono. intros [] _. reflexivity.
   Qed.
 
   Lemma eq1_ASP_get {A} (m n : ASP A) :
@@ -299,29 +243,6 @@ Section Readings.
   Definition getASPSt {A} (w : ASPSt S A) (pre : S -> Prop) (r : A * S) : Prop :=
     getASPArr w (fun p => pre (snd p)) r.
 
-  Definition aspOfRelSt {A} (R : S -> A * S -> Prop) : ASPSt S A :=
-    ofRelASPArr (fun p r => R (snd p) r).
-
-  Lemma getASPSt_of {A} (R : S -> A * S -> Prop) pre r :
-    getASPSt (aspOfRelSt R) pre r <-> exists s, pre s /\ R s r.
-  Proof.
-    unfold getASPSt, aspOfRelSt, ofRelASPArr. cbn. split.
-    - intros [[[] s] [Hp HR]]. exists s. exact (conj Hp HR).
-    - intros [s [Hp HR]]. exists (tt, s). exact (conj Hp HR).
-  Qed.
-
-  Lemma getASPSt_singleton {A} (w : ASPSt S A) pre r :
-    getASPSt w pre r <-> exists s0, pre s0 /\ getASPSt w (fun s => s = s0) r.
-  Proof.
-    unfold getASPSt. split.
-    - intro H. apply (proj1 (get_aspRel _ _ _)) in H. destruct H as [[[] s0] [Hp Hr]].
-      exists s0. split; [ exact Hp |]. apply (proj2 (get_aspRel _ _ _)).
-      exists (tt, s0). cbn. auto.
-    - intros [s0 [Hp H]]. apply (proj1 (get_aspRel _ _ _)) in H.
-      destruct H as [[[] s] [Hs Hr]]. cbn in Hs. subst s.
-      apply (proj2 (get_aspRel _ _ _)). exists (tt, s0). cbn. auto.
-  Qed.
-
   Lemma getASPSt_cong {A} (w : ASPSt S A) (P Q : S -> Prop) r :
     (forall s, P s <-> Q s) -> (getASPSt w P r <-> getASPSt w Q r).
   Proof.
@@ -330,54 +251,42 @@ Section Readings.
 
   Lemma getASPSt_mono {A} (w : ASPSt S A) (P Q : S -> Prop) r :
     (forall s, P s -> Q s) -> getASPSt w P r -> getASPSt w Q r.
-  Proof.
-    intros H Hw. apply getASPSt_singleton in Hw. destruct Hw as [s0 [Hp Hr]].
-    apply getASPSt_singleton. exists s0. split; [ apply H, Hp | exact Hr ].
-  Qed.
+  Proof. intro H. unfold getASPSt. apply getASPArr_mono. intro x. apply H. Qed.
 
   Lemma getASPSt_bot {A} (w : ASPSt S A) r : ~ getASPSt w (fun _ => False) r.
-  Proof.
-    intro H. apply getASPSt_singleton in H. destruct H as [s0 [[] _]].
-  Qed.
+  Proof. exact (getASPArr_strict w r). Qed.
 
   Lemma getASPSt_ret {A} (x : A) pre r :
     getASPSt (retASPSt S x) pre r <-> exists s, pre s /\ r = (x, s).
   Proof.
-    unfold getASPSt. rewrite get_aspRel. split.
-    - intros [[[] s] [Hp Hr]]. apply aspRelS_ret in Hr. exists s. auto.
-    - intros [s [Hp ->]]. exists (tt, s). split; [ exact Hp | apply aspRelS_ret; reflexivity ].
+    unfold getASPSt, retASPSt, ret_arrow. cbn. split.
+    - intros [[u s] [Hp E]]. exists s. split; [ exact Hp | symmetry; exact E ].
+    - intros [s [Hp ->]]. exists (tt, s). split; [ exact Hp | reflexivity ].
   Qed.
 
-  Lemma getASPSt_bind {A B} (m : ASPSt S A) (k : A -> ASPSt S B) pre r :
-    getASPSt (bindASPSt S m k) pre r <->
-    exists a s', getASPSt m pre (a, s') /\ getASPSt (k a) (fun t => t = s') r.
-  Proof.
-    unfold getASPSt in *. split.
-    - intro H. apply (proj1 (get_aspRel _ _ _)) in H. destruct H as [[[] s] [Hp H]].
-      apply aspRelS_bind in H. destruct H as [a [s' [Hm Hk]]].
-      exists a, s'. split; apply (proj2 (get_aspRel _ _ _));
-        [ exists (tt, s) | exists (tt, s') ]; cbn; auto.
-    - intros [a [s' [Hm Hk]]].
-      apply (proj1 (get_aspRel _ _ _)) in Hm. destruct Hm as [[[] s] [Hp Hm]].
-      apply (proj1 (get_aspRel _ _ _)) in Hk. destruct Hk as [[[] s''] [Hs Hk]].
-      cbn in Hs. subst s''. apply (proj2 (get_aspRel _ _ _)).
-      exists (tt, s). split; [ exact Hp |]. apply aspRelS_bind. exists a, s'. auto.
-  Qed.
-
-  (** The displayed form of (ang-st): the continuation receives the whole
-      postcondition [m] produces at [a], rather than a singleton.  It agrees
-      with the relational form above because an ASP transformer is determined
-      by its values at singletons ([getASPSt_singleton]); disjunctivity is a
-      carrier condition, so no excluded middle is needed. *)
+  (** (ang-st): the continuation's precondition is the postcondition [m]
+      produces at [a], as a predicate on the intermediate state. *)
   Lemma getASPSt_bind_formula {A B} (m : ASPSt S A) (k : A -> ASPSt S B) pre r :
     getASPSt (bindASPSt S m k) pre r
     <-> exists a, getASPSt (k a) (fun s' => getASPSt m pre (a, s')) r.
   Proof.
-    rewrite getASPSt_bind. split.
-    - intros [a [s' [Hm Hk]]]. exists a.
-      apply getASPSt_singleton. exists s'. exact (conj Hm Hk).
-    - intros [a Hk]. apply getASPSt_singleton in Hk.
-      destruct Hk as [s0 [Hm Hk]]. exists a, s0. exact (conj Hm Hk).
+    unfold getASPSt.
+    etransitivity;
+      [ exact (@bind_arrow_unit (stateArrT S ASPArr) _ _ _ _ _ A B m k
+                 (fun p => pre (snd p)) r) |].
+    cbn. split.
+    - intros (f & [u s] & (((g & u') & s') & ((a & s'') & Hm & E1) & E0) & Hf).
+      cbn in E0, E1. injection E1 as <- <- <-. injection E0 as <- <- <-.
+      exists a. revert Hf. apply getASPArr_mono. intros x ->. exact Hm.
+    - intros [a H].
+      assert (Hx : getASPArr (k a)
+                     (fun p => exists i : {s : S & getASPArr m (fun p0 => pre (snd p0)) (a, s)},
+                        p = (tt, projT1 i)) r).
+      { revert H. apply getASPArr_mono. intros [[] s] Hm. exists (existT _ s Hm). reflexivity. }
+      apply (getASPArr_exists (k a) (fun i p => p = (tt, projT1 i)) r) in Hx.
+      destruct Hx as [[s Hm] Hk]. cbn in Hk.
+      exists (k a), (tt, s). split; [| exact Hk ].
+      exists (k a, tt, s). split; [ exists (a, s); split; [ exact Hm | reflexivity ] | reflexivity ].
   Qed.
 
   Lemma eq1_ASPSt_get {A} (m n : ASPSt S A) :
@@ -411,29 +320,6 @@ Section Readings.
   Definition getASPStExc {A} (w : ASPStExc S A) (pre : S -> Prop) (r : option (A * S))
     : Prop := getASPArr w (fun p => pre (snd p)) r.
 
-  Definition aspOfRelStExc {A} (R : S -> option (A * S) -> Prop) : ASPStExc S A :=
-    ofRelASPArr (fun p r => R (snd p) r).
-
-  Lemma getASPStExc_of {A} (R : S -> option (A * S) -> Prop) pre r :
-    getASPStExc (aspOfRelStExc R) pre r <-> exists s, pre s /\ R s r.
-  Proof.
-    unfold getASPStExc, aspOfRelStExc, ofRelASPArr. cbn. split.
-    - intros [[[] s] [Hp HR]]. exists s. exact (conj Hp HR).
-    - intros [s [Hp HR]]. exists (tt, s). exact (conj Hp HR).
-  Qed.
-
-  Lemma getASPStExc_singleton {A} (w : ASPStExc S A) pre r :
-    getASPStExc w pre r <-> exists s0, pre s0 /\ getASPStExc w (fun s => s = s0) r.
-  Proof.
-    unfold getASPStExc. split.
-    - intro H. apply (proj1 (get_aspRel _ _ _)) in H. destruct H as [[[] s0] [Hp Hr]].
-      exists s0. split; [ exact Hp |]. apply (proj2 (get_aspRel _ _ _)).
-      exists (tt, s0). cbn. auto.
-    - intros [s0 [Hp H]]. apply (proj1 (get_aspRel _ _ _)) in H.
-      destruct H as [[[] s] [Hs Hr]]. cbn in Hs. subst s.
-      apply (proj2 (get_aspRel _ _ _)). exists (tt, s0). cbn. auto.
-  Qed.
-
   Lemma getASPStExc_cong {A} (w : ASPStExc S A) (P Q : S -> Prop) r :
     (forall s, P s <-> Q s) -> (getASPStExc w P r <-> getASPStExc w Q r).
   Proof.
@@ -442,47 +328,63 @@ Section Readings.
 
   Lemma getASPStExc_mono {A} (w : ASPStExc S A) (P Q : S -> Prop) r :
     (forall s, P s -> Q s) -> getASPStExc w P r -> getASPStExc w Q r.
-  Proof.
-    intros H Hw. apply getASPStExc_singleton in Hw. destruct Hw as [s0 [Hp Hr]].
-    apply getASPStExc_singleton. exists s0. split; [ apply H, Hp | exact Hr ].
-  Qed.
+  Proof. intro H. unfold getASPStExc. apply getASPArr_mono. intro x. apply H. Qed.
 
   Lemma getASPStExc_bot {A} (w : ASPStExc S A) r : ~ getASPStExc w (fun _ => False) r.
-  Proof.
-    intro H. apply getASPStExc_singleton in H. destruct H as [s0 [[] _]].
-  Qed.
+  Proof. exact (getASPArr_strict w r). Qed.
 
   Lemma getASPStExc_ret {A} (x : A) pre r :
     getASPStExc (retASPStExc S x) pre r <-> exists s, pre s /\ r = Some (x, s).
   Proof.
-    unfold getASPStExc. rewrite get_aspRel. split.
-    - intros [[[] s] [Hp Hr]]. apply aspRelE_ret in Hr. exists s. auto.
-    - intros [s [Hp ->]]. exists (tt, s).
-      split; [ exact Hp | apply aspRelE_ret; reflexivity ].
+    unfold getASPStExc, retASPStExc, ret_arrow. cbn. split.
+    - intros [[u s] [Hp E]]. exists s. split; [ exact Hp | symmetry; exact E ].
+    - intros [s [Hp ->]]. exists (tt, s). split; [ exact Hp | reflexivity ].
   Qed.
 
-  Lemma getASPStExc_bind {A B} (m : ASPStExc S A) (k : A -> ASPStExc S B) pre r :
+  (** The analogue of (ang-st) with exceptions: the continuation runs on the
+      normal outcomes of [m], and an exception of [m] is passed on. *)
+  Lemma getASPStExc_bind_formula {A B} (m : ASPStExc S A) (k : A -> ASPStExc S B) pre r :
     getASPStExc (bindASPStExc S m k) pre r <->
-    (exists a s', getASPStExc m pre (Some (a, s')) /\
-                  getASPStExc (k a) (fun t => t = s') r)
+    (exists a, getASPStExc (k a) (fun s' => getASPStExc m pre (Some (a, s'))) r)
     \/ (r = None /\ getASPStExc m pre None).
   Proof.
-    unfold getASPStExc in *. split.
-    - intro H. apply (proj1 (get_aspRel _ _ _)) in H. destruct H as [[[] s] [Hp H]].
-      apply aspRelE_bind in H. destruct H as [[[a s']|] [Hm Hk]].
-      + left. exists a, s'. split; apply (proj2 (get_aspRel _ _ _));
-          [ exists (tt, s) | exists (tt, s') ]; cbn; auto.
-      + right. split; [ exact Hk |]. apply (proj2 (get_aspRel _ _ _)).
-        exists (tt, s). cbn. auto.
-    - intros [[a [s' [Hm Hk]]] | [-> Hm]].
-      + apply (proj1 (get_aspRel _ _ _)) in Hm. destruct Hm as [[[] s] [Hp Hm]].
-        apply (proj1 (get_aspRel _ _ _)) in Hk. destruct Hk as [[[] s''] [Hs Hk]].
-        cbn in Hs. subst s''. apply (proj2 (get_aspRel _ _ _)).
-        exists (tt, s). split; [ exact Hp |].
-        apply aspRelE_bind. exists (Some (a, s')). auto.
-      + apply (proj1 (get_aspRel _ _ _)) in Hm. destruct Hm as [[[] s] [Hp Hm]].
-        apply (proj2 (get_aspRel _ _ _)). exists (tt, s). split; [ exact Hp |].
-        apply aspRelE_bind. exists None. auto.
+    unfold getASPStExc.
+    etransitivity;
+      [ exact (@bind_arrow_unit (stateArrT S (optionArrT ASPArr)) _ _ _ _ _ A B m k
+                 (fun p => pre (snd p)) r) |].
+    cbn. split.
+    - intros [[o | []] [H <-]]; cbn in H |- *.
+      + destruct H as [[o' | []] [H <-]]; cbn in H |- *.
+        * destruct H as [[o'' | []] [H <-]]; cbn in H |- *.
+          -- left.
+             destruct H as (g & z & (x0 & (x1 & (x2 & ([a s] & ([x4|] & Hm & E4) & E3) & E2)
+                                         & E1) & E0) & Hg);
+               cbn in E4; [| discriminate E4 ].
+             injection E4 as ->. subst x2. cbn in E2. injection E2 as <-. subst x0. cbn in E0.
+             injection E0 as <- <-. exists a. revert Hg. apply getASPArr_mono.
+             intros p ->. exact Hm.
+          -- destruct H as (x0 & (x1 & _ & <-) & E). discriminate E.
+        * destruct H as (x0 & (x1 & _ & <-) & E). discriminate E.
+      + right. destruct H as ([x|] & Hm & E); [ discriminate E | split; [ reflexivity | exact Hm ] ].
+    - intros [[a H] | [-> Hm]].
+      + assert (Hx : getASPArr (k a)
+                       (fun p => exists i : {s : S & getASPArr m (fun p0 => pre (snd p0))
+                                                       (Some (a, s))},
+                          p = (tt, projT1 i)) r).
+        { revert H. apply getASPArr_mono. intros [[] s] Hm. exists (existT _ s Hm). reflexivity. }
+        apply (getASPArr_exists (k a) (fun i p => p = (tt, projT1 i)) r) in Hx.
+        destruct Hx as [[s Hm] Hk]. cbn in Hk.
+        exists (inl r). split; [| reflexivity ]. cbn.
+        exists (inl r). split; [| reflexivity ]. cbn.
+        exists (inl r). split; [| reflexivity ]. cbn.
+        exists (k a), (tt, s). split; [| exact Hk ].
+        exists (Some (k a, (tt, s))). split; [| reflexivity ].
+        exists (k a, tt, s). split; [| reflexivity ].
+        exists (Some (k a, tt, s)). split; [| reflexivity ].
+        exists (a, s). split; [| reflexivity ].
+        exists (Some (a, s)). split; [ exact Hm | reflexivity ].
+      + exists (inr tt). split; [| reflexivity ]. cbn.
+        exists None. split; [ exact Hm | reflexivity ].
   Qed.
 
   Lemma eq1_ASPStExc_get {A} (m n : ASPStExc S A) :
@@ -515,8 +417,6 @@ End Readings.
 
 Arguments getASPSt {S} {A}.
 Arguments getASPStExc {S} {A}.
-Arguments aspOfRelSt {S} {A}.
-Arguments aspOfRelStExc {S} {A}.
 Arguments ordASPSt {S} {A}.
 Arguments ordASPStExc {S} {A}.
 Arguments ordASPStAt {S} {A}.
@@ -525,6 +425,137 @@ Arguments retASPSt {S} {A}.
 Arguments bindASPSt {S} {A} {B}.
 Arguments retASPStExc {S} {A}.
 Arguments bindASPStExc {S} {A} {B}.
+
+(* ================================================================= *)
+(** ** Refinement is monotone under [bind]                           *)
+(* ================================================================= *)
+
+(** By (ang), (ang-st) and the analogue of (ang-st) with exceptions, the
+    prefix enters [bind] only through the continuation's precondition, and
+    the continuation is monotone in its precondition. *)
+
+#[global] Instance OrderedMonad_ASP : OrderedMonad ASP (@ordASP).
+Proof.
+  constructor.
+  - intro A. exact ordASP_PreOrder.
+  - intros A m1 m2 H P a. unfold eq1, Eq1_ASP, ASPArr_eq in H. apply H.
+  - intros A B m1 m2 Hm k1 k2 Hk. apply ordASP_get. intros p b H.
+    apply (proj1 (getASP_bind m1 k1 p b)) in H. destruct H as [a H].
+    apply (proj2 (getASP_bind m2 k2 p b)). exists a.
+    apply (proj1 (ordASP_get _ _) (Hk a)). revert H. apply getASP_mono.
+    exact (proj1 (ordASP_get _ _) Hm p a).
+Qed.
+
+Section OrderedStacks.
+  Variable S : Type.
+
+  #[global] Instance OrderedMonad_ASPSt : OrderedMonad (ASPSt S) (@ordASPSt S).
+  Proof.
+    constructor.
+    - intro A. exact (ordASPSt_PreOrder S).
+    - intros A m1 m2 H P r. unfold eq1, Eq1_ASPSt, ASPArr_eq in H. apply H.
+    - intros A B m1 m2 Hm k1 k2 Hk. apply ordASPSt_get. intros pre r H.
+      apply (proj1 (getASPSt_bind_formula S m1 k1 pre r)) in H. destruct H as [a H].
+      apply (proj2 (getASPSt_bind_formula S m2 k2 pre r)). exists a.
+      apply (proj1 (ordASPSt_get S _ _) (Hk a)). revert H. apply getASPSt_mono.
+      intro s'. exact (proj1 (ordASPSt_get S _ _) Hm pre (a, s')).
+  Qed.
+
+  #[global] Instance OrderedMonad_ASPStExc : OrderedMonad (ASPStExc S) (@ordASPStExc S).
+  Proof.
+    constructor.
+    - intro A. exact (ordASPStExc_PreOrder S).
+    - intros A m1 m2 H P o. unfold eq1, Eq1_ASPStExc, ASPArr_eq in H. apply H.
+    - intros A B m1 m2 Hm k1 k2 Hk. apply ordASPStExc_get. intros pre r H.
+      apply (proj1 (getASPStExc_bind_formula S m1 k1 pre r)) in H.
+      apply (proj2 (getASPStExc_bind_formula S m2 k2 pre r)).
+      destruct H as [[a H] | [E H]].
+      + left. exists a.
+        apply (proj1 (ordASPStExc_get S _ _) (Hk a)). revert H. apply getASPStExc_mono.
+        intro s'. exact (proj1 (ordASPStExc_get S _ _) Hm pre (Some (a, s'))).
+      + right. split; [ exact E | exact (proj1 (ordASPStExc_get S _ _) Hm pre None H) ].
+  Qed.
+End OrderedStacks.
+
+(* ================================================================= *)
+(** ** Readings through relations and singleton preconditions        *)
+(* ================================================================= *)
+
+Section RelationalReadings.
+  Variable S : Type.
+
+  Lemma aspRel_retASP {A} (x : A) i a : aspRel (retASP x) i a <-> x = a.
+  Proof. apply aspRel_pure. Qed.
+
+  Lemma aspRel_bindASP {A B} (m : ASP A) (k : A -> ASP B) i b :
+    aspRel (bindASP m k) i b <-> exists a, aspRel m i a /\ aspRel (k a) i b.
+  Proof. apply aspRel_bind. Qed.
+
+  Definition aspOfRelSt {A} (R : S -> A * S -> Prop) : ASPSt S A :=
+    ofRelASPArr (fun p r => R (snd p) r).
+
+  Lemma getASPSt_of {A} (R : S -> A * S -> Prop) pre r :
+    getASPSt (aspOfRelSt R) pre r <-> exists s, pre s /\ R s r.
+  Proof.
+    unfold getASPSt, aspOfRelSt, ofRelASPArr. cbn. split.
+    - intros [[[] s] [Hp HR]]. exists s. exact (conj Hp HR).
+    - intros [s [Hp HR]]. exists (tt, s). exact (conj Hp HR).
+  Qed.
+
+  Lemma getASPSt_singleton {A} (w : ASPSt S A) pre r :
+    getASPSt w pre r <-> exists s0, pre s0 /\ getASPSt w (fun s => s = s0) r.
+  Proof.
+    unfold getASPSt. split.
+    - intro H. apply (proj1 (get_aspRel _ _ _)) in H. destruct H as [[[] s0] [Hp Hr]].
+      exists s0. split; [ exact Hp |]. apply (proj2 (get_aspRel _ _ _)).
+      exists (tt, s0). cbn. auto.
+    - intros [s0 [Hp H]]. apply (proj1 (get_aspRel _ _ _)) in H.
+      destruct H as [[[] s] [Hs Hr]]. cbn in Hs. subst s.
+      apply (proj2 (get_aspRel _ _ _)). exists (tt, s0). cbn. auto.
+  Qed.
+
+  Lemma getASPSt_bind {A B} (m : ASPSt S A) (k : A -> ASPSt S B) pre r :
+    getASPSt (bindASPSt m k) pre r <->
+    exists a s', getASPSt m pre (a, s') /\ getASPSt (k a) (fun t => t = s') r.
+  Proof.
+    unfold getASPSt in *. split.
+    - intro H. apply (proj1 (get_aspRel _ _ _)) in H. destruct H as [[[] s] [Hp H]].
+      apply aspRelS_bind in H. destruct H as [a [s' [Hm Hk]]].
+      exists a, s'. split; apply (proj2 (get_aspRel _ _ _));
+        [ exists (tt, s) | exists (tt, s') ]; cbn; auto.
+    - intros [a [s' [Hm Hk]]].
+      apply (proj1 (get_aspRel _ _ _)) in Hm. destruct Hm as [[[] s] [Hp Hm]].
+      apply (proj1 (get_aspRel _ _ _)) in Hk. destruct Hk as [[[] s''] [Hs Hk]].
+      cbn in Hs. subst s''. apply (proj2 (get_aspRel _ _ _)).
+      exists (tt, s). split; [ exact Hp |]. apply aspRelS_bind. exists a, s'. auto.
+  Qed.
+
+  Lemma getASPStExc_bind {A B} (m : ASPStExc S A) (k : A -> ASPStExc S B) pre r :
+    getASPStExc (bindASPStExc m k) pre r <->
+    (exists a s', getASPStExc m pre (Some (a, s')) /\
+                  getASPStExc (k a) (fun t => t = s') r)
+    \/ (r = None /\ getASPStExc m pre None).
+  Proof.
+    unfold getASPStExc in *. split.
+    - intro H. apply (proj1 (get_aspRel _ _ _)) in H. destruct H as [[[] s] [Hp H]].
+      apply aspRelE_bind in H. destruct H as [[[a s']|] [Hm Hk]].
+      + left. exists a, s'. split; apply (proj2 (get_aspRel _ _ _));
+          [ exists (tt, s) | exists (tt, s') ]; cbn; auto.
+      + right. split; [ exact Hk |]. apply (proj2 (get_aspRel _ _ _)).
+        exists (tt, s). cbn. auto.
+    - intros [[a [s' [Hm Hk]]] | [-> Hm]].
+      + apply (proj1 (get_aspRel _ _ _)) in Hm. destruct Hm as [[[] s] [Hp Hm]].
+        apply (proj1 (get_aspRel _ _ _)) in Hk. destruct Hk as [[[] s''] [Hs Hk]].
+        cbn in Hs. subst s''. apply (proj2 (get_aspRel _ _ _)).
+        exists (tt, s). split; [ exact Hp |].
+        apply aspRelE_bind. exists (Some (a, s')). auto.
+      + apply (proj1 (get_aspRel _ _ _)) in Hm. destruct Hm as [[[] s] [Hp Hm]].
+        apply (proj2 (get_aspRel _ _ _)). exists (tt, s). split; [ exact Hp |].
+        apply aspRelE_bind. exists None. auto.
+  Qed.
+End RelationalReadings.
+
+Arguments aspOfRelSt {S} {A}.
 
 (* ================================================================= *)
 (** * The directly defined monad [ASPSP]                              *)
@@ -740,76 +771,81 @@ End PureASPMonad.
 
 (** Applying [stateT] to the ASP monad gives functions
     [S -> ASP (A * S)].  Applying [stateArrT] to [ASPArr] and fixing the
-    input at [unit] gives [ASPSt S A].  Strictness and arbitrary
-    disjunctivity make these carriers isomorphic: an ASP transformer is
-    determined by its readings at singleton input states. *)
+    input at [unit] gives [ASPSt S A].  The two carriers are isomorphic:
+    [toArrowASPState] joins over the initial states, and
+    [fromArrowASPState] reads the arrow at a precondition that pins the
+    initial state.  Disjunctivity over arbitrary families makes the two
+    maps mutually inverse. *)
 Section ASPStateCarrierIso.
   Context {S A : Type}.
 
   Definition ASPStateT : Type := stateT S ASP A.
 
-  (** [toArrowASPState] is extensionally
+  #[program] Definition toArrowASPState (m : ASPStateT) : ASPSt S A :=
+    fun (pre : unit * S -> Prop) (r : A * S) =>
+      exists s, getASP (runStateT m s) (pre (tt, s)) r.
+  Next Obligation.
+    split; [| split ].
+    - intros P Q H r [s Hs]. exists s. revert Hs. apply getASP_mono. apply H.
+    - intros r [s Hs]. exact (getASP_bot _ r Hs).
+    - intros I _ p r. split.
+      + intros [s Hs].
+        destruct (proj1 (getASPArr_exists (runStateT m s) (fun i (_ : unit) => p i (tt, s)) r) Hs)
+          as [i Hi].
+        exists i, s. exact Hi.
+      + intros [i [s Hs]]. exists s. revert Hs. apply getASP_mono. intro H. exists i. exact H.
+  Qed.
 
-        [fun pre r => exists s, getASP (runStateT m s) (pre s) r].
-
-      The relational presentation below packages the required ASP
-      healthiness proof for free. *)
-  Definition toArrowASPState (m : ASPStateT) : ASPSt S A :=
-    aspOfRelSt (fun s r => getASP (runStateT m s) True r).
-
-  (** Conversely, isolate the singleton initial state [s]. *)
-  Definition fromArrowASPState (g : ASPSt S A) : ASPStateT :=
-    mkStateT (fun s => aspOfPred (fun r => getASPSt g (fun t => t = s) r)).
+  #[program] Definition fromArrowASPState (g : ASPSt S A) : ASPStateT :=
+    mkStateT (fun s =>
+      (fun (P : unit -> Prop) (r : A * S) => getASPSt g (fun t => P tt /\ t = s) r)
+      : ASP (A * S)).
+  Next Obligation.
+    split; [| split ].
+    - intros P Q H r. apply getASPSt_mono. intros t [Hp E]. exact (conj (H tt Hp) E).
+    - intros r Hg. apply (getASPSt_bot S g r). revert Hg. apply getASPSt_mono. intros t [[] _].
+    - intros I _ p r. unfold getASPSt.
+      transitivity (getASPArr g (fun x => exists i, p i tt /\ snd x = s) r).
+      + apply getASPArr_ext_iff. intro x. split.
+        * intros [[i Hi] E]. exists i. exact (conj Hi E).
+        * intros [i [Hi E]]. exact (conj (ex_intro _ i Hi) E).
+      + exact (getASPArr_exists g (fun i x => p i tt /\ snd x = s) r).
+  Qed.
 
   Lemma toArrowASPState_formula (m : ASPStateT) pre r :
     getASPSt (toArrowASPState m) pre r <->
     exists s, getASP (runStateT m s) (pre s) r.
-  Proof.
-    unfold toArrowASPState. rewrite getASPSt_of. split.
-    - intros [s [Hpre Hm]]. exists s.
-      apply getASP_singleton. exact (conj Hpre Hm).
-    - intros [s Hm]. exists s.
-      apply getASP_singleton in Hm. exact Hm.
-  Qed.
+  Proof. reflexivity. Qed.
 
   Lemma fromArrowASPState_formula (g : ASPSt S A) s p r :
     getASP (runStateT (fromArrowASPState g) s) p r <->
     getASPSt g (fun t => p /\ t = s) r.
-  Proof.
-    etransitivity. { apply getASP_of. }
-    rewrite (getASPSt_singleton S g (fun t => p /\ t = s) r).
-    split.
-    - intros [Hp Hg]. exists s. exact (conj (conj Hp eq_refl) Hg).
-    - intros [t [[Hp Ht] Hg]]. subst t. exact (conj Hp Hg).
-  Qed.
+  Proof. reflexivity. Qed.
 
   Lemma fromArrowASPState_toArrowASPState (m : ASPStateT) s p r :
     getASP
       (runStateT (fromArrowASPState (toArrowASPState m)) s) p r <->
     getASP (runStateT m s) p r.
   Proof.
-    rewrite fromArrowASPState_formula. unfold toArrowASPState.
-    rewrite getASPSt_of.
-    split.
-    - intros [t [[Hp Ht] Hm]]. subst t.
-      apply getASP_singleton. exact (conj Hp Hm).
-    - intro Hm. apply getASP_singleton in Hm. destruct Hm as [Hp HmT].
-      exists s. exact (conj (conj Hp eq_refl) HmT).
+    rewrite fromArrowASPState_formula, toArrowASPState_formula. split.
+    - intros [t Ht].
+      assert (Hx : getASP (runStateT m t) (exists _ : t = s, p) r).
+      { revert Ht. apply getASP_mono. intros [Hp E]. exists E. exact Hp. }
+      apply (getASPArr_exists (runStateT m t) (fun (_ : t = s) (_ : unit) => p) r) in Hx.
+      destruct Hx as [E Hx]. subst t. exact Hx.
+    - intro H. exists s. revert H. apply getASP_mono. intro Hp. exact (conj Hp eq_refl).
   Qed.
 
   Lemma toArrowASPState_fromArrowASPState (g : ASPSt S A) :
     eq1 (toArrowASPState (fromArrowASPState g)) g.
   Proof.
     apply eq1_ASPSt_get. intros pre r.
-    rewrite toArrowASPState_formula. split.
-    - intros [s H]. apply fromArrowASPState_formula in H.
-      apply getASPSt_singleton in H.
-      destruct H as [t [[Hpre Ht] Hg]]. subst t.
-      apply getASPSt_singleton. exists s. exact (conj Hpre Hg).
-    - intro H. apply getASPSt_singleton in H.
-      destruct H as [s [Hpre Hg]]. exists s.
-      apply fromArrowASPState_formula, getASPSt_singleton.
-      exists s. exact (conj (conj Hpre eq_refl) Hg).
+    rewrite toArrowASPState_formula. unfold getASPSt.
+    transitivity (getASPArr g (fun x => exists s, pre s /\ snd x = s) r).
+    - symmetry. exact (getASPArr_exists g (fun s x => pre s /\ snd x = s) r).
+    - apply getASPArr_ext_iff. intro x. split.
+      + intros [s [Hp E]]. rewrite E. exact Hp.
+      + intro Hp. exists (snd x). exact (conj Hp eq_refl).
   Qed.
 End ASPStateCarrierIso.
 
@@ -818,11 +854,9 @@ End ASPStateCarrierIso.
 (* ================================================================= *)
 
 (** Both maps above are monad morphisms that preserve and reflect
-    refinement.  The transformer's [bind] runs the
-    continuation at the intermediate state with precondition [True], the
-    arrow's [bind] with precondition [fun t => t = s']; they agree because
-    every ASP element factors its precondition out as a conjunct
-    ([getASP_singleton]). *)
+    refinement.  The transformer's [bind] is (ang) at [ASP], run from an
+    initial state; the arrow's [bind] is (ang-st).  They agree by
+    disjunctivity over the intermediate states. *)
 Section ASPStateMonadIso.
   Variable S : Type.
 
@@ -846,8 +880,7 @@ Section ASPStateMonadIso.
 
   Lemma getASPStateT_bind {A B} (m : stateT S ASP A) (k : A -> stateT S ASP B) s p r :
     getASP (runStateT (@bind (stateT S ASP) Monad_StASP A B m k) s) p r <->
-    exists a s', getASP (runStateT m s) p (a, s') /\
-                 getASP (runStateT (k a) s') True r.
+    exists a s', getASP (runStateT (k a) s') (getASP (runStateT m s) p (a, s')) r.
   Proof.
     etransitivity;
       [ exact (getASP_bind (runStateT m s)
@@ -875,17 +908,16 @@ Section ASPStateMonadIso.
         split; [ exact Hp | symmetry; exact E ].
     - intros A B m k. apply eq1_ASPSt_get. intros pre r.
       rewrite toArrowASPState_formula.
-      cbn [bind Monad_ASPSt]. rewrite getASPSt_bind. split.
-      + intros [s Hs]. apply getASPStateT_bind in Hs.
-        destruct Hs as [a [s' [Hm Hk]]]. exists a, s'. split.
-        * apply toArrowASPState_formula. exists s. exact Hm.
-        * apply toArrowASPState_formula. exists s'.
-          apply getASP_singleton. exact (conj eq_refl Hk).
-      + intros [a [s' [Hm Hk]]].
-        apply toArrowASPState_formula in Hm. destruct Hm as [s Hm].
-        apply toArrowASPState_formula in Hk. destruct Hk as [t Hk].
-        apply getASP_singleton in Hk. destruct Hk as [Ht Hk]. subst t.
-        exists s. apply getASPStateT_bind. exists a, s'. exact (conj Hm Hk).
+      cbn [bind Monad_ASPSt]. rewrite getASPSt_bind_formula. split.
+      + intros [s Hs]. apply getASPStateT_bind in Hs. destruct Hs as (a & s' & Hk).
+        exists a. apply toArrowASPState_formula. exists s'.
+        revert Hk. apply getASP_mono. intro Hm.
+        apply toArrowASPState_formula. exists s. exact Hm.
+      + intros [a Hk]. apply toArrowASPState_formula in Hk. destruct Hk as [s' Hk].
+        destruct (proj1 (getASPArr_exists (runStateT (k a) s')
+                           (fun s (_ : unit) => getASP (runStateT m s) (pre s) (a, s')) r) Hk)
+          as [s Hx].
+        exists s. apply getASPStateT_bind. exists a, s'. exact Hx.
   Qed.
 
   Theorem fromArrowASPState_morphism :
@@ -903,19 +935,21 @@ Section ASPStateMonadIso.
       + intros [Hp E]. exists s. split; [ exact (conj Hp eq_refl) | symmetry; exact E ].
     - intros A B g k. apply eq1_ASPStateT_get. intros s p r.
       rewrite fromArrowASPState_formula, getASPStateT_bind.
-      cbn [bind Monad_ASPSt]. rewrite getASPSt_bind. split.
-      + intros [a [s' [Hg Hk]]]. exists a, s'. split.
-        * apply fromArrowASPState_formula. exact Hg.
-        * apply fromArrowASPState_formula.
-          apply (getASPSt_cong S (k a) (fun t => t = s') (fun t => True /\ t = s') r);
-            [ intro t; split; [ intro E; exact (conj I E) | intros [_ E]; exact E ] |].
-          exact Hk.
-      + intros [a [s' [Hg Hk]]]. exists a, s'. split.
-        * apply fromArrowASPState_formula in Hg. exact Hg.
-        * apply fromArrowASPState_formula in Hk.
-          apply (getASPSt_cong S (k a) (fun t => t = s') (fun t => True /\ t = s') r);
-            [ intro t; split; [ intro E; exact (conj I E) | intros [_ E]; exact E ] |].
-          exact Hk.
+      cbn [bind Monad_ASPSt]. rewrite getASPSt_bind_formula. split.
+      + intros [a Hk]. exists a.
+        assert (Hx : getASPArr (k a)
+                       (fun x => exists s', getASPSt g (fun t => p /\ t = s) (a, s')
+                                            /\ snd x = s') r).
+        { unfold getASPSt in Hk. revert Hk. apply getASPArr_mono. intros x Hq.
+          exists (snd x). exact (conj Hq eq_refl). }
+        exact (proj1 (getASPArr_exists (k a)
+                        (fun s' x => getASPSt g (fun t => p /\ t = s) (a, s') /\ snd x = s') r)
+                 Hx).
+      + intros (a & s' & Hk). exists a.
+        apply (getASPArr_mono (k a)
+                 (fun x => getASPSt g (fun t => p /\ t = s) (a, s') /\ snd x = s')).
+        * intros x [Hq E]. subst s'. exact Hq.
+        * exact Hk.
   Qed.
 
   Lemma ordASPStateT_toArrowASPState {A} (m n : stateT S ASP A) :
@@ -928,11 +962,12 @@ Section ASPStateMonadIso.
     - intros H s. apply ordASP_get. intros p r Hm.
       assert (Hto : getASPSt (toArrowASPState n) (fun t => p /\ t = s) r).
       { apply H, toArrowASPState_formula. exists s.
-        apply getASP_singleton in Hm. destruct Hm as [Hp Hm].
-        apply getASP_singleton. exact (conj (conj Hp eq_refl) Hm). }
+        revert Hm. apply getASP_mono. intro Hp. exact (conj Hp eq_refl). }
       apply toArrowASPState_formula in Hto. destruct Hto as [t Hn].
-      apply getASP_singleton in Hn. destruct Hn as [[Hp Ht] Hn]. subst t.
-      apply getASP_singleton. exact (conj Hp Hn).
+      assert (Hx : getASP (runStateT n t) (exists _ : t = s, p) r).
+      { revert Hn. apply getASP_mono. intros [Hp E]. exists E. exact Hp. }
+      apply (getASPArr_exists (runStateT n t) (fun (_ : t = s) (_ : unit) => p) r) in Hx.
+      destruct Hx as [E Hx]. subst t. exact Hx.
   Qed.
 
   Lemma ordASPSt_fromArrowASPState {A} (g h : ASPSt S A) :
@@ -985,8 +1020,8 @@ Next Obligation.
       apply getASPSP_merge. split; [ exists i; exact Hi | exact Ht ].
 Qed.
 
-Definition asp_to_aspsp {A} (m : ASP A) : ASPSP A :=
-  exist _ (getASP m) (getASP_singleton m).
+#[program] Definition asp_to_aspsp {A} (m : ASP A) : ASPSP A := getASP m.
+Next Obligation. exact (getASP_singleton m). Qed.
 
 Lemma get_aspsp_to_asp {A} (w : ASPSP A) P a :
   getASPArr (aspsp_to_asp w) P a <-> getASPSP w (P tt) a.
@@ -1019,11 +1054,7 @@ Proof.
   - intros A x y H p a. exact (H (fun _ => p) a).
   - intros A x p a. etransitivity; [ exact (getASP_ret x p a) |].
     split; intros [Hp E]; (split; [ exact Hp | symmetry; exact E ]).
-  - intros A B m k p b. etransitivity; [ exact (getASP_bind m k p b) |].
-    split.
-    + intros [a [Hm Hk]]. exists a.
-      exact (proj2 (getASP_singleton (k a) _ b) (conj Hm Hk)).
-    + intros [a H]. exists a. exact (proj1 (getASP_singleton (k a) _ b) H).
+  - intros A B m k p b. exact (getASP_bind m k p b).
 Qed.
 
 Theorem aspsp_to_asp_morphism :
@@ -1036,12 +1067,7 @@ Proof.
     etransitivity; [| symmetry; exact (getASP_ret x p a) ].
     split; intros [Hp E]; (split; [ exact Hp | symmetry; exact E ]).
   - intros A B w k. apply (proj2 (eq1_ASP_get _ _)). intros p b.
-    etransitivity;
-      [| symmetry;
-         exact (getASP_bind (aspsp_to_asp w) (fun a => aspsp_to_asp (k a)) p b) ].
-    split.
-    + intros [a H]. exists a. exact (getASPSP_split (k a) _ b H).
-    + intros [a H]. exists a. exact (getASPSP_merge (k a) _ b H).
+    symmetry. exact (getASP_bind (aspsp_to_asp w) (fun a => aspsp_to_asp (k a)) p b).
 Qed.
 
 (** Both preserve and reflect the order. *)
