@@ -64,14 +64,17 @@ programs. The relations themselves are monadic relations in the sense of
   asterisks in Figure 1).
 - `GaloisSPWP` / `GaloisWPSP` are `Ladj` / `Radj`.
   Name the angelic or demonic `SPStMon` structure explicitly.
-- Every variant instance that involves an SP monad goes through the relation
-  the SP element denotes: implication is inclusion and contrapositive is
-  equality of the denoted relations, each one index-generic lemma. A Galois
-  instance is the base relation between `PredM.Pred` and `WPure`
-  (`GaloisPredWP`, `GaloisWPPred`), lifted by the monad transformers on the
-  WP side and read at the denoted results on the SP side
-  (`MonadRelation_rel_pred` and its two stack versions). The Galois instances
-  use no axiom.
+- An SP implication instance is the order of ASP or DSLP read through a
+  part, which is a monad morphism at every stack
+  (`MonadRelation_order_morphisms`). The ASP-DSLP contrapositive holds at
+  `ret` and is preserved by `bind` (with state, through the angelic and
+  demonic `SPStMon` structures); DSP-ASLP is read through the parts
+  (`contra_dsp_aslp_parts`). A Galois instance is, without state, the
+  relation between `PredM.Pred` and `WPure` (`GaloisPredWP`,
+  `GaloisWPPred`) read at the outputs an SP element produces; with state,
+  `GaloisSPWP` / `GaloisWPSP` read through the inclusions of the flavours;
+  with state and exceptions, proved from `ret` and `bind`. The Galois
+  instances use no axiom.
 - Healthiness, monad equations, precondition monotonicity and ordered bind
   are separate. Over/Under SP and WP triples can reverse implication and
   argument order: inspect the local definitions.

@@ -21,8 +21,9 @@ specification monads).
   counit. `Pred` is in [Relational/PredMonad.v](../../../Code/Relational/PredMonad.v),
   `SPost` in [SP/SPostMonad.v](../../../Code/SP/SPostMonad.v).
 
-Their lifting through monad transformers is the monadic-relation lifting of
-`GaloisPredWP` in [PTMonadTaxonomy/MonadTaxonomy.v](../../../Code/PTMonadTaxonomy/MonadTaxonomy.v).
+The Galois relation between `Pred` and `WPure` is a monadic relation,
+`GaloisPredWP` in [PTMonadTaxonomy/MonadTaxonomy.v](../../../Code/PTMonadTaxonomy/MonadTaxonomy.v); the
+stateless Galois edges of the taxonomy go through it.
 
 ## Binary arrows (beyond the paper)
 

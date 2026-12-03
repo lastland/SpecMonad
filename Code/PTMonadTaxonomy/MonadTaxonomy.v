@@ -51,9 +51,10 @@
     ASP part on an edge with ASP, the DSLP part on an edge with DSLP.  [bind]
     does not preserve the pointwise order of DSP or of ASLP
     ([not_OrderedMonad_DSPSt], [not_OrderedMonad_ASLPSt]); it preserves the
-    order of a part, which is inclusion of the relations denoted
-    ([MonadRelation_rel_incl_state]).  A DSP element is the meet of its parts and
-    an ASLP element the join of its ([dsp_meet_parts], [aslp_join_parts]), so
+    order of ASP or of DSLP read through a part, since each part is a monad
+    morphism ([aspOfDSP_St_morphism] &c., [MonadRelation_order_morphisms]).
+    A DSP element is the meet of its parts and an ASLP element the join of
+    its ([dsp_meet_parts], [aslp_join_parts]), so
     in the four directions of the taxonomy an instance entails the
     implication between the elements themselves ([dsp_implies_asp_part]
     &c.).  A converse instance relates an element to a part only:
@@ -72,30 +73,37 @@
     and one more lift gives them on [WStExc S] and between any two flavours
     with state and exceptions ([MonadRelation_impliesWStExc],
     [MonadRelation_implies_WPSubStExc] &c.).  On the SP side an implication
-    instance is an inclusion between the relations two arrows denote, stated
-    at any indices ([Section PartInclusion]); the arrow transformers only
-    change the indices, so the eight instances hold again between the
-    state-and-exception monads ([MonadRelation_dsp_implies_asp_exc] &c.).
-    An SP contrapositive is of the same kind: two elements are
-    contrapositive exactly when they denote one relation, at any indices
-    ([Section ContraRelation]), so the instances hold without state and
-    with state and exceptions too ([MonadRelation_contra_asp_dslp_pure],
-    [MonadRelation_contra_asp_dslp_exc_one] &c.).
+    instance is an order read through a part, and each part is a monad
+    morphism at every stack ([aspOfDSP_St_morphism],
+    [aspOfDSP_StExc_morphism] &c.), so the eight instances hold again
+    between the state-and-exception monads
+    ([MonadRelation_dsp_implies_asp_exc] &c.).  An SP contrapositive
+    between ASP and DSLP holds at [ret] and is preserved by [bind]: with
+    state through the angelic and the demonic structure of [SPStMon S]
+    ([MonadRelation_contraSPSt]), and without state and with exceptions
+    directly.  Negation exchanges the two parts, so a DSP element and an
+    ASLP element are contrapositive exactly when the ASP part of the one and
+    the DSLP part of the other are ([contra_dsp_aslp_parts]), and the
+    instances between DSP and ASLP are read through the parts
+    ([MonadRelation_contra_dsp_aslp_pure],
+    [MonadRelation_contra_dsp_aslp_exc_one] &c.).
 
-    A Galois relation has an SP side and a WP side.  Its base is a relation
-    between [WPure] and the monad [Pred] of sets of results ([GaloisPredWP],
-    [GaloisWPPred]; [PredMonad.v]), a relation of monads proved once.  The
-    monad transformers lift it on the WP side.  On the SP side an element
-    enters through the results it denotes, which form an element of the
-    [Pred] stack, and denoting preserves [ret] and [bind] at every stack of
-    arrow transformers ([Section Denoted]).  From each start state, an ASP
-    element is left adjoint to a WP element exactly when the two are
-    related in this way, and likewise a DSLP element right adjoint to one
-    ([galois_asp_rel], [galois_dslp_rel]).  So each of the two Galois
-    instances holds without state, with state, and with state and
-    exceptions ([MonadRelation_galois_asp_dwlp_pure],
-    [MonadRelation_galois_asp_dwlp], [MonadRelation_galois_asp_dwlp_exc]
-    &c.).
+    A Galois relation has an SP side and a WP side, and each of the two
+    Galois instances holds without state, with state, and with state and
+    exceptions.  Without state an element of ASP or DSLP is determined by
+    the outputs it produces, an element of the monad [Pred] of sets of
+    results; the Galois relations between [Pred] and [WPure]
+    ([GaloisPredWP], [GaloisWPPred]; [PredMonad.v]) are relations of monads,
+    and reading an element as its outputs preserves [ret] and [bind]
+    ([MonadRelation_galois_asp_dwlp_pure],
+    [MonadRelation_galois_awp_dslp_pure]).  With state the Galois relations
+    between [SPStMon S] and [WSt S] are relations of monads
+    ([MonadRelation_GaloisSPWP], [MonadRelation_GaloisWPSP]), read through
+    the inclusions of the flavours ([MonadRelation_galois_asp_dwlp],
+    [MonadRelation_galois_awp_dslp]).  With state and exceptions each
+    instance follows from the [ret] and [bind] of the two monads
+    ([MonadRelation_galois_asp_dwlp_exc],
+    [MonadRelation_galois_awp_dslp_exc]).
 
     Without state the implication instances hold through the parts
     ([MonadRelation_asp_implies_aslp_pure] &c.), while implication between
@@ -103,17 +111,16 @@
     &c.).
 
     Without any transformer the flavours collapse two by two
-    ([DSPMonad.v], [ASLPMonad.v]): a DSP element and an ASP element that
-    denote one relation are the same transformer, and likewise an ASLP and a
-    DSLP element.  "The same transformer" is then a relation between the two
-    monads ([MonadRelation_dsp_asp_pure], [MonadRelation_aslp_dslp_pure]).
+    ([DSPMonad.v], [ASLPMonad.v]): a DSP element is an ASP element
+    ([dsp_to_asp]), and an ASLP element a DSLP element ([aslp_to_dslp]).
+    "The same transformer" is then a relation between the two monads
+    ([MonadRelation_dsp_asp_pure], [MonadRelation_aslp_dslp_pure]).
 
     Statements marked classical use excluded middle; the others do not.
-    Every statement about an ASLP element is classical, because the ASLP
-    element of a relation preserves joins only classically; so is every
-    statement about the relation or the [bind] of a DSP element, which
-    recovers its relation by a classical probe.  The contrapositives are
-    classical.  The Galois relations are not, at any stack. *)
+    Every relation of monads with DSP or ASLP on one side is classical,
+    because the two monads are ([DSPMonad.v], [ASLPMonad.v]).  The
+    contrapositives are classical.  The Galois relations are not, at any
+    stack. *)
 
 From Coq Require Import Morphisms RelationClasses Relation_Definitions Setoid Classical_Prop.
 From ExtLib Require Import Monad StateMonad OptionMonad.
@@ -123,11 +130,10 @@ From Incorrectness.Lib.Arrow Require Import
 From Incorrectness.Lib.Monad Require Import
   OrderedMonad.
 From Incorrectness.Lib.Arrow Require Import
-  ArrowMonad RelArrowCoherence.
+  ArrowMonad.
 From Incorrectness.Lib.Monad Require Import
   MonadRelation.
 From Incorrectness.Lib.Monad Require Import TransformerLaws.
-From Incorrectness.Relational Require Import Rel RelSPostArr.
 From Incorrectness.SP Require Import SPostArr DSPASLPArr.
 From Incorrectness.PTMonadTaxonomy Require Import TransformerRelations.
 From Incorrectness.WP Require Import
@@ -144,15 +150,6 @@ From Incorrectness.PTMonadTaxonomy Require
 From Incorrectness.PTMonadTaxonomy Require Import Carriers.
 
 Import MonotoneSPSt.SPStMonotone.
-
-#[local] Existing Instances SPostArr.RelArrow_ASPArr SPostArr.RelArrowChoice_ASPArr
-  SPostArr.RelArrowApply_ASPArr SPostArr.RelArrowEq_ASPArr
-  SPostArr.RelArrow_DSLPArr SPostArr.RelArrowChoice_DSLPArr
-  SPostArr.RelArrowApply_DSLPArr SPostArr.RelArrowEq_DSLPArr
-  DSPASLPArr.RelArrow_DSPArr DSPASLPArr.RelArrowChoice_DSPArr
-  DSPASLPArr.RelArrowApply_DSPArr DSPASLPArr.RelArrowEq_DSPArr
-  DSPASLPArr.RelArrow_ASLPArr DSPASLPArr.RelArrowChoice_ASLPArr
-  DSPASLPArr.RelArrowApply_ASLPArr DSPASLPArr.RelArrowEq_ASLPArr.
 
 Local Notation Monad_SPStMon_angelic := (@AngelicMonotone.Monad__AngelicSPStMon _).
 Local Notation Monad_SPStMon_demonic := (@DemonicMonotone.Monad__DemonicSPStMon _).
@@ -598,18 +595,6 @@ Section SPMonad.
     exact (Contrapositive_join_meet (spstPT m1) (spstPT m2) (spstPT m1') (spstPT m2')).
   Qed.
 
-  (** A contrapositive pair denotes one relation: the left element at a
-      singleton is the right element's test at that state.  Classical. *)
-  Lemma contraSPSt_singleton {A} (m1 m2 : SPStMon S A) si r :
-    contraSPSt m1 m2 ->
-    (proj1_sig m1 (fun s => s = si) r <-> forall P, proj1_sig m2 P r -> P si).
-  Proof.
-    intro H. split.
-    - intros H1 P H2. apply NNPP. intro Hn. apply (proj1 (H _ r) H1).
-      refine (proj2_sig m2 _ _ r _ H2). intros s Hs Heq. subst s. exact (Hn Hs).
-    - intro Hall. apply (proj2 (H _ r)). intro H2. exact (Hall _ H2 eq_refl).
-  Qed.
-
   (** It exchanges the angelic and the demonic structure: classical. *)
   Lemma contraSPSt_ret {A} (a : A) :
     contraSPSt (AngelicMonotone.retP a) (DemonicMonotone.retP (S := S) a).
@@ -625,12 +610,13 @@ Section SPMonad.
   Proof.
     intros Hm Hk P r. cbn. split.
     - intros [a [si [H1 Hk1]]] Hall.
-      apply (proj1 (Hm P (a, si)) H1). apply Hall.
-      exact (proj1 (contraSPSt_singleton (k1 a) (k2 a) si r (Hk a)) Hk1).
+      apply (proj1 (Hm P (a, si)) H1). apply Hall. intros prei H2.
+      apply NNPP. intro Hn. apply (proj1 (Hk a (fun s => s = si) r) Hk1).
+      refine (proj2_sig (k2 a) _ _ r _ H2). intros s Hs Heq. subst s. exact (Hn Hs).
     - intro Hn. apply NNPP. intro Hne. apply Hn. intros a si Htest.
       apply NNPP. intro H2. apply Hne. exists a, si. split.
       + apply (proj2 (Hm P (a, si))). exact H2.
-      + exact (proj2 (contraSPSt_singleton (k1 a) (k2 a) si r (Hk a)) Htest).
+      + apply (proj2 (Hk a (fun s => s = si) r)). intro H3. exact (Htest _ H3 eq_refl).
   Qed.
 
   Theorem MonadRelation_contraSPSt :
@@ -767,52 +753,39 @@ Section GaloisMonads.
     - intros H s Hq. exact (H (a, s) Hq eq_refl).
   Qed.
 
-  (** A left adjoint in [WSt S] is determined at singletons, where it is the
-      test of its right adjoint. *)
-  Lemma GaloisWPSP_singleton {A} (w : WSt S A) (m : SPStMon S A) r si :
-    GaloisWPSP w m ->
-    (runStateT w si (fun x => x = r) <-> forall P, proj1_sig m P r -> P si).
-  Proof.
-    intro G. change (GaloisPT (wstPT w) (spstPT m)) in G. split.
-    - intros Hw P Hm. refine (proj2 (G (fun x => x = r) P) _ si Hw). intros x ->. exact Hm.
-    - intro Hall. apply (Hall (fun s => wstPT w (fun x => x = r) s)).
-      refine (proj1 (G (fun x => x = r) _) _ r eq_refl). intros s Hs. exact Hs.
-  Qed.
-
-  Lemma GaloisWPSP_join {A} (w : WSt S A) (m : SPStMon S A) Q si :
-    GaloisWPSP w m ->
-    (runStateT w si Q <-> exists r, Q r /\ runStateT w si (fun x => x = r)).
-  Proof.
-    intro G. change (GaloisPT (wstPT w) (spstPT m)) in G. split.
-    - revert si. apply (proj2 (G Q (fun s => exists r, Q r /\ wstPT w (fun x => x = r) s))).
-      intros r Hq. refine (proj1 (G (fun x => x = r) _) _ r eq_refl).
-      intros s Hs. exists r. exact (conj Hq Hs).
-    - intros [r [Hq Hw]]. refine (getPT_mono (wstPT w) _ _ si _ Hw). intros x ->. exact Hq.
-  Qed.
-
+  (** The demonic [bind] tests an intermediate state against every
+      precondition the continuation accepts; a right adjoint is conjunctive,
+      so it accepts their meet. *)
   Lemma GaloisWPSP_bind {A B} (w : WSt S A) (m : SPStMon S A)
     (k' : A -> WSt S B) (k : A -> SPStMon S B) :
     GaloisWPSP w m -> (forall a, GaloisWPSP (k' a) (k a)) ->
     GaloisWPSP (bind w k') (DemonicMonotone.bindP m k).
   Proof.
     intros Gw Gk.
-    pose proof (fun a => GaloisWPSP_join (k' a) (k a)) as Hjoin.
-    pose proof (fun a => GaloisWPSP_singleton (k' a) (k a)) as Hsing.
     change (GaloisPT (wstPT w) (spstPT m)) in Gw.
+    change (forall a, GaloisPT (wstPT (k' a)) (spstPT (k a))) in Gk.
     change (GaloisPT (wstPT (bind w k')) (spstPT (DemonicMonotone.bindP m k))).
     intros Q P. split.
     - intros H r Hq a si Htest.
       refine (proj1 (Gw (fun x => wstPT (k' (fst x)) Q (snd x)) P) _ (a, si) _).
       + intros s Hs. apply H. apply wstPT_bind. exact Hs.
-      + cbn [fst snd]. apply (proj2 (Hjoin a Q si (Gk a))).
-        exists r. split; [ exact Hq |].
-        exact (proj2 (Hsing a r si (Gk a)) Htest).
+      + apply (Htest (fun s => wstPT (k' a) Q s)).
+        exact (proj1 (Gk a Q (fun s => wstPT (k' a) Q s)) (fun s Hs => Hs) r Hq).
     - intros H s Hw. apply wstPT_bind in Hw. revert s Hw.
       apply (proj2 (Gw (fun x => wstPT (k' (fst x)) Q (snd x)) P)).
       intros [a si] Hk. cbn [fst snd] in Hk.
-      destruct (proj1 (Hjoin a Q si (Gk a)) Hk) as [r [Hq Hr]].
-      refine (H r Hq a si _).
-      exact (proj1 (Hsing a r si (Gk a)) Hr).
+      refine (proj2 (Gk a Q (fun s => proj1_sig m P (a, s))) _ si Hk).
+      intros r Hq.
+      refine (getPT_mono (spstPT (k a))
+                (fun s => forall i : { prei | proj1_sig (k a) prei r }, proj1_sig i s)
+                _ r _ _).
+      + intros s Hs. exact (H r Hq a s (fun prei Hprei => Hs (exist _ prei Hprei))).
+      + apply (proj2 (GaloisPT_right_conjunctive _ _ (Gk a)
+                        { prei | proj1_sig (k a) prei r }
+                        (inhabits (exist _ (fun _ => True)
+                                     (GaloisPT_right_terminating _ _ (Gk a) r)))
+                        (fun i => proj1_sig i) r)).
+        intros [prei Hprei]. exact Hprei.
   Qed.
 
   Theorem MonadRelation_GaloisWPSP :
@@ -933,8 +906,8 @@ Section SPInclusions.
     asSPStMon (bind m k) ≈ AngelicMonotone.bindP (asSPStMon m) (fun a => asSPStMon (k a)).
   Proof.
     split; intros P r H.
-    - exact (proj1 (getASPSt_bind S m k P r) H).
-    - exact (proj2 (getASPSt_bind S m k P r) H).
+    - exact (proj1 (bindASPSt_angelic m k P r) H).
+    - exact (proj2 (bindASPSt_angelic m k P r) H).
   Qed.
 
   Lemma asDSLPStMon_ret {A} (a : A) :
@@ -1001,129 +974,71 @@ Section SPInclusions.
 End SPInclusions.
 
 (* ================================================================= *)
-(** ** The parts of DSP and ASLP, at any indices                     *)
+(** ** The contrapositive through the parts, at any indices          *)
 (* ================================================================= *)
 
 (** A DSP element has an ASP part and a DSLP part, and so has an ASLP
-    element ([SP/SPostArr.v]).  Each part denotes the relation of its
-    element.  Between ASP elements implication is inclusion of the relations
-    denoted, and between DSLP elements the converse inclusion ([aspRel_incl],
-    [dslpRel_incl]).  So implication between a part and an element of the
-    part's flavour is an inclusion between the relations of the two
-    elements.  The indices are arbitrary, so one statement serves every
-    stack of arrow transformers. *)
+    element ([SP/DSPASLPArr.v]).  Negation exchanges the two parts, so a
+    DSP element and an ASLP element are contrapositive exactly when the ASP
+    part of the one and the DSLP part of the other are.  The indices are
+    arbitrary, so one statement serves every stack of arrow transformers.
+    Classical. *)
 
-Section PartInclusion.
+Section ContraParts.
   Context {X Y : Type}.
 
-  Lemma aspRel_aspOfDSP (d : DSPArr X Y) x y :
-    aspRel (aspOfDSP d) x y <-> dspRel d x y.
-  Proof. reflexivity. Qed.
-
-  Lemma dslpRel_dslpOfDSP (d : DSPArr X Y) x y :
-    dslpRel (dslpOfDSP d) x y <-> dspRel d x y.
-  Proof. exact (dual_accepts (aspOfDSP d) (dslpOfDSP d) x y (dsp_dual d)). Qed.
-
-  Lemma aspRel_aspOfASLP (l : ASLPArr X Y) x y :
-    aspRel (aspOfASLP l) x y <-> aslpRel l x y.
-  Proof. exact (iff_sym (aslpRel_aspOfASLP l x y)). Qed.
-
-  Lemma dslpRel_dslpOfASLP (l : ASLPArr X Y) x y :
-    dslpRel (dslpOfASLP l) x y <-> aslpRel l x y.
+  Lemma contra_dsp_aslp_parts (d : DSPArr X Y) (l : ASLPArr X Y) :
+    Contrapositive (dspMono d) (aslpMono l)
+    <-> Contrapositive (aspMono (aspOfDSP d)) (dslpMono (dslpOfASLP l)).
   Proof.
-    exact (iff_trans (dual_accepts (aspOfASLP l) (dslpOfASLP l) x y (aslp_dual l))
-                     (iff_sym (aslpRel_aspOfASLP l x y))).
+    assert (Hn : forall P y, ~ getDSLPArr (dslpOfASLP l) (fun x => ~ P x) y
+                             <-> getASPArr (aspOfASLP l) P y).
+    { intros P y.
+      change (~ (~ getASLP l (fun x => ~ ~ P x) y \/ getASLP l (fun _ => False) y)
+              <-> getASLP l P y /\ ~ getASLP l (fun _ => False) y).
+      rewrite (getASLP_cong l (fun x => ~ ~ P x) P y
+                 (fun x => conj (@NNPP (P x)) (fun H Hn => Hn H))).
+      split.
+      - intro H. split.
+        + apply NNPP. intro Hl. exact (H (or_introl Hl)).
+        + intro Hb. exact (H (or_intror Hb)).
+      - intros [Hl Hb] [H | H]; [ exact (H Hl) | exact (Hb H) ]. }
+    split.
+    - intros H P y.
+      change (getASPArr (aspOfDSP d) P y
+              <-> ~ getDSLPArr (dslpOfASLP l) (fun x => ~ P x) y).
+      rewrite Hn.
+      change (getDSP d (fun _ => True) y /\ ~ getDSP d (fun x => ~ P x) y
+              <-> getASLP l P y /\ ~ getASLP l (fun _ => False) y).
+      rewrite (H (fun _ => True) y), (H (fun x => ~ P x) y).
+      rewrite (getASLP_cong l (fun x => ~ True) (fun _ => False) y
+                 (fun _ => conj (fun H : ~ True => H I) (fun H : False => match H with end))).
+      rewrite (getASLP_cong l (fun x => ~ ~ P x) P y
+                 (fun x => conj (@NNPP (P x)) (fun H Hn => Hn H))).
+      split.
+      + intros [H1 H2]. split; [ exact (NNPP _ H2) | exact H1 ].
+      + intros [H1 H2]. split; [ exact H2 | intro H3; exact (H3 H1) ].
+    - intros H P y. change (getDSP d P y <-> ~ getASLP l (fun x => ~ P x) y).
+      assert (E : forall Q y, getASPArr (aspOfDSP d) Q y <-> getASPArr (aspOfASLP l) Q y).
+      { intros Q y'. rewrite <- Hn. exact (H Q y'). }
+      rewrite (dsp_asp_dual d P y), (aslp_asp_dual l (fun x => ~ P x) y), E, E.
+      rewrite (getASPArr_ext_iff (aspOfASLP l) (fun x => ~ ~ P x) P y
+                 (fun x => conj (@NNPP (P x)) (fun H Hn => Hn H))).
+      split.
+      + intros [H1 H2] [H3 | H3]; [ exact (H2 H3) | exact (H3 H1) ].
+      + intro H1. split.
+        * apply NNPP. intro H2. exact (H1 (or_intror H2)).
+        * intro H2. exact (H1 (or_introl H2)).
   Qed.
-
-  Lemma dsp_implies_asp_rel (d : DSPArr X Y) (a : ASPArr X Y) :
-    (forall P y, getASPArr (aspOfDSP d) P y -> getASPArr a P y)
-    <-> (forall x y, dspRel d x y -> aspRel a x y).
-  Proof.
-    etransitivity; [ exact (aspRel_incl (aspOfDSP d) a) |].
-    split; intros H x y Hr.
-    - exact (H x y (proj2 (aspRel_aspOfDSP d x y) Hr)).
-    - exact (H x y (proj1 (aspRel_aspOfDSP d x y) Hr)).
-  Qed.
-
-  Lemma asp_implies_dsp_rel (a : ASPArr X Y) (d : DSPArr X Y) :
-    (forall P y, getASPArr a P y -> getASPArr (aspOfDSP d) P y)
-    <-> (forall x y, aspRel a x y -> dspRel d x y).
-  Proof.
-    etransitivity; [ exact (aspRel_incl a (aspOfDSP d)) |].
-    split; intros H x y Hr.
-    - exact (proj1 (aspRel_aspOfDSP d x y) (H x y Hr)).
-    - exact (proj2 (aspRel_aspOfDSP d x y) (H x y Hr)).
-  Qed.
-
-  Lemma dsp_implies_dslp_rel (d : DSPArr X Y) (n : DSLPArr X Y) :
-    (forall P y, getDSLPArr (dslpOfDSP d) P y -> getDSLPArr n P y)
-    <-> (forall x y, dslpRel n x y -> dspRel d x y).
-  Proof.
-    etransitivity; [ exact (dslpRel_incl (dslpOfDSP d) n) |].
-    split; intros H x y Hr.
-    - exact (proj1 (dslpRel_dslpOfDSP d x y) (H x y Hr)).
-    - exact (proj2 (dslpRel_dslpOfDSP d x y) (H x y Hr)).
-  Qed.
-
-  Lemma dslp_implies_dsp_rel (n : DSLPArr X Y) (d : DSPArr X Y) :
-    (forall P y, getDSLPArr n P y -> getDSLPArr (dslpOfDSP d) P y)
-    <-> (forall x y, dspRel d x y -> dslpRel n x y).
-  Proof.
-    etransitivity; [ exact (dslpRel_incl n (dslpOfDSP d)) |].
-    split; intros H x y Hr.
-    - exact (H x y (proj2 (dslpRel_dslpOfDSP d x y) Hr)).
-    - exact (H x y (proj1 (dslpRel_dslpOfDSP d x y) Hr)).
-  Qed.
-
-  Lemma asp_implies_aslp_rel (a : ASPArr X Y) (l : ASLPArr X Y) :
-    (forall P y, getASPArr a P y -> getASPArr (aspOfASLP l) P y)
-    <-> (forall x y, aspRel a x y -> aslpRel l x y).
-  Proof.
-    etransitivity; [ exact (aspRel_incl a (aspOfASLP l)) |].
-    split; intros H x y Hr.
-    - exact (proj1 (aspRel_aspOfASLP l x y) (H x y Hr)).
-    - exact (proj2 (aspRel_aspOfASLP l x y) (H x y Hr)).
-  Qed.
-
-  Lemma aslp_implies_asp_rel (l : ASLPArr X Y) (a : ASPArr X Y) :
-    (forall P y, getASPArr (aspOfASLP l) P y -> getASPArr a P y)
-    <-> (forall x y, aslpRel l x y -> aspRel a x y).
-  Proof.
-    etransitivity; [ exact (aspRel_incl (aspOfASLP l) a) |].
-    split; intros H x y Hr.
-    - exact (H x y (proj2 (aspRel_aspOfASLP l x y) Hr)).
-    - exact (H x y (proj1 (aspRel_aspOfASLP l x y) Hr)).
-  Qed.
-
-  Lemma dslp_implies_aslp_rel (n : DSLPArr X Y) (l : ASLPArr X Y) :
-    (forall P y, getDSLPArr n P y -> getDSLPArr (dslpOfASLP l) P y)
-    <-> (forall x y, aslpRel l x y -> dslpRel n x y).
-  Proof.
-    etransitivity; [ exact (dslpRel_incl n (dslpOfASLP l)) |].
-    split; intros H x y Hr.
-    - exact (H x y (proj2 (dslpRel_dslpOfASLP l x y) Hr)).
-    - exact (H x y (proj1 (dslpRel_dslpOfASLP l x y) Hr)).
-  Qed.
-
-  Lemma aslp_implies_dslp_rel (l : ASLPArr X Y) (n : DSLPArr X Y) :
-    (forall P y, getDSLPArr (dslpOfASLP l) P y -> getDSLPArr n P y)
-    <-> (forall x y, dslpRel n x y -> aslpRel l x y).
-  Proof.
-    etransitivity; [ exact (dslpRel_incl (dslpOfASLP l) n) |].
-    split; intros H x y Hr.
-    - exact (proj1 (dslpRel_dslpOfASLP l x y) (H x y Hr)).
-    - exact (proj2 (dslpRel_dslpOfASLP l x y) (H x y Hr)).
-  Qed.
-End PartInclusion.
+End ContraParts.
 
 (* ================================================================= *)
 (** ** The contrapositive between SP flavours, at any indices        *)
 (* ================================================================= *)
 
 (** An ASP element and a DSLP element are contrapositive exactly when they
-    denote one relation, and so are a DSP element and an ASLP element.  As
-    in [PartInclusion] the indices are arbitrary, so one statement serves
-    every stack of arrow transformers.  Classical. *)
+    denote one relation, and so are a DSP element and an ASLP element, at
+    any indices.  Classical. *)
 
 Section ContraRelation.
   Context {X Y : Type}.
@@ -1217,8 +1132,8 @@ End ContraRelation.
 (** ** The Galois relations between [Pred] and [WPure]               *)
 (* ================================================================= *)
 
-(** With no transformer an SP element at input [unit] denotes a set of
-    results, an element of the monad [Pred] ([PredMonad.v]).  The set [p]
+(** Without state an element of ASP or DSLP is determined by the outputs it
+    produces, an element of the monad [Pred] ([PredMonad.v]).  The set [p]
     is left adjoint to the WP element [w] when [w] holds of exactly the
     postconditions that contain [p], and right adjoint to it when [w] holds
     of exactly the postconditions that meet [p].  Each is a relation of
@@ -1347,94 +1262,49 @@ Section GaloisPred.
 End GaloisPred.
 
 (* ================================================================= *)
-(** ** The results an arrow denotes, in a [Pred] stack               *)
+(** ** Orders read through monad morphisms                            *)
 (* ================================================================= *)
 
-(** At a fixed input an arrow with relational semantics denotes a set of
-    results: an element of [Pred]; of [stateT S Pred] under [stateArrT];
-    of [stateT S (optionT Pred)] under [stateArrT] over [optionArrT].
-    [ret] denotes the [ret] of that stack and [bind] its [bind] ([rel_pure],
-    [rel_bind], [relS_bind], [relE_pure], [relE_bind]).  So a relation of
-    monads between the [Pred] stack and a monad [N], read at the results an
-    arrow denotes, is a relation of monads between the arrow's monad and
-    [N]. *)
+(** The order of a specification monad, read through a monad morphism on
+    each side, is a relation of monads between the two sources.  The
+    implication edges between the SP flavours are of this kind: the order
+    of ASP or of DSLP, read through a part of a DSP or an ASLP element on
+    one side and through the identity on the other. *)
 
-Section Denoted.
-  Context {arr : Type -> Type -> Type}
-    {HA : Arrow arr} {HAA : @ArrowApply arr HA}
-    {HR : @RelArrow arr HA} {HRA : @RelArrowApply arr HA HAA HR}.
-  Context {N : Type -> Type} {MonadN : Monad N}.
+Section OrderMorphisms.
 
-  Local Notation R := (@rel_reading arr HA HR).
-
-  Theorem MonadRelation_rel_pred {I : Type} (i : I)
-    (G : forall A, Pred A -> N A -> Prop) :
-    @MonadRelation Pred N Monad_Pred MonadN G ->
-    (forall A (p p' : Pred A) n, (forall a, p a <-> p' a) -> G A p' n -> G A p n) ->
-    @MonadRelation (arr I) N (@Monad_Arrow arr HA HAA I) MonadN
-      (fun A m n => G A (fun a => R m i a) n).
+  Lemma MonadMorphism_id {W : Type -> Type} {MonadW : Monad W} {Eq1W : Eq1 W}
+    {EqW : @Eq1Equivalence W MonadW Eq1W} :
+    @MonadMorphism W W MonadW MonadW Eq1W Eq1W (fun A x => x).
   Proof.
-    intros [Hret Hbind] Hext. constructor.
-    - intros A a. refine (Hext A _ _ _ _ (Hret A a)). intro a'. split.
-      + intro H. exact (eq_sym (proj1 (@rel_pure arr HA HR I A (fun _ => a) i a') H)).
-      + intro H. exact (proj2 (@rel_pure arr HA HR I A (fun _ => a) i a') (eq_sym H)).
-    - intros A B m n k k' Hm Hk.
-      refine (Hext B _ _ _ _ (Hbind A B _ n _ k' Hm Hk)). intro b.
-      exact (@rel_bind arr HA HAA HR HRA I A B m k i b).
+    constructor.
+    - intros A x y H. exact H.
+    - intros A a. destruct (EqW A) as [Hr _ _]. apply Hr.
+    - intros A B x k. destruct (EqW B) as [Hr _ _]. apply Hr.
   Qed.
 
-  Theorem MonadRelation_rel_pred_state (S : Type) {I : Type} (i : I)
-    (G : forall A, stateT S Pred A -> N A -> Prop) :
-    @MonadRelation (stateT S Pred) N (@Monad_stateT S Pred Monad_Pred) MonadN G ->
-    (forall A (p p' : stateT S Pred A) n,
-        (forall s r, runStateT p s r <-> runStateT p' s r) -> G A p' n -> G A p n) ->
-    @MonadRelation (stateArrT S arr I) N
-      (@Monad_Arrow (stateArrT S arr) (@Arrow_stateArrT S arr HA)
-         (@ArrowApply_stateArrT S arr HA HAA) I) MonadN
-      (fun A m n => G A (@mkStateT S Pred A (fun s r => R m (i, s) r)) n).
+  Theorem MonadRelation_order_morphisms {M N W : Type -> Type}
+    {MonadM : Monad M} {MonadN : Monad N} {MonadW : Monad W}
+    {Eq1M : Eq1 M} {Eq1N : Eq1 N} {Eq1W : Eq1 W} {EqW : @Eq1Equivalence W MonadW Eq1W}
+    (le : forall A, relation (W A)) (f : forall A, M A -> W A) (g : forall A, N A -> W A) :
+    @OrderedMonad W MonadW Eq1W le ->
+    @MonadMorphism M W MonadM MonadW Eq1M Eq1W f ->
+    @MonadMorphism N W MonadN MonadW Eq1N Eq1W g ->
+    @MonadRelation M N MonadM MonadN (fun A m n => le A (f A m) (g A n)).
   Proof.
-    intros [Hret Hbind] Hext. constructor.
-    - intros A a. refine (Hext A _ _ _ _ (Hret A a)). intros s r. split.
-      + intro H.
-        exact (eq_sym (proj1 (@rel_pure arr HA HR _ _ (fun '(_, s0) => (a, s0)) (i, s) r) H)).
-      + intro H.
-        exact (proj2 (@rel_pure arr HA HR _ _ (fun '(_, s0) => (a, s0)) (i, s) r) (eq_sym H)).
-    - intros A B m n k k' Hm Hk.
-      refine (Hext B _ _ _ _ (Hbind A B _ n _ k' Hm Hk)). intros s r.
-      etransitivity; [ exact (@relS_bind arr HA HAA HR HRA S I A B m k i s r) |].
-      split.
-      + intros [a [s' [H1 H2]]]. exists (a, s'). exact (conj H1 H2).
-      + intros [[a s'] [H1 H2]]. exists a, s'. exact (conj H1 H2).
+    intros HO Hf Hg.
+    refine (@MonadRelation_pullback M N MonadM MonadN W W MonadW MonadW le
+              (fun A => @eq1 W Eq1W A) (fun A => @eq1 W Eq1W A) f g _
+              (fun A a => mm_ret Hf a) (fun A B m k => mm_bind Hf m k)
+              (fun A a => mm_ret Hg a) (fun A B n k => mm_bind Hg n k)
+              (MonadRelation_OrderedMonad le HO)).
+    intros A x x' y y' Ex Ey H.
+    destruct (@om_preorder W MonadW Eq1W le HO A) as [_ Ht].
+    destruct (EqW A) as [_ Hs _].
+    exact (Ht _ _ _ (@om_eq1 W MonadW Eq1W le HO A x x' Ex)
+              (Ht _ _ _ H (@om_eq1 W MonadW Eq1W le HO A y' y (Hs _ _ Ey)))).
   Qed.
-
-  Context {HC : @ArrowChoice arr HA} {HRC : @RelArrowChoice arr HA HC HR}.
-
-  Theorem MonadRelation_rel_pred_state_option (S : Type) {I : Type} (i : I)
-    (G : forall A, stateT S (optionT Pred) A -> N A -> Prop) :
-    @MonadRelation (stateT S (optionT Pred)) N
-      (@Monad_stateT S (optionT Pred) (@Monad_optionT Pred Monad_Pred)) MonadN G ->
-    (forall A (p p' : stateT S (optionT Pred) A) n,
-        (forall s o, unOptionT (runStateT p s) o <-> unOptionT (runStateT p' s) o) ->
-        G A p' n -> G A p n) ->
-    @MonadRelation (stateArrT S (optionArrT arr) I) N
-      (@Monad_Arrow (stateArrT S (optionArrT arr))
-         (@Arrow_stateArrT S (optionArrT arr) (@Arrow_optionArrT arr HA HC))
-         (@ArrowApply_stateArrT S (optionArrT arr) (@Arrow_optionArrT arr HA HC)
-            (@ArrowApply_optionArrT arr HA HC HAA)) I) MonadN
-      (fun A m n =>
-         G A (@mkStateT S (optionT Pred) A
-                (fun s => @mkOptionT Pred (A * S) (fun o => R m (i, s) o))) n).
-  Proof.
-    intros [Hret Hbind] Hext. constructor.
-    - intros A a. refine (Hext A _ _ _ _ (Hret A a)). intros s o.
-      exact (@relE_pure arr HA HR HC S I A (fun _ => a) i s o).
-    - intros A B m n k k' Hm Hk.
-      refine (Hext B _ _ _ _ (Hbind A B _ n _ k' Hm Hk)). intros s o.
-      etransitivity; [ exact (@relE_bind arr HA HAA HR HRA HC HRC S I A B m k i s o) |].
-      split; intros [o1 [H1 H2]]; exists o1; (split; [ exact H1 |]);
-        destruct o1 as [[a s']|]; exact H2.
-  Qed.
-End Denoted.
+End OrderMorphisms.
 
 
 (* ================================================================= *)
@@ -1518,50 +1388,8 @@ Section Flavours.
   (** *** Implication between the SP flavours                         *)
   (* --------------------------------------------------------------- *)
 
-  (** The four SP elements of one relation.  The DSP element is the meet of
-      the ASP and the DSLP element, and the ASLP element their join. *)
-  Lemma dsp_meet_of {A} (R : S -> A * S -> Prop) :
-    asDSPStMon (dspOfRelSt R)
-    ≈ meetSPSt (asSPStMon (aspOfRelSt R)) (asDSLPStMon (dslpOfRelSt R)).
-  Proof.
-    split; intros P r H.
-    - destruct (proj1 (getDSPSt_of R P r) H) as [Ha Hd].
-      exact (conj (proj2 (getASPSt_of S R P r) Ha) (proj2 (getDSLPSt_of S R P r) Hd)).
-    - destruct H as [Ha Hd]. apply (proj2 (getDSPSt_of R P r)).
-      exact (conj (proj1 (getASPSt_of S R P r) Ha) (proj1 (getDSLPSt_of S R P r) Hd)).
-  Qed.
-
-  Lemma aslp_join_of {A} (R : S -> A * S -> Prop) :
-    asASLPStMon (aslpOfRelSt R)
-    ≈ joinSPSt (asSPStMon (aspOfRelSt R)) (asDSLPStMon (dslpOfRelSt R)).
-  Proof.
-    split; intros P r H.
-    - destruct (proj1 (getASLPSt_of R P r) H) as [Ha | Hd].
-      + left. exact (proj2 (getASPSt_of S R P r) Ha).
-      + right. exact (proj2 (getDSLPSt_of S R P r) Hd).
-    - apply (proj2 (getASLPSt_of R P r)). destruct H as [Ha | Hd].
-      + left. exact (proj1 (getASPSt_of S R P r) Ha).
-      + right. exact (proj1 (getDSLPSt_of S R P r) Hd).
-  Qed.
-
-  Lemma dsp_implies_asp_of {A} (R : S -> A * S -> Prop) :
-    impliesSPSt (asDSPStMon (dspOfRelSt R)) (asSPStMon (aspOfRelSt R)).
-  Proof. intros P r H. exact (proj1 (proj1 (dsp_meet_of R) P r H)). Qed.
-
-  Lemma dsp_implies_dslp_of {A} (R : S -> A * S -> Prop) :
-    impliesSPSt (asDSPStMon (dspOfRelSt R)) (asDSLPStMon (dslpOfRelSt R)).
-  Proof. intros P r H. exact (proj2 (proj1 (dsp_meet_of R) P r H)). Qed.
-
-  Lemma asp_implies_aslp_of {A} (R : S -> A * S -> Prop) :
-    impliesSPSt (asSPStMon (aspOfRelSt R)) (asASLPStMon (aslpOfRelSt R)).
-  Proof. intros P r H. exact (proj2 (aslp_join_of R) P r (or_introl H)). Qed.
-
-  Lemma dslp_implies_aslp_of {A} (R : S -> A * S -> Prop) :
-    impliesSPSt (asDSLPStMon (dslpOfRelSt R)) (asASLPStMon (aslpOfRelSt R)).
-  Proof. intros P r H. exact (proj2 (aslp_join_of R) P r (or_intror H)). Qed.
-
   (** DSP and ASLP are compared with the other flavours through their parts
-      ([SP/SPostArr.v]).  A DSP element is the meet of
+      ([SP/DSPASLPArr.v]).  A DSP element is the meet of
       its two parts, and an ASLP element the join of its two.  Classical. *)
   Lemma dsp_meet_parts {A} (d : DSPSt S A) :
     asDSPStMon d ≈ meetSPSt (asSPStMon (aspOfDSP d)) (asDSLPStMon (dslpOfDSP d)).
@@ -1593,18 +1421,21 @@ Section Flavours.
 
   (** The four implications of the taxonomy between SP flavours, each with
       its converse.  An ASP-kind edge compares ASP parts and a DSLP-kind edge
-      DSLP parts.  Each is an inclusion between the relations the two
-      elements denote ([PartInclusion]), and [stateArrT] preserves such an
-      inclusion ([MonadRelation_rel_incl_state]).  Classical. *)
+      DSLP parts: it is the order of [ASPSt S] or of [DSLPSt S], read through
+      a part, a monad morphism ([aspOfDSP_St_morphism] &c.), on one side and
+      through the identity on the other ([MonadRelation_order_morphisms]).
+      Classical. *)
 
   Theorem MonadRelation_dsp_implies_asp :
     @MonadRelation (DSPSt S) (ASPSt S) (Monad_DSPSt S) (Monad_ASPSt S)
       (fun A d a => impliesSPSt (asSPStMon (aspOfDSP d)) (asSPStMon a)).
   Proof.
     refine (MonadRelation_iff
-              (fun A (d : DSPSt S A) (a : ASPSt S A) => forall p r, dspRel d p r -> aspRel a p r) _
-              (fun A d a => iff_sym (iff_trans (impliesSPSt_asp (aspOfDSP d) a) (dsp_implies_asp_rel d a))) _).
-    exact (MonadRelation_rel_incl_state (arr1 := DSPArr) (arr2 := ASPArr) S unit).
+              (fun A (d : DSPSt S A) (a : ASPSt S A) => ordASPSt (aspOfDSP d) a) _
+              (fun A d a => ordASPSt_SPSt (aspOfDSP d) a) _).
+    exact (MonadRelation_order_morphisms (@ordASPSt S)
+             (fun A => @aspOfDSP (unit * S) (A * S)) (fun A a => a)
+             (OrderedMonad_ASPSt S) (aspOfDSP_St_morphism S) MonadMorphism_id).
   Qed.
 
   Theorem MonadRelation_asp_implies_dsp :
@@ -1612,9 +1443,11 @@ Section Flavours.
       (fun A a d => impliesSPSt (asSPStMon a) (asSPStMon (aspOfDSP d))).
   Proof.
     refine (MonadRelation_iff
-              (fun A (a : ASPSt S A) (d : DSPSt S A) => forall p r, aspRel a p r -> dspRel d p r) _
-              (fun A a d => iff_sym (iff_trans (impliesSPSt_asp a (aspOfDSP d)) (asp_implies_dsp_rel a d))) _).
-    exact (MonadRelation_rel_incl_state (arr1 := ASPArr) (arr2 := DSPArr) S unit).
+              (fun A (a : ASPSt S A) (d : DSPSt S A) => ordASPSt a (aspOfDSP d)) _
+              (fun A a d => ordASPSt_SPSt a (aspOfDSP d)) _).
+    exact (MonadRelation_order_morphisms (@ordASPSt S)
+             (fun A a => a) (fun A => @aspOfDSP (unit * S) (A * S))
+             (OrderedMonad_ASPSt S) MonadMorphism_id (aspOfDSP_St_morphism S)).
   Qed.
 
   Theorem MonadRelation_dsp_implies_dslp :
@@ -1622,9 +1455,11 @@ Section Flavours.
       (fun A d n => impliesSPSt (asDSLPStMon (dslpOfDSP d)) (asDSLPStMon n)).
   Proof.
     refine (MonadRelation_iff
-              (fun A (d : DSPSt S A) (n : DSLPSt S A) => forall p r, dslpRel n p r -> dspRel d p r) _
-              (fun A d n => iff_sym (iff_trans (impliesSPSt_dslp (dslpOfDSP d) n) (dsp_implies_dslp_rel d n))) _).
-    exact (MonadRelation_flip _ (MonadRelation_rel_incl_state (arr1 := DSLPArr) (arr2 := DSPArr) S unit)).
+              (fun A (d : DSPSt S A) (n : DSLPSt S A) => ordDSLPSt (dslpOfDSP d) n) _
+              (fun A d n => ordDSLPSt_SPSt (dslpOfDSP d) n) _).
+    exact (MonadRelation_order_morphisms (@ordDSLPSt S)
+             (fun A => @dslpOfDSP (unit * S) (A * S)) (fun A n => n)
+             (OrderedMonad_DSLPSt S) (dslpOfDSP_St_morphism S) MonadMorphism_id).
   Qed.
 
   Theorem MonadRelation_dslp_implies_dsp :
@@ -1632,9 +1467,11 @@ Section Flavours.
       (fun A n d => impliesSPSt (asDSLPStMon n) (asDSLPStMon (dslpOfDSP d))).
   Proof.
     refine (MonadRelation_iff
-              (fun A (n : DSLPSt S A) (d : DSPSt S A) => forall p r, dspRel d p r -> dslpRel n p r) _
-              (fun A n d => iff_sym (iff_trans (impliesSPSt_dslp n (dslpOfDSP d)) (dslp_implies_dsp_rel n d))) _).
-    exact (MonadRelation_flip _ (MonadRelation_rel_incl_state (arr1 := DSPArr) (arr2 := DSLPArr) S unit)).
+              (fun A (n : DSLPSt S A) (d : DSPSt S A) => ordDSLPSt n (dslpOfDSP d)) _
+              (fun A n d => ordDSLPSt_SPSt n (dslpOfDSP d)) _).
+    exact (MonadRelation_order_morphisms (@ordDSLPSt S)
+             (fun A n => n) (fun A => @dslpOfDSP (unit * S) (A * S))
+             (OrderedMonad_DSLPSt S) MonadMorphism_id (dslpOfDSP_St_morphism S)).
   Qed.
 
   Theorem MonadRelation_asp_implies_aslp :
@@ -1642,9 +1479,11 @@ Section Flavours.
       (fun A a l => impliesSPSt (asSPStMon a) (asSPStMon (aspOfASLP l))).
   Proof.
     refine (MonadRelation_iff
-              (fun A (a : ASPSt S A) (l : ASLPSt S A) => forall p r, aspRel a p r -> aslpRel l p r) _
-              (fun A a l => iff_sym (iff_trans (impliesSPSt_asp a (aspOfASLP l)) (asp_implies_aslp_rel a l))) _).
-    exact (MonadRelation_rel_incl_state (arr1 := ASPArr) (arr2 := ASLPArr) S unit).
+              (fun A (a : ASPSt S A) (l : ASLPSt S A) => ordASPSt a (aspOfASLP l)) _
+              (fun A a l => ordASPSt_SPSt a (aspOfASLP l)) _).
+    exact (MonadRelation_order_morphisms (@ordASPSt S)
+             (fun A a => a) (fun A => @aspOfASLP (unit * S) (A * S))
+             (OrderedMonad_ASPSt S) MonadMorphism_id (aspOfASLP_St_morphism S)).
   Qed.
 
   Theorem MonadRelation_aslp_implies_asp :
@@ -1652,9 +1491,11 @@ Section Flavours.
       (fun A l a => impliesSPSt (asSPStMon (aspOfASLP l)) (asSPStMon a)).
   Proof.
     refine (MonadRelation_iff
-              (fun A (l : ASLPSt S A) (a : ASPSt S A) => forall p r, aslpRel l p r -> aspRel a p r) _
-              (fun A l a => iff_sym (iff_trans (impliesSPSt_asp (aspOfASLP l) a) (aslp_implies_asp_rel l a))) _).
-    exact (MonadRelation_rel_incl_state (arr1 := ASLPArr) (arr2 := ASPArr) S unit).
+              (fun A (l : ASLPSt S A) (a : ASPSt S A) => ordASPSt (aspOfASLP l) a) _
+              (fun A l a => ordASPSt_SPSt (aspOfASLP l) a) _).
+    exact (MonadRelation_order_morphisms (@ordASPSt S)
+             (fun A => @aspOfASLP (unit * S) (A * S)) (fun A a => a)
+             (OrderedMonad_ASPSt S) (aspOfASLP_St_morphism S) MonadMorphism_id).
   Qed.
 
   Theorem MonadRelation_dslp_implies_aslp :
@@ -1662,9 +1503,11 @@ Section Flavours.
       (fun A n l => impliesSPSt (asDSLPStMon n) (asDSLPStMon (dslpOfASLP l))).
   Proof.
     refine (MonadRelation_iff
-              (fun A (n : DSLPSt S A) (l : ASLPSt S A) => forall p r, aslpRel l p r -> dslpRel n p r) _
-              (fun A n l => iff_sym (iff_trans (impliesSPSt_dslp n (dslpOfASLP l)) (dslp_implies_aslp_rel n l))) _).
-    exact (MonadRelation_flip _ (MonadRelation_rel_incl_state (arr1 := ASLPArr) (arr2 := DSLPArr) S unit)).
+              (fun A (n : DSLPSt S A) (l : ASLPSt S A) => ordDSLPSt n (dslpOfASLP l)) _
+              (fun A n l => ordDSLPSt_SPSt n (dslpOfASLP l)) _).
+    exact (MonadRelation_order_morphisms (@ordDSLPSt S)
+             (fun A n => n) (fun A => @dslpOfASLP (unit * S) (A * S))
+             (OrderedMonad_DSLPSt S) MonadMorphism_id (dslpOfASLP_St_morphism S)).
   Qed.
 
   Theorem MonadRelation_aslp_implies_dslp :
@@ -1672,97 +1515,90 @@ Section Flavours.
       (fun A l n => impliesSPSt (asDSLPStMon (dslpOfASLP l)) (asDSLPStMon n)).
   Proof.
     refine (MonadRelation_iff
-              (fun A (l : ASLPSt S A) (n : DSLPSt S A) => forall p r, dslpRel n p r -> aslpRel l p r) _
-              (fun A l n => iff_sym (iff_trans (impliesSPSt_dslp (dslpOfASLP l) n) (aslp_implies_dslp_rel l n))) _).
-    exact (MonadRelation_flip _ (MonadRelation_rel_incl_state (arr1 := DSLPArr) (arr2 := ASLPArr) S unit)).
+              (fun A (l : ASLPSt S A) (n : DSLPSt S A) => ordDSLPSt (dslpOfASLP l) n) _
+              (fun A l n => ordDSLPSt_SPSt (dslpOfASLP l) n) _).
+    exact (MonadRelation_order_morphisms (@ordDSLPSt S)
+             (fun A => @dslpOfASLP (unit * S) (A * S)) (fun A n => n)
+             (OrderedMonad_DSLPSt S) (dslpOfASLP_St_morphism S) MonadMorphism_id).
   Qed.
 
   (** The same eight instances one transformer further, between the
-      flavours' state-and-exception monads.  The parts and the lemmas of
-      [PartInclusion] are those of the base arrows at other indices, and
-      [stateArrT] over [optionArrT] preserves inclusion of the relations
-      denoted ([MonadRelation_rel_incl_state_option]).  Each relation is the
-      pointwise order of an ASP or a DSLP carrier, which [ordASPStExc_get]
-      and [ordDSLPStExc_get] read at a shared precondition on the start
-      state.  Classical. *)
+      flavours' state-and-exception monads: the order of [ASPStExc S] or of
+      [DSLPStExc S], read through a part at the state-and-exception indices
+      ([aspOfDSP_StExc_morphism] &c.).  Each relation is the pointwise
+      order of an ASP or a DSLP carrier, which [ordASPStExc_get] and
+      [ordDSLPStExc_get] read at a shared precondition on the start state.
+      Classical. *)
   Theorem MonadRelation_dsp_implies_asp_exc :
     @MonadRelation (DSPStExc S) (ASPStExc S) (Monad_DSPStExc S) (Monad_ASPStExc S)
       (fun A d a => ordASPStExc (aspOfDSP d) a).
   Proof.
-    refine (MonadRelation_iff
-              (fun A (d : DSPStExc S A) (a : ASPStExc S A) => forall p o, dspRel d p o -> aspRel a p o) _
-              (fun A d a => iff_sym (dsp_implies_asp_rel d a)) _).
-    exact (MonadRelation_rel_incl_state_option (arr1 := DSPArr) (arr2 := ASPArr) S unit).
+    exact (MonadRelation_order_morphisms (@ordASPStExc S)
+             (fun A => @aspOfDSP (unit * S) (option (A * S))) (fun A a => a)
+             (OrderedMonad_ASPStExc S) (aspOfDSP_StExc_morphism S) MonadMorphism_id).
   Qed.
 
   Theorem MonadRelation_asp_implies_dsp_exc :
     @MonadRelation (ASPStExc S) (DSPStExc S) (Monad_ASPStExc S) (Monad_DSPStExc S)
       (fun A a d => ordASPStExc a (aspOfDSP d)).
   Proof.
-    refine (MonadRelation_iff
-              (fun A (a : ASPStExc S A) (d : DSPStExc S A) => forall p o, aspRel a p o -> dspRel d p o) _
-              (fun A a d => iff_sym (asp_implies_dsp_rel a d)) _).
-    exact (MonadRelation_rel_incl_state_option (arr1 := ASPArr) (arr2 := DSPArr) S unit).
+    exact (MonadRelation_order_morphisms (@ordASPStExc S)
+             (fun A a => a) (fun A => @aspOfDSP (unit * S) (option (A * S)))
+             (OrderedMonad_ASPStExc S) MonadMorphism_id (aspOfDSP_StExc_morphism S)).
   Qed.
 
   Theorem MonadRelation_dsp_implies_dslp_exc :
     @MonadRelation (DSPStExc S) (DSLPStExc S) (Monad_DSPStExc S) (Monad_DSLPStExc S)
       (fun A d n => ordDSLPStExc (dslpOfDSP d) n).
   Proof.
-    refine (MonadRelation_iff
-              (fun A (d : DSPStExc S A) (n : DSLPStExc S A) => forall p o, dslpRel n p o -> dspRel d p o) _
-              (fun A d n => iff_sym (dsp_implies_dslp_rel d n)) _).
-    exact (MonadRelation_flip _ (MonadRelation_rel_incl_state_option (arr1 := DSLPArr) (arr2 := DSPArr) S unit)).
+    exact (MonadRelation_order_morphisms (@ordDSLPStExc S)
+             (fun A => @dslpOfDSP (unit * S) (option (A * S))) (fun A n => n)
+             (OrderedMonad_DSLPStExc S) (dslpOfDSP_StExc_morphism S) MonadMorphism_id).
   Qed.
 
   Theorem MonadRelation_dslp_implies_dsp_exc :
     @MonadRelation (DSLPStExc S) (DSPStExc S) (Monad_DSLPStExc S) (Monad_DSPStExc S)
       (fun A n d => ordDSLPStExc n (dslpOfDSP d)).
   Proof.
-    refine (MonadRelation_iff
-              (fun A (n : DSLPStExc S A) (d : DSPStExc S A) => forall p o, dspRel d p o -> dslpRel n p o) _
-              (fun A n d => iff_sym (dslp_implies_dsp_rel n d)) _).
-    exact (MonadRelation_flip _ (MonadRelation_rel_incl_state_option (arr1 := DSPArr) (arr2 := DSLPArr) S unit)).
+    exact (MonadRelation_order_morphisms (@ordDSLPStExc S)
+             (fun A n => n) (fun A => @dslpOfDSP (unit * S) (option (A * S)))
+             (OrderedMonad_DSLPStExc S) MonadMorphism_id (dslpOfDSP_StExc_morphism S)).
   Qed.
 
   Theorem MonadRelation_asp_implies_aslp_exc :
     @MonadRelation (ASPStExc S) (ASLPStExc S) (Monad_ASPStExc S) (Monad_ASLPStExc S)
       (fun A a l => ordASPStExc a (aspOfASLP l)).
   Proof.
-    refine (MonadRelation_iff
-              (fun A (a : ASPStExc S A) (l : ASLPStExc S A) => forall p o, aspRel a p o -> aslpRel l p o) _
-              (fun A a l => iff_sym (asp_implies_aslp_rel a l)) _).
-    exact (MonadRelation_rel_incl_state_option (arr1 := ASPArr) (arr2 := ASLPArr) S unit).
+    exact (MonadRelation_order_morphisms (@ordASPStExc S)
+             (fun A a => a) (fun A => @aspOfASLP (unit * S) (option (A * S)))
+             (OrderedMonad_ASPStExc S) MonadMorphism_id (aspOfASLP_StExc_morphism S)).
   Qed.
 
   Theorem MonadRelation_aslp_implies_asp_exc :
     @MonadRelation (ASLPStExc S) (ASPStExc S) (Monad_ASLPStExc S) (Monad_ASPStExc S)
       (fun A l a => ordASPStExc (aspOfASLP l) a).
   Proof.
-    refine (MonadRelation_iff
-              (fun A (l : ASLPStExc S A) (a : ASPStExc S A) => forall p o, aslpRel l p o -> aspRel a p o) _
-              (fun A l a => iff_sym (aslp_implies_asp_rel l a)) _).
-    exact (MonadRelation_rel_incl_state_option (arr1 := ASLPArr) (arr2 := ASPArr) S unit).
+    exact (MonadRelation_order_morphisms (@ordASPStExc S)
+             (fun A => @aspOfASLP (unit * S) (option (A * S))) (fun A a => a)
+             (OrderedMonad_ASPStExc S) (aspOfASLP_StExc_morphism S) MonadMorphism_id).
   Qed.
 
   Theorem MonadRelation_dslp_implies_aslp_exc :
     @MonadRelation (DSLPStExc S) (ASLPStExc S) (Monad_DSLPStExc S) (Monad_ASLPStExc S)
       (fun A n l => ordDSLPStExc n (dslpOfASLP l)).
   Proof.
-    refine (MonadRelation_iff
-              (fun A (n : DSLPStExc S A) (l : ASLPStExc S A) => forall p o, aslpRel l p o -> dslpRel n p o) _
-              (fun A n l => iff_sym (dslp_implies_aslp_rel n l)) _).
-    exact (MonadRelation_flip _ (MonadRelation_rel_incl_state_option (arr1 := ASLPArr) (arr2 := DSLPArr) S unit)).
+    exact (MonadRelation_order_morphisms (@ordDSLPStExc S)
+             (fun A n => n) (fun A => @dslpOfASLP (unit * S) (option (A * S)))
+             (OrderedMonad_DSLPStExc S) MonadMorphism_id (dslpOfASLP_StExc_morphism S)).
   Qed.
 
   Theorem MonadRelation_aslp_implies_dslp_exc :
     @MonadRelation (ASLPStExc S) (DSLPStExc S) (Monad_ASLPStExc S) (Monad_DSLPStExc S)
       (fun A l n => ordDSLPStExc (dslpOfASLP l) n).
   Proof.
-    refine (MonadRelation_iff
-              (fun A (l : ASLPStExc S A) (n : DSLPStExc S A) => forall p o, dslpRel n p o -> aslpRel l p o) _
-              (fun A l n => iff_sym (aslp_implies_dslp_rel l n)) _).
-    exact (MonadRelation_flip _ (MonadRelation_rel_incl_state_option (arr1 := DSLPArr) (arr2 := ASLPArr) S unit)).
+    exact (MonadRelation_order_morphisms (@ordDSLPStExc S)
+             (fun A => @dslpOfASLP (unit * S) (option (A * S))) (fun A n => n)
+             (OrderedMonad_DSLPStExc S) (dslpOfASLP_StExc_morphism S) MonadMorphism_id).
   Qed.
 
   (** In the four directions of the taxonomy an instance entails the
@@ -1840,9 +1676,8 @@ Section Flavours.
       (fun A d l => contraWSt (toWSt l) (toWSt d)).
   Proof. exact (MonadRelation_flip _ (MonadRelation_contra_toWSt awlp_health dwp_health)). Qed.
 
-  (** Between SP flavours two elements are contrapositive exactly when they
-      denote one relation ([ContraRelation]).  A flavour's monad fixes the
-      input [unit], and its precondition is on the start state. *)
+  (** Between SP flavours a flavour's monad fixes the input [unit], and its
+      precondition is on the start state. *)
   Lemma unit_input_pre (P : unit * S -> Prop) p : P p <-> P (tt, snd p).
   Proof. destruct p as [[] s]. reflexivity. Qed.
 
@@ -1864,67 +1699,23 @@ Section Flavours.
     - intros H P r. exact (H (fun p => P (snd p)) r).
   Qed.
 
-  (** The result type is arbitrary, so each statement serves with and
-      without exceptions. *)
-  Lemma contra_asp_dslp_unit {Y} (m : ASPArr (unit * S) Y) (n : DSLPArr (unit * S) Y) :
-    (forall (P : S -> Prop) r,
-        getASPArr m (fun p => P (snd p)) r <-> ~ getDSLPArr n (fun p => ~ P (snd p)) r)
-    <-> (forall p r, aspRel m p r <-> dslpRel n p r).
-  Proof.
-    exact (iff_trans
-             (contra_unit_input (getASPArr m) (getDSLPArr n)
-                (getASPArr_ext_iff m) (getDSLPArr_ext_iff n))
-             (contra_asp_dslp_rel m n)).
-  Qed.
-
-  Lemma contra_dslp_asp_unit {Y} (m : ASPArr (unit * S) Y) (n : DSLPArr (unit * S) Y) :
-    (forall (P : S -> Prop) r,
-        getDSLPArr n (fun p => P (snd p)) r <-> ~ getASPArr m (fun p => ~ P (snd p)) r)
-    <-> (forall p r, aspRel m p r <-> dslpRel n p r).
-  Proof.
-    refine (iff_trans
-              (contra_unit_input (getDSLPArr n) (getASPArr m)
-                 (getDSLPArr_ext_iff n) (getASPArr_ext_iff m)) _).
-    refine (iff_trans _ (contra_asp_dslp_rel m n)).
-    split; intro H.
-    - exact (Contrapositive_sym (dslpMono n) (aspMono m) H).
-    - exact (Contrapositive_sym (aspMono m) (dslpMono n) H).
-  Qed.
-
-  Lemma contra_dsp_aslp_unit {Y} (d : DSPArr (unit * S) Y) (l : ASLPArr (unit * S) Y) :
-    (forall (P : S -> Prop) r,
-        getDSP d (fun p => P (snd p)) r <-> ~ getASLP l (fun p => ~ P (snd p)) r)
-    <-> (forall p r, dspRel d p r <-> aslpRel l p r).
-  Proof.
-    exact (iff_trans
-             (contra_unit_input (getDSP d) (getASLP l) (getDSP_cong d) (getASLP_cong l))
-             (contra_dsp_aslp_rel d l)).
-  Qed.
-
-  Lemma contra_aslp_dsp_unit {Y} (d : DSPArr (unit * S) Y) (l : ASLPArr (unit * S) Y) :
-    (forall (P : S -> Prop) r,
-        getASLP l (fun p => P (snd p)) r <-> ~ getDSP d (fun p => ~ P (snd p)) r)
-    <-> (forall p r, dspRel d p r <-> aslpRel l p r).
-  Proof.
-    refine (iff_trans
-              (contra_unit_input (getASLP l) (getDSP d) (getASLP_cong l) (getDSP_cong d)) _).
-    refine (iff_trans _ (contra_dsp_aslp_rel d l)).
-    split; intro H.
-    - exact (Contrapositive_sym (aslpMono l) (dspMono d) H).
-    - exact (Contrapositive_sym (dspMono d) (aslpMono l) H).
-  Qed.
-
-  (** [stateArrT] preserves "denote one relation"
-      ([MonadRelation_rel_eq_state]). *)
+  (** ASP - DSLP: [contraSPSt] relates the angelic and the demonic structure
+      of [SPStMon S] ([MonadRelation_contraSPSt]), and the inclusions carry
+      the [ret] and [bind] of ASP to the angelic ones and those of DSLP to
+      the demonic ones ([asSPStMon_bind], [asDSLPStMon_bind]). *)
   Theorem MonadRelation_contra_asp_dslp_one :
     @MonadRelation (ASPSt S) (DSLPSt S) (Monad_ASPSt S) (Monad_DSLPSt S)
       (fun A m n => contraSPSt (asSPStMon m) (asDSLPStMon n)).
   Proof.
-    refine (MonadRelation_iff
-              (fun A (m : ASPSt S A) (n : DSLPSt S A) =>
-                 forall p r, aspRel m p r <-> dslpRel n p r) _
-              (fun A m n => iff_sym (contra_asp_dslp_unit m n)) _).
-    exact (MonadRelation_rel_eq_state (arr1 := ASPArr) (arr2 := DSLPArr) S unit).
+    exact (@MonadRelation_pullback (ASPSt S) (DSLPSt S) (Monad_ASPSt S) (Monad_DSLPSt S)
+             (SPStMon S) (SPStMon S) Monad_SPStMon_angelic Monad_SPStMon_demonic
+             (fun A => @contraSPSt S A)
+             (fun A x y => x ≈ y) (fun A x y => x ≈ y)
+             (fun A => @asSPStMon S A) (fun A => @asDSLPStMon S A)
+             (fun A x x' y y' Ex Ey => proj2 (contraSPSt_equiv x x' y y' Ex Ey))
+             (fun A a => asSPStMon_ret a) (fun A B m k => asSPStMon_bind m k)
+             (fun A a => asDSLPStMon_ret a) (fun A B n k => asDSLPStMon_bind n k)
+             MonadRelation_contraSPSt).
   Qed.
 
   Theorem MonadRelation_contra_asp_dslp_two :
@@ -1937,15 +1728,44 @@ Section Flavours.
              MonadRelation_contra_asp_dslp_one).
   Qed.
 
+  (** DSP - ASLP: negation exchanges the parts ([contra_dsp_aslp_parts]), so
+      the instance is the ASP - DSLP one, read through the ASP part of the
+      DSP element and the DSLP part of the ASLP element. *)
+  Lemma contraSPSt_dsp_aslp_parts {A} (m : DSPSt S A) (n : ASLPSt S A) :
+    contraSPSt (asDSPStMon m) (asASLPStMon n)
+    <-> contraSPSt (asSPStMon (aspOfDSP m)) (asDSLPStMon (dslpOfASLP n)).
+  Proof.
+    etransitivity;
+      [ exact (contra_unit_input (getDSP m) (getASLP n) (getDSP_cong m) (getASLP_cong n)) |].
+    etransitivity; [ exact (contra_dsp_aslp_parts m n) |].
+    symmetry.
+    exact (contra_unit_input (getASPArr (aspOfDSP m)) (getDSLPArr (dslpOfASLP n))
+             (getASPArr_ext_iff (aspOfDSP m)) (getDSLPArr_ext_iff (dslpOfASLP n))).
+  Qed.
+
   Theorem MonadRelation_contra_dsp_aslp_one :
     @MonadRelation (DSPSt S) (ASLPSt S) (Monad_DSPSt S) (Monad_ASLPSt S)
       (fun A m n => contraSPSt (asDSPStMon m) (asASLPStMon n)).
   Proof.
     refine (MonadRelation_iff
               (fun A (m : DSPSt S A) (n : ASLPSt S A) =>
-                 forall p r, dspRel m p r <-> aslpRel n p r) _
-              (fun A m n => iff_sym (contra_dsp_aslp_unit m n)) _).
-    exact (MonadRelation_rel_eq_state (arr1 := DSPArr) (arr2 := ASLPArr) S unit).
+                 contraSPSt (asSPStMon (aspOfDSP m)) (asDSLPStMon (dslpOfASLP n))) _
+              (fun A m n => iff_sym (contraSPSt_dsp_aslp_parts m n)) _).
+    refine (@MonadRelation_pullback (DSPSt S) (ASLPSt S) (Monad_DSPSt S) (Monad_ASLPSt S)
+              (ASPSt S) (DSLPSt S) (Monad_ASPSt S) (Monad_DSLPSt S)
+              (fun A m n => contraSPSt (asSPStMon m) (asDSLPStMon n))
+              (fun A => @eq1 (ASPSt S) (Eq1_ASPSt S) A)
+              (fun A => @eq1 (DSLPSt S) (Eq1_DSLPSt S) A)
+              (fun A => @aspOfDSP (unit * S) (A * S)) (fun A => @dslpOfASLP (unit * S) (A * S))
+              _
+              (fun A a => mm_ret (aspOfDSP_St_morphism S) a)
+              (fun A B m k => mm_bind (aspOfDSP_St_morphism S) m k)
+              (fun A a => mm_ret (dslpOfASLP_St_morphism S) a)
+              (fun A B n k => mm_bind (dslpOfASLP_St_morphism S) n k)
+              MonadRelation_contra_asp_dslp_one).
+    intros A x x' y y' Ex Ey.
+    exact (proj2 (contraSPSt_equiv _ _ _ _ (proj1 (eq1_ASPSt_SPSt x x') Ex)
+                                          (proj1 (eq1_DSLPSt_SPSt y y') Ey))).
   Qed.
 
   Theorem MonadRelation_contra_dsp_aslp_two :
@@ -1959,20 +1779,41 @@ Section Flavours.
   Qed.
 
   (** The same four instances one transformer further, between the
-      flavours' state-and-exception monads: [stateArrT] over [optionArrT]
-      preserves "denote one relation" too
-      ([MonadRelation_rel_eq_state_option]).  The precondition is on the
-      start state and the result is in [option (A * S)]. *)
+      flavours' state-and-exception monads.  The precondition is on the
+      start state and the result is in [option (A * S)].  ASP - DSLP follows
+      from the [ret] and [bind] of the two monads, and DSP - ASLP is read
+      through the parts again. *)
   Theorem MonadRelation_contra_asp_dslp_exc_one :
     @MonadRelation (ASPStExc S) (DSLPStExc S) (Monad_ASPStExc S) (Monad_DSLPStExc S)
       (fun A m n => forall (P : S -> Prop) r,
          getASPStExc m P r <-> ~ getDSLPStExc n (fun s => ~ P s) r).
   Proof.
-    refine (MonadRelation_iff
-              (fun A (m : ASPStExc S A) (n : DSLPStExc S A) =>
-                 forall p o, aspRel m p o <-> dslpRel n p o) _
-              (fun A m n => iff_sym (contra_asp_dslp_unit m n)) _).
-    exact (MonadRelation_rel_eq_state_option (arr1 := ASPArr) (arr2 := DSLPArr) S unit).
+    constructor.
+    - intros A a P r.
+      rewrite (getASPStExc_ret S a P r), (getDSLPStExc_ret S a (fun s => ~ P s) r).
+      split.
+      + intros [s [Hp E]] H. exact (H s E Hp).
+      + intro H. apply NNPP. intro Hn. apply H. intros s E Hp.
+        exact (Hn (ex_intro _ s (conj Hp E))).
+    - intros A B m n k k' Hm Hk P r.
+      change (getASPStExc (bindASPStExc m k) P r
+              <-> ~ getDSLPStExc (bindDSLPStExc n k') (fun s => ~ P s) r).
+      rewrite (getASPStExc_bind_formula S m k P r),
+              (getDSLPStExc_bind_formula S n k' (fun s => ~ P s) r).
+      assert (E : forall a,
+                 getDSLPStExc (k' a) (fun s' => getDSLPStExc n (fun s => ~ P s) (Some (a, s'))) r
+                 <-> getDSLPStExc (k' a) (fun s' => ~ getASPStExc m P (Some (a, s'))) r).
+      { intro a. apply getDSLPStExc_cong. intro s'. rewrite (Hm P (Some (a, s'))).
+        split; [ intros H1 H2; exact (H2 H1) | exact (NNPP _) ]. }
+      split.
+      + intros [[a Ha] | [-> Hnone]] [H1 H2].
+        * exact (proj1 (Hk a _ r) Ha (proj1 (E a) (H1 a))).
+        * exact (proj1 (Hm P None) Hnone (H2 eq_refl)).
+      + intro H. apply NNPP. intro Hno. apply H. split.
+        * intro a. apply (proj2 (E a)). apply NNPP. intro Hd. apply Hno. left.
+          exists a. exact (proj2 (Hk a _ r) Hd).
+        * intros ->. apply NNPP. intro Hd. apply Hno. right.
+          exact (conj eq_refl (proj2 (Hm P None) Hd)).
   Qed.
 
   Theorem MonadRelation_contra_asp_dslp_exc_two :
@@ -1980,11 +1821,17 @@ Section Flavours.
       (fun A m n => forall (P : S -> Prop) r,
          getDSLPStExc n P r <-> ~ getASPStExc m (fun s => ~ P s) r).
   Proof.
-    refine (MonadRelation_iff
-              (fun A (m : ASPStExc S A) (n : DSLPStExc S A) =>
-                 forall p o, aspRel m p o <-> dslpRel n p o) _
-              (fun A m n => iff_sym (contra_dslp_asp_unit m n)) _).
-    exact (MonadRelation_rel_eq_state_option (arr1 := ASPArr) (arr2 := DSLPArr) S unit).
+    refine (MonadRelation_iff _ _ _ MonadRelation_contra_asp_dslp_exc_one).
+    intros A m n.
+    pose proof (contra_unit_input (getASPArr m) (getDSLPArr n)
+                  (getASPArr_ext_iff m) (getDSLPArr_ext_iff n)) as E1.
+    pose proof (contra_unit_input (getDSLPArr n) (getASPArr m)
+                  (getDSLPArr_ext_iff n) (getASPArr_ext_iff m)) as E2.
+    split; intro H.
+    - apply (proj2 E2). apply (Contrapositive_sym (aspMono m) (dslpMono n)).
+      exact (proj1 E1 H).
+    - apply (proj2 E1). apply (Contrapositive_sym (dslpMono n) (aspMono m)).
+      exact (proj1 E2 H).
   Qed.
 
   Theorem MonadRelation_contra_dsp_aslp_exc_one :
@@ -1994,9 +1841,33 @@ Section Flavours.
   Proof.
     refine (MonadRelation_iff
               (fun A (m : DSPStExc S A) (n : ASLPStExc S A) =>
-                 forall p o, dspRel m p o <-> aslpRel n p o) _
-              (fun A m n => iff_sym (contra_dsp_aslp_unit m n)) _).
-    exact (MonadRelation_rel_eq_state_option (arr1 := DSPArr) (arr2 := ASLPArr) S unit).
+                 forall (P : S -> Prop) r,
+                   getASPStExc (aspOfDSP m) P r
+                   <-> ~ getDSLPStExc (dslpOfASLP n) (fun s => ~ P s) r) _ _ _).
+    - intros A m n.
+      etransitivity;
+        [ exact (contra_unit_input (getASPArr (aspOfDSP m)) (getDSLPArr (dslpOfASLP n))
+                   (getASPArr_ext_iff (aspOfDSP m)) (getDSLPArr_ext_iff (dslpOfASLP n))) |].
+      etransitivity; [ symmetry; exact (contra_dsp_aslp_parts m n) |].
+      symmetry.
+      exact (contra_unit_input (getDSP m) (getASLP n) (getDSP_cong m) (getASLP_cong n)).
+    - refine (@MonadRelation_pullback (DSPStExc S) (ASLPStExc S)
+                (Monad_DSPStExc S) (Monad_ASLPStExc S)
+                (ASPStExc S) (DSLPStExc S) (Monad_ASPStExc S) (Monad_DSLPStExc S)
+                (fun A m n => forall (P : S -> Prop) r,
+                   getASPStExc m P r <-> ~ getDSLPStExc n (fun s => ~ P s) r)
+                (fun A => @eq1 (ASPStExc S) (Eq1_ASPStExc S) A)
+                (fun A => @eq1 (DSLPStExc S) (Eq1_DSLPStExc S) A)
+                (fun A => @aspOfDSP (unit * S) (option (A * S)))
+                (fun A => @dslpOfASLP (unit * S) (option (A * S)))
+                _
+                (fun A a => mm_ret (aspOfDSP_StExc_morphism S) a)
+                (fun A B m k => mm_bind (aspOfDSP_StExc_morphism S) m k)
+                (fun A a => mm_ret (dslpOfASLP_StExc_morphism S) a)
+                (fun A B n k => mm_bind (dslpOfASLP_StExc_morphism S) n k)
+                MonadRelation_contra_asp_dslp_exc_one).
+      intros A x x' y y' Ex Ey H P r.
+      exact (iff_trans (Ex _ r) (iff_trans (H P r) (not_iff_compat (iff_sym (Ey _ r))))).
   Qed.
 
   Theorem MonadRelation_contra_dsp_aslp_exc_two :
@@ -2004,11 +1875,15 @@ Section Flavours.
       (fun A m n => forall (P : S -> Prop) r,
          getASLPStExc n P r <-> ~ getDSPStExc m (fun s => ~ P s) r).
   Proof.
-    refine (MonadRelation_iff
-              (fun A (m : DSPStExc S A) (n : ASLPStExc S A) =>
-                 forall p o, dspRel m p o <-> aslpRel n p o) _
-              (fun A m n => iff_sym (contra_aslp_dsp_unit m n)) _).
-    exact (MonadRelation_rel_eq_state_option (arr1 := DSPArr) (arr2 := ASLPArr) S unit).
+    refine (MonadRelation_iff _ _ _ MonadRelation_contra_dsp_aslp_exc_one).
+    intros A m n.
+    pose proof (contra_unit_input (getDSP m) (getASLP n) (getDSP_cong m) (getASLP_cong n)) as E1.
+    pose proof (contra_unit_input (getASLP n) (getDSP m) (getASLP_cong n) (getDSP_cong m)) as E2.
+    split; intro H.
+    - apply (proj2 E2). apply (Contrapositive_sym (dspMono m) (aslpMono n)).
+      exact (proj1 E1 H).
+    - apply (proj2 E1). apply (Contrapositive_sym (aslpMono n) (dspMono m)).
+      exact (proj1 E2 H).
   Qed.
 
   (* --------------------------------------------------------------- *)
@@ -2072,46 +1947,49 @@ Section Flavours.
         exact (proj1 (get_dslpRel n (fun p => P (snd p)) y) (Hn y Hq) (tt, s) Hr).
   Qed.
 
-  (** So a Galois instance is a base relation between [Pred] and a WP
-      flavour ([GaloisPred]), lifted through the monad transformers on the
-      WP side, and read at the results the SP element denotes
-      ([Denoted]). *)
+  (** [GaloisSPWP] relates the angelic structure of [SPStMon S] to [WSt S],
+      and [GaloisWPSP] relates [WSt S] to the demonic structure
+      ([MonadRelation_GaloisSPWP], [MonadRelation_GaloisWPSP]).  The
+      inclusions carry the [ret] and [bind] of ASP to the angelic ones, those
+      of DSLP to the demonic ones, and those of a WP flavour to the ones of
+      [WSt S]. *)
   Theorem MonadRelation_galois_asp_dwlp :
     @MonadRelation (ASPSt S) (DWLPSt S) (Monad_ASPSt S) (Monad_DWLPSt S)
       (fun A m w => GaloisSPWP (asSPStMon m) (toWSt w)).
   Proof.
-    refine (MonadRelation_iff
-              (fun A (m : ASPSt S A) (w : DWLPSt S A) =>
-                 forall s, GaloisPredWP (fun r => aspRel m (tt, s) r)
-                             (toWPure (runStateT w s)))
-              _ (fun A m w => iff_sym (galois_asp_rel m
-                    (fun s Q => getWPure (toWPure (runStateT w s)) Q))) _).
-    exact (MonadRelation_rel_pred_state (arr := ASPArr) S tt _
-             (MonadRelation_stateT _ S (MonadRelation_GaloisPredWP_toWPure dwlp_health))
-             (fun A p p' w E H s => GaloisPredWP_ext _ _ _ (E s) (H s))).
+    exact (@MonadRelation_pullback (ASPSt S) (DWLPSt S) (Monad_ASPSt S) (Monad_DWLPSt S)
+             (SPStMon S) (WSt S) Monad_SPStMon_angelic (Monad__WSt S)
+             (fun A => @GaloisSPWP S A)
+             (fun A x y => x ≈ y) (fun A => @eq1 (WSt S) (Eq1__WSt S) A)
+             (fun A => @asSPStMon S A) (fun A => @toWSt dwlp_health S A)
+             (fun A x x' y y' Ex Ey => proj2 (GaloisSPWP_equiv x x' y y' Ex Ey))
+             (fun A a => asSPStMon_ret a) (fun A B m k => asSPStMon_bind m k)
+             (fun A a => toWSt_ret dwlp_health S a)
+             (fun A B n k => toWSt_bind dwlp_health S n k)
+             MonadRelation_GaloisSPWP).
   Qed.
 
   Theorem MonadRelation_galois_awp_dslp :
     @MonadRelation (AWPSt S) (DSLPSt S) (Monad_AWPSt S) (Monad_DSLPSt S)
       (fun A a n => GaloisWPSP (toWSt a) (asDSLPStMon n)).
   Proof.
-    refine (MonadRelation_iff
-              (fun A (a : AWPSt S A) (n : DSLPSt S A) =>
-                 forall s, GaloisWPPred (toWPure (runStateT a s))
-                             (fun r => dslpRel n (tt, s) r))
-              _ (fun A a n => iff_sym (galois_dslp_rel
-                    (fun s Q => getWPure (toWPure (runStateT a s)) Q) n)) _).
-    exact (MonadRelation_flip _
-             (MonadRelation_rel_pred_state (arr := DSLPArr) S tt _
-                (MonadRelation_flip _
-                   (MonadRelation_stateT _ S
-                      (MonadRelation_GaloisWPPred_toWPure awp_health)))
-                (fun A p p' w E H s => GaloisWPPred_ext _ _ _ (E s) (H s)))).
+    exact (@MonadRelation_pullback (AWPSt S) (DSLPSt S) (Monad_AWPSt S) (Monad_DSLPSt S)
+             (WSt S) (SPStMon S) (Monad__WSt S) Monad_SPStMon_demonic
+             (fun A => @GaloisWPSP S A)
+             (fun A => @eq1 (WSt S) (Eq1__WSt S) A) (fun A x y => x ≈ y)
+             (fun A => @toWSt awp_health S A) (fun A => @asDSLPStMon S A)
+             (fun A x x' y y' Ex Ey => proj2 (GaloisWPSP_equiv x x' y y' Ex Ey))
+             (fun A a => toWSt_ret awp_health S a)
+             (fun A B m k => toWSt_bind awp_health S m k)
+             (fun A a => asDSLPStMon_ret a) (fun A B n k => asDSLPStMon_bind n k)
+             MonadRelation_GaloisWPSP).
   Qed.
 
   (** The same two instances one transformer further.  The WP side is
       [stateT S (optionT DWLP)], or [stateT S (optionT AWP)], with
-      postconditions on [option (A * S)]. *)
+      postconditions on [option (A * S)].  Each follows from the [ret] and
+      [bind] of the two monads: an exception of the first computation is
+      passed on, and a normal outcome is handed to the continuation. *)
   Theorem MonadRelation_galois_asp_dwlp_exc :
     @MonadRelation (ASPStExc S) (stateT S (optionT DWLP))
       (Monad_ASPStExc S) (@Monad_stateT S _ (@Monad_optionT _ Monad_DWLP))
@@ -2119,16 +1997,42 @@ Section Flavours.
          (forall r, getASPStExc m P r -> Q r)
          <-> (forall s, P s -> toWPure (unOptionT (runStateT w s)) Q)).
   Proof.
-    refine (MonadRelation_iff
-              (fun A (m : ASPStExc S A) (w : stateT S (optionT DWLP) A) =>
-                 forall s, GaloisPredWP (fun o => aspRel m (tt, s) o)
-                             (toWPure (unOptionT (runStateT w s))))
-              _ (fun A m w => iff_sym (galois_asp_rel m
-                    (fun s Q => getWPure (toWPure (unOptionT (runStateT w s))) Q))) _).
-    exact (MonadRelation_rel_pred_state_option (arr := ASPArr) S tt _
-             (MonadRelation_stateT _ S
-                (MonadRelation_optionT _ (MonadRelation_GaloisPredWP_toWPure dwlp_health)))
-             (fun A p p' w E H s => GaloisPredWP_ext _ _ _ (E s) (H s))).
+    constructor.
+    - intros A a P Q. cbn. split.
+      + intros H s Hp. apply H. apply (proj2 (getASPStExc_ret S a P (Some (a, s)))).
+        exists s. exact (conj Hp eq_refl).
+      + intros H r Hr. destruct (proj1 (getASPStExc_ret S a P r) Hr) as [s [Hp ->]].
+        exact (H s Hp).
+    - intros A B m w k k' Gm Gk P Q.
+      assert (Hw : forall s, toWPure (unOptionT (runStateT (bind w k') s)) Q
+                   <-> toWPure (unOptionT (runStateT w s))
+                         (fun o => match o with
+                                   | None => Q None
+                                   | Some (a, s') => toWPure (unOptionT (runStateT (k' a) s')) Q
+                                   end)).
+      { intro s. cbn. split; apply getWPSub_mono; intros [[a s'] |] H; exact H. }
+      change ((forall r, getASPStExc (bindASPStExc m k) P r -> Q r)
+              <-> (forall s, P s -> toWPure (unOptionT (runStateT (bind w k') s)) Q)).
+      split.
+      + intros H s Hp. apply (proj2 (Hw s)). revert s Hp.
+        apply (proj1 (Gm P _)). intros [[a s'] |] Hm.
+        * revert s' Hm.
+          apply (proj1 (Gk a (fun s' => getASPStExc m P (Some (a, s'))) Q)).
+          intros r Hr. apply H. apply (proj2 (getASPStExc_bind_formula S m k P r)).
+          left. exists a. exact Hr.
+        * apply H. apply (proj2 (getASPStExc_bind_formula S m k P None)).
+          right. exact (conj eq_refl Hm).
+      + intros H r Hr.
+        assert (Hm : forall o, getASPStExc m P o
+                       -> match o with
+                          | None => Q None
+                          | Some (a, s') => toWPure (unOptionT (runStateT (k' a) s')) Q
+                          end).
+        { apply (proj2 (Gm P _)). intros s Hp. exact (proj1 (Hw s) (H s Hp)). }
+        destruct (proj1 (getASPStExc_bind_formula S m k P r) Hr) as [[a Ha] | [-> Hn]].
+        * refine (proj2 (Gk a (fun s' => getASPStExc m P (Some (a, s'))) Q) _ r Ha).
+          intros s' Hs'. exact (Hm (Some (a, s')) Hs').
+        * exact (Hm None Hn).
   Qed.
 
   Theorem MonadRelation_galois_awp_dslp_exc :
@@ -2138,19 +2042,38 @@ Section Flavours.
          (forall s, toWPure (unOptionT (runStateT a s)) Q -> P s)
          <-> (forall r, Q r -> getDSLPStExc n P r)).
   Proof.
-    refine (MonadRelation_iff
-              (fun A (a : stateT S (optionT AWP) A) (n : DSLPStExc S A) =>
-                 forall s, GaloisWPPred (toWPure (unOptionT (runStateT a s)))
-                             (fun o => dslpRel n (tt, s) o))
-              _ (fun A a n => iff_sym (galois_dslp_rel
-                    (fun s Q => getWPure (toWPure (unOptionT (runStateT a s))) Q) n)) _).
-    exact (MonadRelation_flip _
-             (MonadRelation_rel_pred_state_option (arr := DSLPArr) S tt _
-                (MonadRelation_flip _
-                   (MonadRelation_stateT _ S
-                      (MonadRelation_optionT _
-                         (MonadRelation_GaloisWPPred_toWPure awp_health))))
-                (fun A p p' w E H s => GaloisWPPred_ext _ _ _ (E s) (H s)))).
+    constructor.
+    - intros A a Q P. cbn. split.
+      + intros H r Hq. apply (proj2 (getDSLPStExc_ret S a P r)). intros s ->. exact (H s Hq).
+      + intros H s Hq. exact (proj1 (getDSLPStExc_ret S a P (Some (a, s))) (H _ Hq) s eq_refl).
+    - intros A B w n k' k Gw Gk Q P.
+      assert (Hw : forall s, toWPure (unOptionT (runStateT (bind w k') s)) Q
+                   <-> toWPure (unOptionT (runStateT w s))
+                         (fun o => match o with
+                                   | None => Q None
+                                   | Some (a, s') => toWPure (unOptionT (runStateT (k' a) s')) Q
+                                   end)).
+      { intro s. cbn. split; apply getWPSub_mono; intros [[a s'] |] H; exact H. }
+      change ((forall s, toWPure (unOptionT (runStateT (bind w k') s)) Q -> P s)
+              <-> (forall r, Q r -> getDSLPStExc (bindDSLPStExc n k) P r)).
+      split.
+      + intros H.
+        assert (Hn : forall o, match o with
+                               | None => Q None
+                               | Some (a, s') => toWPure (unOptionT (runStateT (k' a) s')) Q
+                               end -> getDSLPStExc n P o).
+        { apply (proj1 (Gw _ P)). intros s Hs. exact (H s (proj2 (Hw s) Hs)). }
+        intros r Hq. apply (proj2 (getDSLPStExc_bind_formula S n k P r)). split.
+        * intro a. revert r Hq.
+          apply (proj1 (Gk a Q (fun s' => getDSLPStExc n P (Some (a, s'))))).
+          intros s' Hs'. exact (Hn (Some (a, s')) Hs').
+        * intros ->. exact (Hn None Hq).
+      + intros H s Hs. apply (proj1 (Hw s)) in Hs. revert s Hs.
+        apply (proj2 (Gw _ P)). intros [[a s'] |] Ho.
+        * revert s' Ho.
+          apply (proj2 (Gk a Q (fun s' => getDSLPStExc n P (Some (a, s'))))).
+          intros r Hq. exact (proj1 (proj1 (getDSLPStExc_bind_formula S n k P r) (H r Hq)) a).
+        * exact (proj2 (proj1 (getDSLPStExc_bind_formula S n k P None) (H None Ho)) eq_refl).
   Qed.
 
   (* --------------------------------------------------------------- *)
@@ -2243,23 +2166,13 @@ Section Flavours.
   Lemma asp_disj_strict {A} (m : ASPSt S A) :
     AngelicMonotone.sp_disj_strict (asSPStMon m).
   Proof.
-    intros I pre r; cbn. split.
-    - intro h. apply getASPSt_singleton in h.
-      destruct h as [s0 [[i hi] hr]]. exists i.
-      apply getASPSt_singleton. exists s0. split; [ exact hi | exact hr ].
-    - intros [i h]. apply getASPSt_singleton in h.
-      destruct h as [s0 [hi hr]]. apply getASPSt_singleton.
-      exists s0. split; [ exists i; exact hi | exact hr ].
+    intros I pre r. exact (getASPArr_exists m (fun i p => pre i (snd p)) r).
   Qed.
 
   Lemma dslp_conj_term {A} (n : DSLPSt S A) :
     DemonicMonotone.sp_conj_term (asDSLPStMon n).
   Proof.
-    intros I pre r; cbn. split.
-    - intros h i. apply getDSLPSt_rel. intros s hs.
-      exact (proj1 (getDSLPSt_rel _ n _ r) h s hs i).
-    - intros h. apply getDSLPSt_rel. intros s hs i.
-      exact (proj1 (getDSLPSt_rel _ n _ r) (h i) s hs).
+    intros I pre r. exact (getDSLPArr_forall n (fun i p => pre i (snd p)) r).
   Qed.
 
   Lemma dwlp_conj_term {A} (w : DWLPSt S A) :
@@ -2409,12 +2322,12 @@ End Flavours.
 (* ================================================================= *)
 
 (** The edges ASLP ⇒ ASP and DSLP ⇒ DSP, with DSP and ASLP compared
-    through their ASP or DSLP part as in [Flavours]: inclusion of the
-    relations denoted, at input [unit] ([MonadRelation_rel_incl]).
-    Between the elements themselves, implication holds of any two
-    elements without state: at input [unit] an ASLP or DSLP element holds
-    whenever the precondition holds of [tt], and an ASP or DSP element only
-    then. *)
+    through their ASP or DSLP part as in [Flavours]: the order of ASP or of
+    DSLP, read through the part on one side and through the identity on
+    the other ([MonadRelation_order_morphisms]).  Between the elements
+    themselves, implication holds of any two elements without state: at
+    input [unit] an ASLP or DSLP element holds whenever the precondition
+    holds of [tt], and an ASP or DSP element only then. *)
 
 Section PureImplications.
 
@@ -2422,37 +2335,43 @@ Section PureImplications.
     @MonadRelation ASP ASLP Monad_ASP Monad_ASLP
       (fun A a l => ordASP a (aspOfASLP l)).
   Proof.
-    refine (MonadRelation_iff
-              (fun A (a : ASP A) (l : ASLP A) => forall x y, aspRel a x y -> aslpRel l x y) _
-              (fun A a l => iff_sym (asp_implies_aslp_rel a l)) _).
-    exact (MonadRelation_rel_incl (arr1 := ASPArr) (arr2 := ASLPArr) unit).
+    exact (MonadRelation_order_morphisms (@ordASP) (fun A a => a) (fun A => @aspOfASLP unit A)
+             OrderedMonad_ASP MonadMorphism_id aspOfASLP_monad_morphism).
   Qed.
 
   Theorem MonadRelation_dsp_implies_dslp_pure :
     @MonadRelation DSP DSLP Monad_DSP Monad_DSLP
       (fun A d n => ordDSLP (dslpOfDSP d) n).
   Proof.
-    refine (MonadRelation_iff
-              (fun A (d : DSP A) (n : DSLP A) => forall x y, dslpRel n x y -> dspRel d x y) _
-              (fun A d n => iff_sym (dsp_implies_dslp_rel d n)) _).
-    exact (MonadRelation_flip _ (MonadRelation_rel_incl (arr1 := DSLPArr) (arr2 := DSPArr) unit)).
+    exact (MonadRelation_order_morphisms (@ordDSLP) (fun A => @dslpOfDSP unit A) (fun A n => n)
+             OrderedMonad_DSLP dslpOfDSP_monad_morphism MonadMorphism_id).
   Qed.
 
   Lemma asp_implies_aslp_any_pure {A} (a : ASP A) (l : ASLP A) P b :
     getASPArr a P b -> getASLP l P b.
   Proof.
-    intro Ha. destruct (proj1 (getASPArr_join a P b) Ha) as [[] [Hp _]].
+    intro Ha.
+    assert (Hp : P tt).
+    { assert (Ht : ASPMonad.getASP a (P tt) b).
+      { refine (proj1 (getASPArr_ext_iff a P (fun _ => P tt) b _) Ha). intros []. reflexivity. }
+      exact (proj1 (proj1 (getASP_singleton a (P tt) b) Ht)). }
     apply (proj2 (get_aslp_to_dslp l P b)).
-    apply (proj2 (getDSLPArr_meet (aslp_to_dslp l) P b)).
+    generalize (getDSLPArr_terminating (aslp_to_dslp l) b). apply getDSLPArr_mono.
     intros [] _. exact Hp.
   Qed.
 
   Lemma dsp_implies_dslp_any_pure {A} (d : DSP A) (n : DSLP A) P b :
     getDSP d P b -> getDSLPArr n P b.
   Proof.
-    intro Hd. destruct (proj1 (getASPArr_join (aspOfDSP d) P b)
-                          (proj1 (proj1 (dsp_split d P b) Hd))) as [[] [Hp _]].
-    apply (proj2 (getDSLPArr_meet n P b)). intros [] _. exact Hp.
+    intro Hd.
+    assert (Hp : P tt).
+    { assert (Ht : ASPMonad.getASP (aspOfDSP d) (P tt) b).
+      { refine (proj1 (getASPArr_ext_iff (aspOfDSP d) P (fun _ => P tt) b _)
+                  (proj1 (proj1 (dsp_split d P b) Hd))).
+        intros []. reflexivity. }
+      exact (proj1 (proj1 (getASP_singleton (aspOfDSP d) (P tt) b) Ht)). }
+    generalize (getDSLPArr_terminating n b). apply getDSLPArr_mono.
+    intros [] _. exact Hp.
   Qed.
 End PureImplications.
 
@@ -2460,12 +2379,30 @@ End PureImplications.
 (** ** Without state: the contrapositive and the Galois relations    *)
 (* ================================================================= *)
 
-(** Between the pure monads the same statements hold with no transformer:
-    the contrapositive by [ContraRelation] at input [unit]
-    ([MonadRelation_rel_eq]), and each Galois relation as its base relation
-    read at the results the SP element denotes ([MonadRelation_rel_pred]). *)
+(** Between the pure monads the same statements hold with no transformer.
+    The contrapositive between ASP and DSLP follows from the [ret] and
+    [bind] of the two monads, and the one between DSP and ASLP is read
+    through the parts ([contra_dsp_aslp_parts]).  For the Galois relations,
+    an element of ASP or DSLP is read as the outputs it produces, an element
+    of [Pred] ([GaloisPred]): for ASP the outputs reachable from [tt], and
+    for DSLP the outputs at which every proposition the element guarantees
+    holds.  Both readings preserve [ret] and [bind], so each edge is the
+    Galois relation between [Pred] and the WP monad, read through them. *)
 
 Section PureEdges.
+
+  (** At input [unit] a precondition is a proposition. *)
+  Lemma contra_asp_dslp_prop {A} (a : ASP A) (n : DSLP A) :
+    Contrapositive (aspMono a) (dslpMono n)
+    <-> (forall (p : Prop) b, ASPMonad.getASP a p b <-> ~ DSLPMonad.getDSLP n (~ p) b).
+  Proof.
+    split.
+    - intros H p b. exact (H (fun _ => p) b).
+    - intros H P b. change (getASPArr a P b <-> ~ getDSLPArr n (fun u => ~ P u) b).
+      etransitivity; [ apply (getASPArr_ext_iff a P (fun _ => P tt) b); intros []; reflexivity |].
+      etransitivity; [ exact (H (P tt) b) |].
+      apply not_iff_compat. apply getDSLPArr_ext_iff. intros []. reflexivity.
+  Qed.
 
   (** Classical. *)
   Theorem MonadRelation_contra_asp_dslp_pure :
@@ -2473,9 +2410,31 @@ Section PureEdges.
       (fun A a n => Contrapositive (aspMono a) (dslpMono n)).
   Proof.
     refine (MonadRelation_iff
-              (fun A (a : ASP A) (n : DSLP A) => forall x y, aspRel a x y <-> dslpRel n x y)
-              _ (fun A a n => iff_sym (contra_asp_dslp_rel a n)) _).
-    exact (MonadRelation_rel_eq (arr1 := ASPArr) (arr2 := DSLPArr) unit).
+              (fun A (a : ASP A) (n : DSLP A) =>
+                 forall (p : Prop) b, ASPMonad.getASP a p b <-> ~ DSLPMonad.getDSLP n (~ p) b)
+              _ (fun A a n => iff_sym (contra_asp_dslp_prop a n)) _).
+    constructor.
+    - intros A x p b.
+      change (ASPMonad.getASP (retASP x) p b <-> ~ DSLPMonad.getDSLP (retDSLP x) (~ p) b).
+      rewrite getASP_ret, getDSLP_ret. split.
+      + intros [Hp E] H. exact (H E Hp).
+      + intro H. split; apply NNPP; intro Hn; apply H; intros E Hp;
+          [ exact (Hn Hp) | exact (Hn E) ].
+    - intros A B m n k k' Hm Hk p b.
+      change (ASPMonad.getASP (bindASP m k) p b
+              <-> ~ DSLPMonad.getDSLP (bindDSLP n k') (~ p) b).
+      rewrite getASP_bind, getDSLP_bind.
+      assert (E : forall a, DSLPMonad.getDSLP (k' a) (DSLPMonad.getDSLP n (~ p) a) b
+                            <-> DSLPMonad.getDSLP (k' a) (~ ASPMonad.getASP m p a) b).
+      { intro a. split; apply getDSLP_mono; intro H.
+        - intro Ha. exact (proj1 (Hm p a) Ha H).
+        - apply NNPP. intro Hn. apply H. exact (proj2 (Hm p a) Hn). }
+      split.
+      + intros [a Ha] Hall.
+        exact (proj1 (Hk a (ASPMonad.getASP m p a) b) Ha (proj1 (E a) (Hall a))).
+      + intro Hn. apply NNPP. intro Hex. apply Hn. intro a.
+        apply (proj2 (E a)). apply NNPP. intro Hd. apply Hex. exists a.
+        exact (proj2 (Hk a (ASPMonad.getASP m p a) b) Hd).
   Qed.
 
   (** Classical. *)
@@ -2484,28 +2443,92 @@ Section PureEdges.
       (fun A d l => Contrapositive (dspMono d) (aslpMono l)).
   Proof.
     refine (MonadRelation_iff
-              (fun A (d : DSP A) (l : ASLP A) => forall x y, dspRel d x y <-> aslpRel l x y)
-              _ (fun A d l => iff_sym (contra_dsp_aslp_rel d l)) _).
-    exact (MonadRelation_rel_eq (arr1 := DSPArr) (arr2 := ASLPArr) unit).
+              (fun A (d : DSP A) (l : ASLP A) =>
+                 Contrapositive (aspMono (aspOfDSP d)) (dslpMono (dslpOfASLP l)))
+              _ (fun A d l => iff_sym (contra_dsp_aslp_parts d l)) _).
+    exact (@MonadRelation_pullback DSP ASLP Monad_DSP Monad_ASLP ASP DSLP Monad_ASP Monad_DSLP
+             (fun A a n => Contrapositive (aspMono a) (dslpMono n))
+             (fun A => @eq1 ASP Eq1_ASP A) (fun A => @eq1 DSLP Eq1_DSLP A)
+             (fun A => @aspOfDSP unit A) (fun A => @dslpOfASLP unit A)
+             (fun A x x' y y' Ex Ey H =>
+                Contrapositive_eq (aspMono x') (aspMono x) (dslpMono y') (dslpMono y)
+                  (fun P b => iff_sym (Ex P b)) (fun P b => iff_sym (Ey P b)) H)
+             (fun A a => mm_ret aspOfDSP_monad_morphism a)
+             (fun A B m k => mm_bind aspOfDSP_monad_morphism m k)
+             (fun A a => mm_ret dslpOfASLP_monad_morphism a)
+             (fun A B n k => mm_bind dslpOfASLP_monad_morphism n k)
+             MonadRelation_contra_asp_dslp_pure).
   Qed.
 
   Theorem MonadRelation_galois_asp_dwlp_pure :
     @MonadRelation ASP DWLP Monad_ASP Monad_DWLP
-      (fun A a w => GaloisPredWP (fun y => aspRel a tt y) (toWPure w)).
+      (fun A a w => GaloisPredWP (fun y => getASPArr a (fun _ => True) y) (toWPure w)).
   Proof.
-    exact (MonadRelation_rel_pred (arr := ASPArr) tt _
-             (MonadRelation_GaloisPredWP_toWPure dwlp_health)
-             (fun A p p' w E H => GaloisPredWP_ext p p' _ E H)).
+    refine (@MonadRelation_pullback ASP DWLP Monad_ASP Monad_DWLP
+              Pred DWLP Monad_Pred Monad_DWLP
+              (fun A p w => GaloisPredWP p (toWPure w))
+              (fun A p p' => forall y, p y <-> p' y) (fun A => @eq (DWLP A))
+              (fun A a y => getASPArr a (fun _ => True) y) (fun A w => w)
+              _ _ _ (fun A a => eq_refl) (fun A B n k => eq_refl)
+              (MonadRelation_GaloisPredWP_toWPure dwlp_health)).
+    - intros A x x' y y' Ex Ey H. subst y'. exact (GaloisPredWP_ext x x' _ Ex H).
+    - intros A a y. change (ASPMonad.getASP (retASP a) True y <-> y = a).
+      rewrite getASP_ret.
+      split; [ intros [_ E]; exact (eq_sym E) | intro E; exact (conj I (eq_sym E)) ].
+    - intros A B m k b.
+      change (ASPMonad.getASP (bindASP m k) True b
+              <-> exists a, ASPMonad.getASP m True a /\ ASPMonad.getASP (k a) True b).
+      rewrite getASP_bind. split.
+      + intros [a H]. apply getASP_singleton in H. exists a. exact H.
+      + intros [a H]. exists a. apply getASP_singleton. exact H.
   Qed.
 
   Theorem MonadRelation_galois_awp_dslp_pure :
     @MonadRelation AWP DSLP Monad_AWP Monad_DSLP
-      (fun A w n => GaloisWPPred (toWPure w) (fun y => dslpRel n tt y)).
+      (fun A w n => GaloisWPPred (toWPure w)
+                      (fun y => forall p : Prop, DSLPMonad.getDSLP n p y -> p)).
   Proof.
-    exact (MonadRelation_flip _
-             (MonadRelation_rel_pred (arr := DSLPArr) tt _
-                (MonadRelation_flip _ (MonadRelation_GaloisWPPred_toWPure awp_health))
-                (fun A p p' w E H => GaloisWPPred_ext _ p p' E H))).
+    refine (@MonadRelation_pullback AWP DSLP Monad_AWP Monad_DSLP
+              AWP Pred Monad_AWP Monad_Pred
+              (fun A w p => GaloisWPPred (toWPure w) p)
+              (fun A => @eq (AWP A)) (fun A p p' => forall y, p y <-> p' y)
+              (fun A w => w) (fun A n y => forall p : Prop, DSLPMonad.getDSLP n p y -> p)
+              _ (fun A a => eq_refl) (fun A B m k => eq_refl) _ _
+              (MonadRelation_GaloisWPPred_toWPure awp_health)).
+    - intros A x x' y y' Ex Ey H. subst x'. exact (GaloisWPPred_ext (toWPure x) y y' Ey H).
+    - intros A a y.
+      change ((forall p : Prop, DSLPMonad.getDSLP (retDSLP a) p y -> p) <-> y = a). split.
+      + intro H. apply H. apply (proj2 (getDSLP_ret a (y = a) y)). intro E. exact (eq_sym E).
+      + intros -> p H. exact (proj1 (getDSLP_ret a p a) H eq_refl).
+    - intros A B n k b.
+      change ((forall p : Prop, DSLPMonad.getDSLP (bindDSLP n k) p b -> p)
+              <-> exists a, (forall p : Prop, DSLPMonad.getDSLP n p a -> p)
+                            /\ (forall p : Prop, DSLPMonad.getDSLP (k a) p b -> p)).
+      split.
+      + intro H. apply H. apply (proj2 (getDSLP_bind n k _ b)). intro a.
+        assert (Hk : DSLPMonad.getDSLP (k a)
+                       (forall p : Prop, DSLPMonad.getDSLP (k a) p b -> p) b).
+        { refine (getDSLPArr_mono (k a)
+                    (fun _ => forall i : { p : Prop | DSLPMonad.getDSLP (k a) p b }, proj1_sig i)
+                    _ b _ _).
+          - intros _ Hi p Hp. exact (Hi (exist _ p Hp)).
+          - apply (proj2 (getDSLPArr_forall (k a)
+                            (fun (i : { p : Prop | DSLPMonad.getDSLP (k a) p b }) (_ : unit) =>
+                               proj1_sig i) b)).
+            intros [p Hp]. exact Hp. }
+        assert (Hn : DSLPMonad.getDSLP n (forall p : Prop, DSLPMonad.getDSLP n p a -> p) a).
+        { refine (getDSLPArr_mono n
+                    (fun _ => forall i : { p : Prop | DSLPMonad.getDSLP n p a }, proj1_sig i)
+                    _ a _ _).
+          - intros _ Hi p Hp. exact (Hi (exist _ p Hp)).
+          - apply (proj2 (getDSLPArr_forall n
+                            (fun (i : { p : Prop | DSLPMonad.getDSLP n p a }) (_ : unit) =>
+                               proj1_sig i) a)).
+            intros [p Hp]. exact Hp. }
+        revert Hk. apply getDSLP_mono. intro Hkb.
+        revert Hn. apply getDSLP_mono. intro Hna. exists a. exact (conj Hna Hkb).
+      + intros [a [Ha Hb]] p H.
+        apply Ha. apply Hb. exact (proj1 (getDSLP_bind n k p b) H a).
   Qed.
 End PureEdges.
 
@@ -2516,9 +2539,10 @@ End PureEdges.
 (** At a fixed input [unit] and with no transformer, [DSP] and [ASP] are
     isomorphic by the identity on transformers, and so are [ASLP] and [DSLP]
     ([DSPMonad.v], [ASLPMonad.v]).  As relations between the monads: two
-    elements are the same transformer exactly when they denote one relation,
-    and denoting one relation holds at [ret] and is preserved by [bind]
-    ([MonadRelation_rel_eq]).  Classical. *)
+    elements are the same transformer, the equality of ASP, or of DSLP, read
+    through the collapse map [dsp_to_asp], or [aslp_to_dslp], on one side
+    and through the identity on the other ([MonadRelation_order_morphisms]).
+    Classical. *)
 
 Section PureCollapse.
 
@@ -2526,31 +2550,19 @@ Section PureCollapse.
     @MonadRelation DSP ASP Monad_DSP Monad_ASP
       (fun A d a => forall P b, getDSP d P b <-> getASPArr a P b).
   Proof.
-    refine (MonadRelation_iff
-              (fun A (d : DSP A) (a : ASP A) => forall x y, dspRel d x y <-> aspRel a x y)
-              _ _ (MonadRelation_rel_eq (arr1 := DSPArr) (arr2 := ASPArr) unit)).
-    intros A d a. split.
-    - intros H P b.
-      exact (proj2 (aspRel_eq (dsp_to_asp d) a)
-               (fun x y => iff_trans (dsp_to_asp_rel d x y) (H x y)) P b).
-    - intros H x y.
-      etransitivity; [ symmetry; exact (dsp_to_asp_rel d x y) |].
-      exact (proj1 (aspRel_eq (dsp_to_asp d) a) H x y).
+    exact (MonadRelation_order_morphisms (fun A => @eq1 ASP Eq1_ASP A)
+             (fun A => @dsp_to_asp A) (fun A a => a)
+             (@OrderedMonad_eq1 ASP Monad_ASP Eq1_ASP Eq1Equivalence_ASP MonadLawsE_ASP)
+             dsp_to_asp_morphism MonadMorphism_id).
   Qed.
 
   Theorem MonadRelation_aslp_dslp_pure :
     @MonadRelation ASLP DSLP Monad_ASLP Monad_DSLP
       (fun A l n => forall P b, getASLP l P b <-> getDSLPArr n P b).
   Proof.
-    refine (MonadRelation_iff
-              (fun A (l : ASLP A) (n : DSLP A) => forall x y, aslpRel l x y <-> dslpRel n x y)
-              _ _ (MonadRelation_rel_eq (arr1 := ASLPArr) (arr2 := DSLPArr) unit)).
-    intros A l n. split.
-    - intros H P b.
-      exact (proj2 (dslpRel_eq (aslp_to_dslp l) n)
-               (fun x y => iff_trans (aslp_to_dslp_rel l x y) (H x y)) P b).
-    - intros H x y.
-      etransitivity; [ symmetry; exact (aslp_to_dslp_rel l x y) |].
-      exact (proj1 (dslpRel_eq (aslp_to_dslp l) n) H x y).
+    exact (MonadRelation_order_morphisms (fun A => @eq1 DSLP Eq1_DSLP A)
+             (fun A => @aslp_to_dslp A) (fun A n => n)
+             (@OrderedMonad_eq1 DSLP Monad_DSLP Eq1_DSLP Eq1Equivalence_DSLP MonadLawsE_DSLP)
+             aslp_to_dslp_morphism MonadMorphism_id).
   Qed.
 End PureCollapse.

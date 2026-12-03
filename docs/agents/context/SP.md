@@ -122,9 +122,9 @@ Boolean state. The monad laws still hold.
 | `DSPSt S`, `DSPStExc S` / `ASLPSt S`, `ASLPStExc S` | pointwise | no |
 
 The canonical `ASPStExc` / `DSLPStExc` are definitionally the compatibility
-`ASPostArr` / `DSLPostArr` stacks of `SPostArr.v`. That an ASP element and the
-DSLP element denoting the same relation correspond under `ret` and `bind` is
-`MonadRelation_contra_asp_dslp_exc_one` / `_two` in
+`ASPostArr` / `DSLPostArr` stacks of `SPostArr.v`. That the contrapositive
+between an ASP element and a DSLP element holds at `ret` and is preserved by
+`bind` is `MonadRelation_contra_asp_dslp_exc_one` / `_two` in
 [MonadTaxonomy.v](../../../Code/PTMonadTaxonomy/MonadTaxonomy.v).
 
 Read: properties → `SPostArr.v` → `DSPASLPArr.v` → a monad file; the
