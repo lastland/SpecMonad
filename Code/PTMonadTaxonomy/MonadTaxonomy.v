@@ -145,6 +145,11 @@ From Incorrectness.PTMonadTaxonomy Require Import Carriers.
 
 Import MonotoneSPSt.SPStMonotone.
 
+#[local] Existing Instances SPostArr.RelArrow_ASPArr SPostArr.RelArrowChoice_ASPArr
+  SPostArr.RelArrowApply_ASPArr SPostArr.RelArrowEq_ASPArr
+  SPostArr.RelArrow_DSLPArr SPostArr.RelArrowChoice_DSLPArr
+  SPostArr.RelArrowApply_DSLPArr SPostArr.RelArrowEq_DSLPArr.
+
 Local Notation Monad_SPStMon_angelic := (@AngelicMonotone.Monad__AngelicSPStMon _).
 Local Notation Monad_SPStMon_demonic := (@DemonicMonotone.Monad__DemonicSPStMon _).
 

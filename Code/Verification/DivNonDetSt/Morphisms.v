@@ -32,6 +32,11 @@ From Incorrectness.Verification.DivNonDet Require Import Computation.
 From Incorrectness.Verification.DivNonDet Require Import Morphisms.
 From Incorrectness.Verification.DivNonDetSt Require Import Computation.
 
+#[local] Existing Instances SPostArr.RelArrow_ASPArr SPostArr.RelArrowChoice_ASPArr
+  SPostArr.RelArrowApply_ASPArr SPostArr.RelArrowEq_ASPArr
+  SPostArr.RelArrow_DSLPArr SPostArr.RelArrowChoice_DSLPArr
+  SPostArr.RelArrowApply_DSLPArr SPostArr.RelArrowEq_DSLPArr.
+
 Local Notation Pred := PredMonad.PredM.Pred.
 Local Notation Monad_Pred := PredMonad.PredM.Monad_Pred.
 Local Notation Eq1_Pred := PredMonad.PredM.Eq1_Pred.
