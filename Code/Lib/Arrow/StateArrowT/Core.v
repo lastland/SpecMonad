@@ -3,7 +3,7 @@
     [stateArrT S arr A B := arr (A * S) (B * S)] threads state
     through an arrow by transforming both input and output. *)
 
-From Coq Require Import FunctionalExtensionality Morphisms.
+From Coq Require Import Morphisms.
 From Incorrectness.Lib.Arrow Require Import Arrow.
 
 (* ================================================================= *)
@@ -80,13 +80,13 @@ Section StateArrowTEqLaws.
     unfold arr_id, arr_comp, arr_first, arr_pure, Arrow_stateArrT,
            arrow_eq, ArrowEq_stateArrT.
     - (* comp_id_l *)
-      replace (fun p : A * S => let '(a, s0) := p in ((fun x : A => x) a, s0))
-        with (fun p : A * S => p) by (extensionality p; destruct p; reflexivity).
-      apply comp_id_l.
+      etransitivity; [| apply comp_id_l ].
+      apply cprop; [| reflexivity ].
+      apply (@pure_proper arr Harr Heq HL). intros [a s0]. reflexivity.
     - (* comp_id_r *)
-      replace (fun p : B * S => let '(a, s0) := p in ((fun x : B => x) a, s0))
-        with (fun p : B * S => p) by (extensionality p; destruct p; reflexivity).
-      apply comp_id_r.
+      etransitivity; [| apply comp_id_r ].
+      apply cprop; [ reflexivity |].
+      apply (@pure_proper arr Harr Heq HL). intros [b s0]. reflexivity.
     - (* comp_assoc *)
       apply comp_assoc.
     - (* pure_comp *)

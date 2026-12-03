@@ -16,8 +16,9 @@ Keep explicit dictionaries to avoid recursive option/state instance search.
 Pure-map fusion and shuffle cancellation reuse core facts with selected base
 law dictionaries. The proof of the core `pure_proper` field maps pointwise
 equality through the state-preserving pair using the base pure field, without
-invoking functional extensionality. The complete opaque core-law dictionary,
-including projections from it, retains the other fields' extensionality dependency.
+invoking functional extensionality. The identity laws use the same field to
+identify the state-preserving identity with the base identity, so no core law
+needs it.
 No loop lifting is supplied.
 
 [TransformerLaws.v](../../../../../Code/Lib/Arrow/StateArrowT/TransformerLaws.v) proves the three lift contracts.

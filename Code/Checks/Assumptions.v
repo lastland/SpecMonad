@@ -22,9 +22,9 @@ From Incorrectness.Verification.DivNonDetSt Require Import Computation.
 From Incorrectness.Verification.DivNonDetStExc Require Import Computation.
 
 (** Core laws now supply pointwise pure congruence. The lift helper still
-    takes source congruence independently of target core laws. Option law
-    packages use the selected base field; state core laws retain their existing
-    extensionality uses. These reports are conditional on their dictionaries. *)
+    takes source congruence independently of target core laws. Option and
+    state law packages use the selected base field. These reports are
+    conditional on their dictionaries. *)
 Print Assumptions Arrow.pure_proper.
 Print Assumptions Arrow.lift_pure_proper.
 Print Assumptions Arrow.first_constant.
@@ -302,8 +302,8 @@ Print Assumptions Triples.triple_dwpSt.
 Print Assumptions Triples.triple_dwpStExc.
 
 (** The SP morphisms.  Obtained by lifting the base arrow morphism through
-    the arrow transformers, the morphism theorems above the base inherit
-    the functional extensionality of the transformer law packages. *)
+    the arrow transformers, the morphism theorems above the base are closed,
+    except that the DSP and ASLP ones use excluded middle. *)
 Print Assumptions Morphisms.spPure_morphism.
 Print Assumptions Morphisms.spSt_morphism.
 Print Assumptions Morphisms.spStExc_morphism.

@@ -13,8 +13,7 @@ Parent: [Verification](../Verification.md). The state setting:
 - [Morphisms.v](../../../../Code/Verification/DivNonDetSt/Morphisms.v): the lifts. WP: a base morphism
   `σ` lifts to `stateT_map S σ` (`wpSt_morphism`, by `MonadMorphism_stateT`);
   `dwpSt` &c. SP: a base arrow morphism lifts through `state_arrow_morphism`
-  (`spSt F`; `spSt_morphism` composes the lifts and inherits the functional
-  extensionality of the transformer law packages, `spSt_morphism_rel` goes
+  (`spSt F`; `spSt_morphism` composes the lifts, `spSt_morphism_rel` goes
   through the relations); `aspSt` &c. The reading of a program is the
   reading of its denotation, `dwpSt S ∘ₘₘ denoteSt S` &c., a monad morphism
   by `IsMonadMorphism_comp`.

@@ -297,8 +297,8 @@ are not. A map is named by its reading and its level: `dwpPure`, `dwpSt`,
   on, in `Verification/DivNonDetSt/Triples.v`). An SP triple at the state level is not a family of base triples, and
   at unit input the four SP readings are two.
 
-The lifted SP morphism theorems inherit the functional extensionality of the
-arrow transformers' law packages. The same statements are also proved through
+The lifted SP morphism theorems are closed, except that the DSP and ASLP ones
+use excluded middle. The same statements are also proved through
 the relations denoted (`aspSt_morphism_rel`, and so on), and the
 `IsMonadMorphism` instances use those: triples through the ASP and DSLP
 morphisms are closed, and those through DSP and ASLP use excluded middle. See
