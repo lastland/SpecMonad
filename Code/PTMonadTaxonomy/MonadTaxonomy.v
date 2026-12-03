@@ -47,7 +47,7 @@
                         [MonadRelation_galois_awp_dslp]
 
     Between SP flavours, DSP and ASLP are compared through one of their two
-    parts ([aspPartArr], [dslpPartArr]; [aspPartAArr], [dslpPartAArr]): the
+    parts ([aspOfDSP], [dslpOfDSP]; [aspOfASLP], [dslpOfASLP]): the
     ASP part on an edge with ASP, the DSLP part on an edge with DSLP.  [bind]
     does not preserve the pointwise order of DSP or of ASLP
     ([not_OrderedMonad_DSPSt], [not_OrderedMonad_ASLPSt]); it preserves the
@@ -148,7 +148,11 @@ Import MonotoneSPSt.SPStMonotone.
 #[local] Existing Instances SPostArr.RelArrow_ASPArr SPostArr.RelArrowChoice_ASPArr
   SPostArr.RelArrowApply_ASPArr SPostArr.RelArrowEq_ASPArr
   SPostArr.RelArrow_DSLPArr SPostArr.RelArrowChoice_DSLPArr
-  SPostArr.RelArrowApply_DSLPArr SPostArr.RelArrowEq_DSLPArr.
+  SPostArr.RelArrowApply_DSLPArr SPostArr.RelArrowEq_DSLPArr
+  DSPASLPArr.RelArrow_DSPArr DSPASLPArr.RelArrowChoice_DSPArr
+  DSPASLPArr.RelArrowApply_DSPArr DSPASLPArr.RelArrowEq_DSPArr
+  DSPASLPArr.RelArrow_ASLPArr DSPASLPArr.RelArrowChoice_ASLPArr
+  DSPASLPArr.RelArrowApply_ASLPArr DSPASLPArr.RelArrowEq_ASLPArr.
 
 Local Notation Monad_SPStMon_angelic := (@AngelicMonotone.Monad__AngelicSPStMon _).
 Local Notation Monad_SPStMon_demonic := (@DemonicMonotone.Monad__DemonicSPStMon _).
@@ -1012,100 +1016,103 @@ End SPInclusions.
 Section PartInclusion.
   Context {X Y : Type}.
 
-  Lemma aspRel_aspPartArr (d : DSPArr X Y) x y :
-    aspRel (aspPartArr d) x y <-> dspRel d x y.
-  Proof. exact (aspRel_ofRel (dspRel d) x y). Qed.
+  Lemma aspRel_aspOfDSP (d : DSPArr X Y) x y :
+    aspRel (aspOfDSP d) x y <-> dspRel d x y.
+  Proof. reflexivity. Qed.
 
-  Lemma dslpRel_dslpPartArr (d : DSPArr X Y) x y :
-    dslpRel (dslpPartArr d) x y <-> dspRel d x y.
-  Proof. exact (dslpRel_ofRel (dspRel d) x y). Qed.
+  Lemma dslpRel_dslpOfDSP (d : DSPArr X Y) x y :
+    dslpRel (dslpOfDSP d) x y <-> dspRel d x y.
+  Proof. exact (dual_accepts (aspOfDSP d) (dslpOfDSP d) x y (dsp_dual d)). Qed.
 
-  Lemma aspRel_aspPartAArr (l : ASLPArr X Y) x y :
-    aspRel (aspPartAArr l) x y <-> aslpRel l x y.
-  Proof. exact (aspRel_ofRel (aslpRel l) x y). Qed.
+  Lemma aspRel_aspOfASLP (l : ASLPArr X Y) x y :
+    aspRel (aspOfASLP l) x y <-> aslpRel l x y.
+  Proof. exact (iff_sym (aslpRel_aspOfASLP l x y)). Qed.
 
-  Lemma dslpRel_dslpPartAArr (l : ASLPArr X Y) x y :
-    dslpRel (dslpPartAArr l) x y <-> aslpRel l x y.
-  Proof. exact (dslpRel_ofRel (aslpRel l) x y). Qed.
+  Lemma dslpRel_dslpOfASLP (l : ASLPArr X Y) x y :
+    dslpRel (dslpOfASLP l) x y <-> aslpRel l x y.
+  Proof.
+    exact (iff_trans (dual_accepts (aspOfASLP l) (dslpOfASLP l) x y (aslp_dual l))
+                     (iff_sym (aslpRel_aspOfASLP l x y))).
+  Qed.
 
   Lemma dsp_implies_asp_rel (d : DSPArr X Y) (a : ASPArr X Y) :
-    (forall P y, getASPArr (aspPartArr d) P y -> getASPArr a P y)
+    (forall P y, getASPArr (aspOfDSP d) P y -> getASPArr a P y)
     <-> (forall x y, dspRel d x y -> aspRel a x y).
   Proof.
-    etransitivity; [ exact (aspRel_incl (aspPartArr d) a) |].
+    etransitivity; [ exact (aspRel_incl (aspOfDSP d) a) |].
     split; intros H x y Hr.
-    - exact (H x y (proj2 (aspRel_aspPartArr d x y) Hr)).
-    - exact (H x y (proj1 (aspRel_aspPartArr d x y) Hr)).
+    - exact (H x y (proj2 (aspRel_aspOfDSP d x y) Hr)).
+    - exact (H x y (proj1 (aspRel_aspOfDSP d x y) Hr)).
   Qed.
 
   Lemma asp_implies_dsp_rel (a : ASPArr X Y) (d : DSPArr X Y) :
-    (forall P y, getASPArr a P y -> getASPArr (aspPartArr d) P y)
+    (forall P y, getASPArr a P y -> getASPArr (aspOfDSP d) P y)
     <-> (forall x y, aspRel a x y -> dspRel d x y).
   Proof.
-    etransitivity; [ exact (aspRel_incl a (aspPartArr d)) |].
+    etransitivity; [ exact (aspRel_incl a (aspOfDSP d)) |].
     split; intros H x y Hr.
-    - exact (proj1 (aspRel_aspPartArr d x y) (H x y Hr)).
-    - exact (proj2 (aspRel_aspPartArr d x y) (H x y Hr)).
+    - exact (proj1 (aspRel_aspOfDSP d x y) (H x y Hr)).
+    - exact (proj2 (aspRel_aspOfDSP d x y) (H x y Hr)).
   Qed.
 
   Lemma dsp_implies_dslp_rel (d : DSPArr X Y) (n : DSLPArr X Y) :
-    (forall P y, getDSLPArr (dslpPartArr d) P y -> getDSLPArr n P y)
+    (forall P y, getDSLPArr (dslpOfDSP d) P y -> getDSLPArr n P y)
     <-> (forall x y, dslpRel n x y -> dspRel d x y).
   Proof.
-    etransitivity; [ exact (dslpRel_incl (dslpPartArr d) n) |].
+    etransitivity; [ exact (dslpRel_incl (dslpOfDSP d) n) |].
     split; intros H x y Hr.
-    - exact (proj1 (dslpRel_dslpPartArr d x y) (H x y Hr)).
-    - exact (proj2 (dslpRel_dslpPartArr d x y) (H x y Hr)).
+    - exact (proj1 (dslpRel_dslpOfDSP d x y) (H x y Hr)).
+    - exact (proj2 (dslpRel_dslpOfDSP d x y) (H x y Hr)).
   Qed.
 
   Lemma dslp_implies_dsp_rel (n : DSLPArr X Y) (d : DSPArr X Y) :
-    (forall P y, getDSLPArr n P y -> getDSLPArr (dslpPartArr d) P y)
+    (forall P y, getDSLPArr n P y -> getDSLPArr (dslpOfDSP d) P y)
     <-> (forall x y, dspRel d x y -> dslpRel n x y).
   Proof.
-    etransitivity; [ exact (dslpRel_incl n (dslpPartArr d)) |].
+    etransitivity; [ exact (dslpRel_incl n (dslpOfDSP d)) |].
     split; intros H x y Hr.
-    - exact (H x y (proj2 (dslpRel_dslpPartArr d x y) Hr)).
-    - exact (H x y (proj1 (dslpRel_dslpPartArr d x y) Hr)).
+    - exact (H x y (proj2 (dslpRel_dslpOfDSP d x y) Hr)).
+    - exact (H x y (proj1 (dslpRel_dslpOfDSP d x y) Hr)).
   Qed.
 
   Lemma asp_implies_aslp_rel (a : ASPArr X Y) (l : ASLPArr X Y) :
-    (forall P y, getASPArr a P y -> getASPArr (aspPartAArr l) P y)
+    (forall P y, getASPArr a P y -> getASPArr (aspOfASLP l) P y)
     <-> (forall x y, aspRel a x y -> aslpRel l x y).
   Proof.
-    etransitivity; [ exact (aspRel_incl a (aspPartAArr l)) |].
+    etransitivity; [ exact (aspRel_incl a (aspOfASLP l)) |].
     split; intros H x y Hr.
-    - exact (proj1 (aspRel_aspPartAArr l x y) (H x y Hr)).
-    - exact (proj2 (aspRel_aspPartAArr l x y) (H x y Hr)).
+    - exact (proj1 (aspRel_aspOfASLP l x y) (H x y Hr)).
+    - exact (proj2 (aspRel_aspOfASLP l x y) (H x y Hr)).
   Qed.
 
   Lemma aslp_implies_asp_rel (l : ASLPArr X Y) (a : ASPArr X Y) :
-    (forall P y, getASPArr (aspPartAArr l) P y -> getASPArr a P y)
+    (forall P y, getASPArr (aspOfASLP l) P y -> getASPArr a P y)
     <-> (forall x y, aslpRel l x y -> aspRel a x y).
   Proof.
-    etransitivity; [ exact (aspRel_incl (aspPartAArr l) a) |].
+    etransitivity; [ exact (aspRel_incl (aspOfASLP l) a) |].
     split; intros H x y Hr.
-    - exact (H x y (proj2 (aspRel_aspPartAArr l x y) Hr)).
-    - exact (H x y (proj1 (aspRel_aspPartAArr l x y) Hr)).
+    - exact (H x y (proj2 (aspRel_aspOfASLP l x y) Hr)).
+    - exact (H x y (proj1 (aspRel_aspOfASLP l x y) Hr)).
   Qed.
 
   Lemma dslp_implies_aslp_rel (n : DSLPArr X Y) (l : ASLPArr X Y) :
-    (forall P y, getDSLPArr n P y -> getDSLPArr (dslpPartAArr l) P y)
+    (forall P y, getDSLPArr n P y -> getDSLPArr (dslpOfASLP l) P y)
     <-> (forall x y, aslpRel l x y -> dslpRel n x y).
   Proof.
-    etransitivity; [ exact (dslpRel_incl n (dslpPartAArr l)) |].
+    etransitivity; [ exact (dslpRel_incl n (dslpOfASLP l)) |].
     split; intros H x y Hr.
-    - exact (H x y (proj2 (dslpRel_dslpPartAArr l x y) Hr)).
-    - exact (H x y (proj1 (dslpRel_dslpPartAArr l x y) Hr)).
+    - exact (H x y (proj2 (dslpRel_dslpOfASLP l x y) Hr)).
+    - exact (H x y (proj1 (dslpRel_dslpOfASLP l x y) Hr)).
   Qed.
 
   Lemma aslp_implies_dslp_rel (l : ASLPArr X Y) (n : DSLPArr X Y) :
-    (forall P y, getDSLPArr (dslpPartAArr l) P y -> getDSLPArr n P y)
+    (forall P y, getDSLPArr (dslpOfASLP l) P y -> getDSLPArr n P y)
     <-> (forall x y, dslpRel n x y -> aslpRel l x y).
   Proof.
-    etransitivity; [ exact (dslpRel_incl (dslpPartAArr l) n) |].
+    etransitivity; [ exact (dslpRel_incl (dslpOfASLP l) n) |].
     split; intros H x y Hr.
-    - exact (proj1 (dslpRel_dslpPartAArr l x y) (H x y Hr)).
-    - exact (proj2 (dslpRel_dslpPartAArr l x y) (H x y Hr)).
+    - exact (proj1 (dslpRel_dslpOfASLP l x y) (H x y Hr)).
+    - exact (proj2 (dslpRel_dslpOfASLP l x y) (H x y Hr)).
   Qed.
 End PartInclusion.
 
@@ -1557,7 +1564,7 @@ Section Flavours.
       ([SP/SPostArr.v]).  A DSP element is the meet of
       its two parts, and an ASLP element the join of its two.  Classical. *)
   Lemma dsp_meet_parts {A} (d : DSPSt S A) :
-    asDSPStMon d ≈ meetSPSt (asSPStMon (aspPartArr d)) (asDSLPStMon (dslpPartArr d)).
+    asDSPStMon d ≈ meetSPSt (asSPStMon (aspOfDSP d)) (asDSLPStMon (dslpOfDSP d)).
   Proof.
     split; intros P r H.
     - exact (proj1 (dsp_split d (fun p => P (snd p)) r) H).
@@ -1565,7 +1572,7 @@ Section Flavours.
   Qed.
 
   Lemma aslp_join_parts {A} (l : ASLPSt S A) :
-    asASLPStMon l ≈ joinSPSt (asSPStMon (aspPartAArr l)) (asDSLPStMon (dslpPartAArr l)).
+    asASLPStMon l ≈ joinSPSt (asSPStMon (aspOfASLP l)) (asDSLPStMon (dslpOfASLP l)).
   Proof.
     split; intros P r H.
     - exact (proj1 (aslp_split l (fun p => P (snd p)) r) H).
@@ -1592,81 +1599,81 @@ Section Flavours.
 
   Theorem MonadRelation_dsp_implies_asp :
     @MonadRelation (DSPSt S) (ASPSt S) (Monad_DSPSt S) (Monad_ASPSt S)
-      (fun A d a => impliesSPSt (asSPStMon (aspPartArr d)) (asSPStMon a)).
+      (fun A d a => impliesSPSt (asSPStMon (aspOfDSP d)) (asSPStMon a)).
   Proof.
     refine (MonadRelation_iff
               (fun A (d : DSPSt S A) (a : ASPSt S A) => forall p r, dspRel d p r -> aspRel a p r) _
-              (fun A d a => iff_sym (iff_trans (impliesSPSt_asp (aspPartArr d) a) (dsp_implies_asp_rel d a))) _).
+              (fun A d a => iff_sym (iff_trans (impliesSPSt_asp (aspOfDSP d) a) (dsp_implies_asp_rel d a))) _).
     exact (MonadRelation_rel_incl_state (arr1 := DSPArr) (arr2 := ASPArr) S unit).
   Qed.
 
   Theorem MonadRelation_asp_implies_dsp :
     @MonadRelation (ASPSt S) (DSPSt S) (Monad_ASPSt S) (Monad_DSPSt S)
-      (fun A a d => impliesSPSt (asSPStMon a) (asSPStMon (aspPartArr d))).
+      (fun A a d => impliesSPSt (asSPStMon a) (asSPStMon (aspOfDSP d))).
   Proof.
     refine (MonadRelation_iff
               (fun A (a : ASPSt S A) (d : DSPSt S A) => forall p r, aspRel a p r -> dspRel d p r) _
-              (fun A a d => iff_sym (iff_trans (impliesSPSt_asp a (aspPartArr d)) (asp_implies_dsp_rel a d))) _).
+              (fun A a d => iff_sym (iff_trans (impliesSPSt_asp a (aspOfDSP d)) (asp_implies_dsp_rel a d))) _).
     exact (MonadRelation_rel_incl_state (arr1 := ASPArr) (arr2 := DSPArr) S unit).
   Qed.
 
   Theorem MonadRelation_dsp_implies_dslp :
     @MonadRelation (DSPSt S) (DSLPSt S) (Monad_DSPSt S) (Monad_DSLPSt S)
-      (fun A d n => impliesSPSt (asDSLPStMon (dslpPartArr d)) (asDSLPStMon n)).
+      (fun A d n => impliesSPSt (asDSLPStMon (dslpOfDSP d)) (asDSLPStMon n)).
   Proof.
     refine (MonadRelation_iff
               (fun A (d : DSPSt S A) (n : DSLPSt S A) => forall p r, dslpRel n p r -> dspRel d p r) _
-              (fun A d n => iff_sym (iff_trans (impliesSPSt_dslp (dslpPartArr d) n) (dsp_implies_dslp_rel d n))) _).
+              (fun A d n => iff_sym (iff_trans (impliesSPSt_dslp (dslpOfDSP d) n) (dsp_implies_dslp_rel d n))) _).
     exact (MonadRelation_flip _ (MonadRelation_rel_incl_state (arr1 := DSLPArr) (arr2 := DSPArr) S unit)).
   Qed.
 
   Theorem MonadRelation_dslp_implies_dsp :
     @MonadRelation (DSLPSt S) (DSPSt S) (Monad_DSLPSt S) (Monad_DSPSt S)
-      (fun A n d => impliesSPSt (asDSLPStMon n) (asDSLPStMon (dslpPartArr d))).
+      (fun A n d => impliesSPSt (asDSLPStMon n) (asDSLPStMon (dslpOfDSP d))).
   Proof.
     refine (MonadRelation_iff
               (fun A (n : DSLPSt S A) (d : DSPSt S A) => forall p r, dspRel d p r -> dslpRel n p r) _
-              (fun A n d => iff_sym (iff_trans (impliesSPSt_dslp n (dslpPartArr d)) (dslp_implies_dsp_rel n d))) _).
+              (fun A n d => iff_sym (iff_trans (impliesSPSt_dslp n (dslpOfDSP d)) (dslp_implies_dsp_rel n d))) _).
     exact (MonadRelation_flip _ (MonadRelation_rel_incl_state (arr1 := DSPArr) (arr2 := DSLPArr) S unit)).
   Qed.
 
   Theorem MonadRelation_asp_implies_aslp :
     @MonadRelation (ASPSt S) (ASLPSt S) (Monad_ASPSt S) (Monad_ASLPSt S)
-      (fun A a l => impliesSPSt (asSPStMon a) (asSPStMon (aspPartAArr l))).
+      (fun A a l => impliesSPSt (asSPStMon a) (asSPStMon (aspOfASLP l))).
   Proof.
     refine (MonadRelation_iff
               (fun A (a : ASPSt S A) (l : ASLPSt S A) => forall p r, aspRel a p r -> aslpRel l p r) _
-              (fun A a l => iff_sym (iff_trans (impliesSPSt_asp a (aspPartAArr l)) (asp_implies_aslp_rel a l))) _).
+              (fun A a l => iff_sym (iff_trans (impliesSPSt_asp a (aspOfASLP l)) (asp_implies_aslp_rel a l))) _).
     exact (MonadRelation_rel_incl_state (arr1 := ASPArr) (arr2 := ASLPArr) S unit).
   Qed.
 
   Theorem MonadRelation_aslp_implies_asp :
     @MonadRelation (ASLPSt S) (ASPSt S) (Monad_ASLPSt S) (Monad_ASPSt S)
-      (fun A l a => impliesSPSt (asSPStMon (aspPartAArr l)) (asSPStMon a)).
+      (fun A l a => impliesSPSt (asSPStMon (aspOfASLP l)) (asSPStMon a)).
   Proof.
     refine (MonadRelation_iff
               (fun A (l : ASLPSt S A) (a : ASPSt S A) => forall p r, aslpRel l p r -> aspRel a p r) _
-              (fun A l a => iff_sym (iff_trans (impliesSPSt_asp (aspPartAArr l) a) (aslp_implies_asp_rel l a))) _).
+              (fun A l a => iff_sym (iff_trans (impliesSPSt_asp (aspOfASLP l) a) (aslp_implies_asp_rel l a))) _).
     exact (MonadRelation_rel_incl_state (arr1 := ASLPArr) (arr2 := ASPArr) S unit).
   Qed.
 
   Theorem MonadRelation_dslp_implies_aslp :
     @MonadRelation (DSLPSt S) (ASLPSt S) (Monad_DSLPSt S) (Monad_ASLPSt S)
-      (fun A n l => impliesSPSt (asDSLPStMon n) (asDSLPStMon (dslpPartAArr l))).
+      (fun A n l => impliesSPSt (asDSLPStMon n) (asDSLPStMon (dslpOfASLP l))).
   Proof.
     refine (MonadRelation_iff
               (fun A (n : DSLPSt S A) (l : ASLPSt S A) => forall p r, aslpRel l p r -> dslpRel n p r) _
-              (fun A n l => iff_sym (iff_trans (impliesSPSt_dslp n (dslpPartAArr l)) (dslp_implies_aslp_rel n l))) _).
+              (fun A n l => iff_sym (iff_trans (impliesSPSt_dslp n (dslpOfASLP l)) (dslp_implies_aslp_rel n l))) _).
     exact (MonadRelation_flip _ (MonadRelation_rel_incl_state (arr1 := ASLPArr) (arr2 := DSLPArr) S unit)).
   Qed.
 
   Theorem MonadRelation_aslp_implies_dslp :
     @MonadRelation (ASLPSt S) (DSLPSt S) (Monad_ASLPSt S) (Monad_DSLPSt S)
-      (fun A l n => impliesSPSt (asDSLPStMon (dslpPartAArr l)) (asDSLPStMon n)).
+      (fun A l n => impliesSPSt (asDSLPStMon (dslpOfASLP l)) (asDSLPStMon n)).
   Proof.
     refine (MonadRelation_iff
               (fun A (l : ASLPSt S A) (n : DSLPSt S A) => forall p r, dslpRel n p r -> aslpRel l p r) _
-              (fun A l n => iff_sym (iff_trans (impliesSPSt_dslp (dslpPartAArr l) n) (aslp_implies_dslp_rel l n))) _).
+              (fun A l n => iff_sym (iff_trans (impliesSPSt_dslp (dslpOfASLP l) n) (aslp_implies_dslp_rel l n))) _).
     exact (MonadRelation_flip _ (MonadRelation_rel_incl_state (arr1 := DSLPArr) (arr2 := ASLPArr) S unit)).
   Qed.
 
@@ -1680,7 +1687,7 @@ Section Flavours.
       state.  Classical. *)
   Theorem MonadRelation_dsp_implies_asp_exc :
     @MonadRelation (DSPStExc S) (ASPStExc S) (Monad_DSPStExc S) (Monad_ASPStExc S)
-      (fun A d a => ordASPStExc (aspPartArr d) a).
+      (fun A d a => ordASPStExc (aspOfDSP d) a).
   Proof.
     refine (MonadRelation_iff
               (fun A (d : DSPStExc S A) (a : ASPStExc S A) => forall p o, dspRel d p o -> aspRel a p o) _
@@ -1690,7 +1697,7 @@ Section Flavours.
 
   Theorem MonadRelation_asp_implies_dsp_exc :
     @MonadRelation (ASPStExc S) (DSPStExc S) (Monad_ASPStExc S) (Monad_DSPStExc S)
-      (fun A a d => ordASPStExc a (aspPartArr d)).
+      (fun A a d => ordASPStExc a (aspOfDSP d)).
   Proof.
     refine (MonadRelation_iff
               (fun A (a : ASPStExc S A) (d : DSPStExc S A) => forall p o, aspRel a p o -> dspRel d p o) _
@@ -1700,7 +1707,7 @@ Section Flavours.
 
   Theorem MonadRelation_dsp_implies_dslp_exc :
     @MonadRelation (DSPStExc S) (DSLPStExc S) (Monad_DSPStExc S) (Monad_DSLPStExc S)
-      (fun A d n => ordDSLPStExc (dslpPartArr d) n).
+      (fun A d n => ordDSLPStExc (dslpOfDSP d) n).
   Proof.
     refine (MonadRelation_iff
               (fun A (d : DSPStExc S A) (n : DSLPStExc S A) => forall p o, dslpRel n p o -> dspRel d p o) _
@@ -1710,7 +1717,7 @@ Section Flavours.
 
   Theorem MonadRelation_dslp_implies_dsp_exc :
     @MonadRelation (DSLPStExc S) (DSPStExc S) (Monad_DSLPStExc S) (Monad_DSPStExc S)
-      (fun A n d => ordDSLPStExc n (dslpPartArr d)).
+      (fun A n d => ordDSLPStExc n (dslpOfDSP d)).
   Proof.
     refine (MonadRelation_iff
               (fun A (n : DSLPStExc S A) (d : DSPStExc S A) => forall p o, dspRel d p o -> dslpRel n p o) _
@@ -1720,7 +1727,7 @@ Section Flavours.
 
   Theorem MonadRelation_asp_implies_aslp_exc :
     @MonadRelation (ASPStExc S) (ASLPStExc S) (Monad_ASPStExc S) (Monad_ASLPStExc S)
-      (fun A a l => ordASPStExc a (aspPartAArr l)).
+      (fun A a l => ordASPStExc a (aspOfASLP l)).
   Proof.
     refine (MonadRelation_iff
               (fun A (a : ASPStExc S A) (l : ASLPStExc S A) => forall p o, aspRel a p o -> aslpRel l p o) _
@@ -1730,7 +1737,7 @@ Section Flavours.
 
   Theorem MonadRelation_aslp_implies_asp_exc :
     @MonadRelation (ASLPStExc S) (ASPStExc S) (Monad_ASLPStExc S) (Monad_ASPStExc S)
-      (fun A l a => ordASPStExc (aspPartAArr l) a).
+      (fun A l a => ordASPStExc (aspOfASLP l) a).
   Proof.
     refine (MonadRelation_iff
               (fun A (l : ASLPStExc S A) (a : ASPStExc S A) => forall p o, aslpRel l p o -> aspRel a p o) _
@@ -1740,7 +1747,7 @@ Section Flavours.
 
   Theorem MonadRelation_dslp_implies_aslp_exc :
     @MonadRelation (DSLPStExc S) (ASLPStExc S) (Monad_DSLPStExc S) (Monad_ASLPStExc S)
-      (fun A n l => ordDSLPStExc n (dslpPartAArr l)).
+      (fun A n l => ordDSLPStExc n (dslpOfASLP l)).
   Proof.
     refine (MonadRelation_iff
               (fun A (n : DSLPStExc S A) (l : ASLPStExc S A) => forall p o, aslpRel l p o -> dslpRel n p o) _
@@ -1750,7 +1757,7 @@ Section Flavours.
 
   Theorem MonadRelation_aslp_implies_dslp_exc :
     @MonadRelation (ASLPStExc S) (DSLPStExc S) (Monad_ASLPStExc S) (Monad_DSLPStExc S)
-      (fun A l n => ordDSLPStExc (dslpPartAArr l) n).
+      (fun A l n => ordDSLPStExc (dslpOfASLP l) n).
   Proof.
     refine (MonadRelation_iff
               (fun A (l : ASLPStExc S A) (n : DSLPStExc S A) => forall p o, dslpRel n p o -> aslpRel l p o) _
@@ -1761,24 +1768,24 @@ Section Flavours.
   (** In the four directions of the taxonomy an instance entails the
       implication between the elements themselves.  Classical. *)
   Lemma dsp_implies_asp_part {A} (d : DSPSt S A) (a : ASPSt S A) :
-    impliesSPSt (asSPStMon (aspPartArr d)) (asSPStMon a) ->
+    impliesSPSt (asSPStMon (aspOfDSP d)) (asSPStMon a) ->
     impliesSPSt (asDSPStMon d) (asSPStMon a).
   Proof. intros H P r Hd. exact (H P r (proj1 (proj1 (dsp_meet_parts d) P r Hd))). Qed.
 
   Lemma dsp_implies_dslp_part {A} (d : DSPSt S A) (n : DSLPSt S A) :
-    impliesSPSt (asDSLPStMon (dslpPartArr d)) (asDSLPStMon n) ->
+    impliesSPSt (asDSLPStMon (dslpOfDSP d)) (asDSLPStMon n) ->
     impliesSPSt (asDSPStMon d) (asDSLPStMon n).
   Proof. intros H P r Hd. exact (H P r (proj2 (proj1 (dsp_meet_parts d) P r Hd))). Qed.
 
   Lemma asp_implies_aslp_part {A} (a : ASPSt S A) (l : ASLPSt S A) :
-    impliesSPSt (asSPStMon a) (asSPStMon (aspPartAArr l)) ->
+    impliesSPSt (asSPStMon a) (asSPStMon (aspOfASLP l)) ->
     impliesSPSt (asSPStMon a) (asASLPStMon l).
   Proof.
     intros H P r Ha. exact (proj2 (aslp_join_parts l) P r (or_introl (H P r Ha))).
   Qed.
 
   Lemma dslp_implies_aslp_part {A} (n : DSLPSt S A) (l : ASLPSt S A) :
-    impliesSPSt (asDSLPStMon n) (asDSLPStMon (dslpPartAArr l)) ->
+    impliesSPSt (asDSLPStMon n) (asDSLPStMon (dslpOfASLP l)) ->
     impliesSPSt (asDSLPStMon n) (asASLPStMon l).
   Proof.
     intros H P r Hn. exact (proj2 (aslp_join_parts l) P r (or_intror (H P r Hn))).
@@ -2409,7 +2416,7 @@ Section PureImplications.
 
   Theorem MonadRelation_asp_implies_aslp_pure :
     @MonadRelation ASP ASLP Monad_ASP Monad_ASLP
-      (fun A a l => ordASP a (aspPartAArr l)).
+      (fun A a l => ordASP a (aspOfASLP l)).
   Proof.
     refine (MonadRelation_iff
               (fun A (a : ASP A) (l : ASLP A) => forall x y, aspRel a x y -> aslpRel l x y) _
@@ -2419,7 +2426,7 @@ Section PureImplications.
 
   Theorem MonadRelation_dsp_implies_dslp_pure :
     @MonadRelation DSP DSLP Monad_DSP Monad_DSLP
-      (fun A d n => ordDSLP (dslpPartArr d) n).
+      (fun A d n => ordDSLP (dslpOfDSP d) n).
   Proof.
     refine (MonadRelation_iff
               (fun A (d : DSP A) (n : DSLP A) => forall x y, dslpRel n x y -> dspRel d x y) _
@@ -2439,7 +2446,7 @@ Section PureImplications.
   Lemma dsp_implies_dslp_any_pure {A} (d : DSP A) (n : DSLP A) P b :
     getDSP d P b -> getDSLPArr n P b.
   Proof.
-    intro Hd. destruct (proj1 (getASPArr_join (aspPartArr d) P b)
+    intro Hd. destruct (proj1 (getASPArr_join (aspOfDSP d) P b)
                           (proj1 (proj1 (dsp_split d P b) Hd))) as [[] [Hp _]].
     apply (proj2 (getDSLPArr_meet n P b)). intros [] _. exact Hp.
   Qed.

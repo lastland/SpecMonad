@@ -248,24 +248,16 @@ Check DSLPMonad.meet_iff_msingleton.
 
 (** [DSP] (conjunctive, strict) and [ASLP] (disjunctive,
     terminating); each element is the meet (join) of its [aspOf] and
-    [dslpOf] parts; both monads are lawful.  The parts are defined through
-    the relation an element denotes; [aspPart_formula] &c. show they agree
-    with the formulas displayed in the paper (Section 3.1 for DSP,
-    Appendix F.2 for ASLP), which are classical. *)
+    [dslpOf] parts, the formulas displayed in the paper (Section 3.1 for
+    DSP, Appendix F.2 for ASLP); both monads are lawful. *)
 Print DSPMonad.DSP.
-Print DSPASLPArr.dspRel.
-Print DSPASLPArr.aspPartArr.
-Print DSPASLPArr.dslpPartArr.
-Check DSPASLPArr.aspPart_formula.
-Check DSPASLPArr.dslpPart_formula.
+Print DSPASLPArr.aspOfDSP.
+Print DSPASLPArr.dslpOfDSP.
 Check DSPASLPArr.dsp_split.
 Check DSPMonad.MonadLawsE_DSP.
 Print ASLPMonad.ASLP.
-Print DSPASLPArr.aslpRel.
-Print DSPASLPArr.aspPartAArr.
-Print DSPASLPArr.dslpPartAArr.
-Check DSPASLPArr.aspPartA_formula.
-Check DSPASLPArr.dslpPartA_formula.
+Print DSPASLPArr.aspOfASLP.
+Print DSPASLPArr.dslpOfASLP.
 Check DSPASLPArr.aslp_split.
 Check ASLPMonad.MonadLawsE_ASLP.
 
@@ -1213,11 +1205,11 @@ Check LawCounterexamples.DemArr.not_ArrowLaws.
 (** Lemmas lem:dsp-split and lem:aslp-split, and the health
     of the components. *)
 Check DSPASLPArr.dsp_split.
-Print DSPASLPArr.aspPartArr.
-Print DSPASLPArr.dslpPartArr.
+Print DSPASLPArr.aspOfDSP.
+Print DSPASLPArr.dslpOfDSP.
 Check DSPASLPArr.aslp_split.
-Print DSPASLPArr.aspPartAArr.
-Print DSPASLPArr.dslpPartAArr.
+Print DSPASLPArr.aspOfASLP.
+Print DSPASLPArr.dslpOfASLP.
 
 (* ================================================================= *)
 (** ** Appendix G, Monadic relations between the base monads         *)

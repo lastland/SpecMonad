@@ -35,7 +35,11 @@ From Incorrectness.Verification.DivNonDetStExc Require Import Computation.
 #[local] Existing Instances SPostArr.RelArrow_ASPArr SPostArr.RelArrowChoice_ASPArr
   SPostArr.RelArrowApply_ASPArr SPostArr.RelArrowEq_ASPArr
   SPostArr.RelArrow_DSLPArr SPostArr.RelArrowChoice_DSLPArr
-  SPostArr.RelArrowApply_DSLPArr SPostArr.RelArrowEq_DSLPArr.
+  SPostArr.RelArrowApply_DSLPArr SPostArr.RelArrowEq_DSLPArr
+  DSPASLPArr.RelArrow_DSPArr DSPASLPArr.RelArrowChoice_DSPArr
+  DSPASLPArr.RelArrowApply_DSPArr DSPASLPArr.RelArrowEq_DSPArr
+  DSPASLPArr.RelArrow_ASLPArr DSPASLPArr.RelArrowChoice_ASLPArr
+  DSPASLPArr.RelArrowApply_ASLPArr DSPASLPArr.RelArrowEq_ASLPArr.
 
 Local Notation Pred := PredMonad.PredM.Pred.
 Local Notation Monad_Pred := PredMonad.PredM.Monad_Pred.

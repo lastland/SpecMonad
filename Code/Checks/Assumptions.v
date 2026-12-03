@@ -119,10 +119,10 @@ Print Assumptions BaseGaloisConnections.wp_pp_over_adjunction.
 
 (** DSP and ASLP under their pointwise order.  With state and with
     exceptions the monad is not ordered: excluded middle, through the
-    recovered relation.  No bind at all is left-unital and monotone: closed
-    for DSP; the ASLP statement mentions the ASLP return, whose carrier
-    proof uses excluded middle.  Without state both are ordered, as ASP and
-    DSLP: excluded middle. *)
+    recovered relation.  No bind at all is left-unital and monotone:
+    excluded middle, because the statements mention the monad instance,
+    whose operations are built from the components.  Without state both
+    are ordered, as ASP and DSLP: excluded middle. *)
 Print Assumptions DSPMonad.not_OrderedMonad_DSPSt.
 Print Assumptions ASLPMonad.not_OrderedMonad_ASLPSt.
 Print Assumptions DSPMonad.not_OrderedMonad_DSPStExc.
@@ -195,14 +195,6 @@ Print Assumptions DSPASLPArr.ArrowApplyLaws_DSPArr.
 Print Assumptions DSPASLPArr.ArrowLaws_ASLPArr.
 Print Assumptions DSPASLPArr.ArrowChoiceLaws_ASLPArr.
 Print Assumptions DSPASLPArr.ArrowApplyLaws_ASLPArr.
-
-(** The DSP and ASLP parts, defined through the denoted relation, agree
-    with the formulas the paper displays.  Classical, as the paper's own
-    derivations of those formulas are. *)
-Print Assumptions DSPASLPArr.aspPart_formula.
-Print Assumptions DSPASLPArr.dslpPart_formula.
-Print Assumptions DSPASLPArr.aspPartA_formula.
-Print Assumptions DSPASLPArr.dslpPartA_formula.
 
 (** The stateful ASP and DSLP binds agree with the formulas (ang-st) and
     (dem-st) the paper displays.  Constructive: disjunctivity resp.
