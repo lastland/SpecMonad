@@ -16,11 +16,10 @@ From Incorrectness.Lib.Arrow Require Import
 From Incorrectness.Lib.Monad Require Import
   OrderedMonad.
 From Incorrectness.Lib.Arrow Require Import
-  ArrowMonad RelArrowCoherence.
+  ArrowMonad.
 From Incorrectness.Lib.Monad Require Import
   MonadRelation.
 From Incorrectness.Lib.Monad Require Import TransformerLaws.
-From Incorrectness.Relational Require Import Rel RelSPostArr.
 From Incorrectness.SP Require Import SPostArr DSPASLPArr.
 From Incorrectness.PTMonadTaxonomy Require Import TransformerRelations.
 From Incorrectness.WP Require Import
@@ -801,34 +800,68 @@ End Duals.
 
 (** A left adjoint is strict and disjunctive and a right adjoint terminating
     and conjunctive ([TransformerRelations.v]).  Conversely every element of [ASPArr A B]
-    has a right adjoint and every element of [DSLPArr B A] a left one, both
-    read off the relation the element denotes.  So [GaloisPT] relates the
-    carrier of [ASPSt S] to that of [DWLPSt S], and the carrier of
-    [AWPSt S] to that of [DSLPSt S], with a partner for every element on
-    either side. *)
+    has a right adjoint and every element of [DSLPArr B A] a left one: the
+    right adjoint of [f] sends [Q] to the union of the preconditions [P] with
+    [f P] inside [Q], and the left adjoint of [g] sends [P] to the
+    intersection of the postconditions [Q] with [P] inside [g Q].  So
+    [GaloisPT] relates the carrier of [ASPSt S] to that of [DWLPSt S], and
+    the carrier of [AWPSt S] to that of [DSLPSt S], with a partner for every
+    element on either side. *)
 
 Section Adjoints.
   Context {A B : Type}.
 
-  Definition radjASP (f : ASPArr A B) : DSLPArr B A :=
-    ofRelDSLPArr (fun b a => aspRel f a b).
-
-  Definition ladjDSLP (g : DSLPArr B A) : ASPArr A B :=
-    ofRelASPArr (fun a b => dslpRel g b a).
-
-  Lemma galois_radjASP (f : ASPArr A B) : GaloisPT (aspMono f) (dslpMono (radjASP f)).
+  Lemma galois_ASPArr_in_DSLPArr (f : ASPArr A B) :
+    exists g : DSLPArr B A, GaloisPT (aspMono f) (dslpMono g).
   Proof.
-    intros P Q. split.
-    - intros H a Ha b Hr. apply H. apply get_aspRel. exists a. exact (conj Ha Hr).
-    - intros H b Hf. apply get_aspRel in Hf. destruct Hf as [a [Ha Hr]].
-      exact (H a Ha b Hr).
+    assert (Hmono : sp_monotone (fun (Q : B -> Prop) (a : A) =>
+                      exists P, (forall b, getASPArr f P b -> Q b) /\ P a)).
+    { intros Q Q' HQ a [P [HP Ha]]. exists P.
+      split; [ intros b Hb; exact (HQ b (HP b Hb)) | exact Ha ]. }
+    pose (w := mkMonoPT _ Hmono).
+    assert (G : GaloisPT (aspMono f) w).
+    { intros P Q. split.
+      - intros H a Ha. exists P. exact (conj H Ha).
+      - intros H b Hb. change (getASPArr f P b) in Hb.
+        assert (Hj : getASPArr f
+                       (fun a => exists i : { P' : A -> Prop | forall b, getASPArr f P' b -> Q b },
+                                   proj1_sig i a) b).
+        { revert Hb. apply getASPArr_mono. intros a Ha.
+          destruct (H a Ha) as [P' [HP' Ha']]. exists (exist _ P' HP'). exact Ha'. }
+        apply (getASPArr_exists f
+                 (fun i : { P' : A -> Prop | forall b, getASPArr f P' b -> Q b } => proj1_sig i)
+                 b) in Hj.
+        destruct Hj as [[P' HP'] Hj]. exact (HP' b Hj). }
+    exists (exist _ (getPT w)
+              (conj Hmono (conj (GaloisPT_right_terminating _ _ G)
+                                (GaloisPT_right_conjunctive _ _ G)))).
+    exact G.
   Qed.
 
-  Lemma galois_ladjDSLP (g : DSLPArr B A) : GaloisPT (aspMono (ladjDSLP g)) (dslpMono g).
+  Lemma galois_DSLPArr_in_ASPArr (g : DSLPArr B A) :
+    exists f : ASPArr A B, GaloisPT (aspMono f) (dslpMono g).
   Proof.
-    intros P Q. split.
-    - intros H a Ha. apply get_dslpRel. intros b Hr. apply H. exists a. exact (conj Ha Hr).
-    - intros H b [a [Ha Hr]]. exact (proj1 (get_dslpRel g Q a) (H a Ha) b Hr).
+    assert (Hmono : sp_monotone (fun (P : A -> Prop) (b : B) =>
+                      forall Q, (forall a, P a -> getDSLPArr g Q a) -> Q b)).
+    { intros P P' HP b H Q HQ. apply H. intros a Ha. exact (HQ a (HP a Ha)). }
+    pose (s := mkMonoPT _ Hmono).
+    assert (G : GaloisPT s (dslpMono g)).
+    { intros P Q. split.
+      - intros H a Ha. change (getDSLPArr g Q a).
+        assert (Hm : getDSLPArr g
+                       (fun b => forall i : { Q' : B -> Prop | forall a, P a -> getDSLPArr g Q' a },
+                                   proj1_sig i b) a).
+        { apply (proj2 (getDSLPArr_forall g
+                   (fun i : { Q' : B -> Prop | forall a, P a -> getDSLPArr g Q' a } => proj1_sig i)
+                   a)).
+          intros [Q' HQ']. exact (HQ' a Ha). }
+        revert Hm. apply getDSLPArr_mono. intros b Hb. apply H.
+        intros Q' HQ'. exact (Hb (exist _ Q' HQ')).
+      - intros H b Hs. exact (Hs Q H). }
+    exists (exist _ (getPT s)
+              (conj Hmono (conj (GaloisPT_left_strict _ _ G)
+                                (GaloisPT_left_disjunctive _ _ G)))).
+    exact G.
   Qed.
 End Adjoints.
 

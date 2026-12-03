@@ -2213,25 +2213,29 @@ Section Flavours.
   Lemma galois_asp_in_dwlp {A} (m : ASPSt S A) :
     exists w : DWLPSt S A, GaloisSPWP (asSPStMon m) (toWSt w).
   Proof.
-    exists (arrDWLPSt (radjASP (aspStArr m))). exact (galois_radjASP (aspStArr m)).
+    destruct (galois_ASPArr_in_DSLPArr (aspStArr m)) as [g G].
+    exists (arrDWLPSt g). exact G.
   Qed.
 
   Lemma galois_dwlp_in_asp {A} (w : DWLPSt S A) :
     exists m : ASPSt S A, GaloisSPWP (asSPStMon m) (toWSt w).
   Proof.
-    exists (arrASPSt (ladjDSLP (dwlpStArr w))). exact (galois_ladjDSLP (dwlpStArr w)).
+    destruct (galois_DSLPArr_in_ASPArr (dwlpStArr w)) as [f G].
+    exists (arrASPSt f). exact G.
   Qed.
 
   Lemma galois_awp_in_dslp {A} (a : AWPSt S A) :
     exists n : DSLPSt S A, GaloisWPSP (toWSt a) (asDSLPStMon n).
   Proof.
-    exists (arrDSLPSt (radjASP (awpStArr a))). exact (galois_radjASP (awpStArr a)).
+    destruct (galois_ASPArr_in_DSLPArr (awpStArr a)) as [g G].
+    exists (arrDSLPSt g). exact G.
   Qed.
 
   Lemma galois_dslp_in_awp {A} (n : DSLPSt S A) :
     exists a : AWPSt S A, GaloisWPSP (toWSt a) (asDSLPStMon n).
   Proof.
-    exists (arrAWPSt (ladjDSLP (dslpStArr n))). exact (galois_ladjDSLP (dslpStArr n)).
+    destruct (galois_DSLPArr_in_ASPArr (dslpStArr n)) as [f G].
+    exists (arrAWPSt f). exact G.
   Qed.
 
     (** The carrier conditions the nuclei of [MonotoneSPSt.v] are stated
