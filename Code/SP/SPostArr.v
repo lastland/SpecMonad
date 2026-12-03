@@ -1,10 +1,12 @@
 (** * Property-only strongest-postcondition arrows: ASP and DSLP.
 
     The canonical carriers contain predicate transformers and healthiness
-    proofs, not stored relations. ASP/DSLP have constructive normal forms.
-    Compatibility names and binary transformer stacks share these
-    definitions.  The DSP and ASLP arrows, built from these two, are in
-    [DSPASLPArr.v]. *)
+    proofs.  The operations are the paper's formulas.
+    The arrow laws follow from monotonicity and from the carriers' joins
+    ([getASPArr_exists]) and meets ([getDSLPArr_forall]) of arbitrary
+    families.  Compatibility names and binary transformer stacks share
+    these definitions.  The DSP and ASLP arrows, built from these two, are
+    in [DSPASLPArr.v]. *)
 
 From Coq Require Import FunctionalExtensionality PropExtensionality RelationClasses
   Morphisms Setoid Classical_Prop.
@@ -38,7 +40,7 @@ Arguments sp_terminating {A B} _.
 Arguments sp_conjunctive {A B} _.
 Arguments sp_disjunctive {A B} _.
 
-(** ** Canonical ASP arrows: constructive singleton joins *)
+(** ** Canonical ASP arrows *)
 
 Section ASPImplementation.
 
@@ -97,10 +99,7 @@ Section ASPImplementation.
 
   Lemma getASPArr_mono {A B} (f : ASPArr A B) (P Q : A -> Prop) b :
     (forall a, P a -> Q a) -> f P b -> f Q b.
-  Proof.
-    intro H. rewrite !(getASPArr_join f _ b).
-    intros [a [Hp Hf]]. exists a. split; [apply H, Hp | exact Hf].
-  Qed.
+  Proof. intro H. exact (proj1 (proj2_sig f) P Q H b). Qed.
 
   Lemma getASPArr_ext {A B} (f : ASPArr A B) (P Q : A -> Prop) b :
     (forall a, P a <-> Q a) -> f P b -> f Q b.
@@ -109,6 +108,24 @@ Section ASPImplementation.
   Lemma getASPArr_ext_iff {A B} (f : ASPArr A B) (P Q : A -> Prop) b :
     (forall a, P a <-> Q a) -> f P b <-> f Q b.
   Proof. split; now apply getASPArr_ext. Qed.
+
+  Lemma getASPArr_strict {A B} (f : ASPArr A B) b : ~ f (fun _ => False) b.
+  Proof. exact (proj1 (proj2 (proj2_sig f)) b). Qed.
+
+  (** Joins of every family, the empty one included: padding the family
+      with [None] makes it inhabited, and strictness removes [None]. *)
+  Lemma getASPArr_exists {A B} (f : ASPArr A B) {I : Type} (p : I -> A -> Prop) b :
+    f (fun a => exists i, p i a) b <-> exists i, f (p i) b.
+  Proof.
+    split.
+    - intro H.
+      assert (Hj : f (fun a => exists o : option I,
+                        match o with Some i => p i a | None => False end) b).
+      { revert H. apply getASPArr_mono. intros a [i Hi]. exists (Some i). exact Hi. }
+      apply (proj2 (proj2 (proj2_sig f)) (option I) (inhabits None)) in Hj.
+      destruct Hj as [[i|] Hj]; [exists i; exact Hj | destruct (getASPArr_strict f b Hj)].
+    - intros [i H]. revert H. apply getASPArr_mono. intros a Hi. exists i. exact Hi.
+  Qed.
 
   (** *** Operations and arrow instances *)
 
@@ -123,30 +140,34 @@ Section ASPImplementation.
   #[program] Definition pureASP {A B} (h : A -> B) : ASPArr A B :=
     fun P b => exists a, P a /\ h a = b.
   Next Obligation.
-    apply asp_join_hom. intros P b. split.
-    - intros [a [Hp Hb]]. exists a. split; [exact Hp | exists a; auto].
-    - intros [a [Hp [x [Hx Hb]]]]. subst. eauto.
+    split; [|split].
+    - intros P Q HPQ b [a [Ha Hb]]. exists a. split; [exact (HPQ a Ha) | exact Hb].
+    - intros b [a [[] _]].
+    - intros I _ p b. split.
+      + intros [a [[i Hi] Hb]]. exists i, a. split; [exact Hi | exact Hb].
+      + intros [i [a [Hi Hb]]]. exists a. split; [exists i; exact Hi | exact Hb].
   Qed.
 
   #[program] Definition compASP {A B C} (f : ASPArr A B) (g : ASPArr B C) : ASPArr A C :=
     fun P c => g (f P) c.
   Next Obligation.
-    apply asp_join_hom. intros P c. rewrite getASPArr_join. split.
-    - intros [b [Hf Hg]]. apply getASPArr_join in Hf. destruct Hf as [a [Hp Hf]].
-      exists a. split; [exact Hp |]. apply getASPArr_join. exists b. exact (conj Hf Hg).
-    - intros [a [Hp Hg]]. apply getASPArr_join in Hg. destruct Hg as [b [Hf Hg]].
-      exists b. split; [|exact Hg]. apply getASPArr_join. exists a. exact (conj Hp Hf).
+    split; [|split].
+    - intros P Q HPQ c. apply getASPArr_mono. intro b. apply getASPArr_mono. exact HPQ.
+    - intros c Hc. apply (getASPArr_strict g c). revert Hc. apply getASPArr_mono.
+      intros b Hb. exact (getASPArr_strict f b Hb).
+    - intros I _ p c.
+      transitivity (g (fun b => exists i, f (p i) b) c).
+      + apply getASPArr_ext_iff. intro b. apply getASPArr_exists.
+      + exact (getASPArr_exists g (fun i => f (p i)) c).
   Qed.
 
   #[program] Definition firstASP {A B C} (f : ASPArr A B) : ASPArr (A * C) (B * C) :=
     fun P bc => f (fun a => P (a, snd bc)) (fst bc).
   Next Obligation.
-    apply asp_join_hom. intros P [b c]. cbn [fst snd]. rewrite getASPArr_join. split.
-    - intros [a [Hp Hf]]. exists (a, c). split; [exact Hp |].
-      apply (getASPArr_ext f (fun x => x = a)); [|exact Hf].
-      intro x. split; [intros ->; reflexivity | intro H; injection H; auto].
-    - intros [[a c'] [Hp Hf]]. apply getASPArr_join in Hf. destruct Hf as [x [Hx Hf]].
-      injection Hx as Hx1 Hx2. subst. eauto.
+    split; [|split].
+    - intros P Q HPQ bc. apply getASPArr_mono. intro a. apply HPQ.
+    - intro bc. exact (getASPArr_strict f (fst bc)).
+    - intros I _ p bc. exact (getASPArr_exists f (fun i a => p i (a, snd bc)) (fst bc)).
   Qed.
 
   Definition leftASPT {A B C} (f : ASPArr A B) : SPArrT (A + C) (B + C) :=
@@ -154,25 +175,22 @@ Section ASPImplementation.
 
   #[program] Definition leftASP {A B C} (f : ASPArr A B) : ASPArr (A + C) (B + C) := leftASPT f.
   Next Obligation.
-    apply asp_join_hom. intros P [b | c]; cbn.
-    - rewrite getASPArr_join. split.
-      + intros [a [Hp Hf]]. exists (inl a). split; [exact Hp |].
-        apply (getASPArr_ext f (fun x => x = a)); [|exact Hf].
-        intro x. split; [intros ->; reflexivity | intro H; injection H; auto].
-      + intros [[a | c] [Hp Hf]].
-        * apply getASPArr_join in Hf. destruct Hf as [x [Hx Hf]].
-          injection Hx as Hx1. subst. eauto.
-        * apply getASPArr_join in Hf. destruct Hf as [x [Hx _]]. discriminate Hx.
-    - split; [intro Hp; exists (inr c); auto |].
-      intros [[a | c'] [Hp Hc]]; [discriminate Hc | injection Hc as Hc; subst; exact Hp].
+    split; [|split].
+    - intros P Q HPQ [b | c]; cbn; [apply getASPArr_mono; intro a; apply HPQ | apply HPQ].
+    - intros [b | c]; cbn; [exact (getASPArr_strict f b) | intros []].
+    - intros I _ p [b | c]; cbn;
+        [exact (getASPArr_exists f (fun i a => p i (inl a)) b) | reflexivity].
   Qed.
 
   #[program] Definition appASP {A B} : ASPArr (ASPArr A B * A) B :=
     fun P b => exists f a, P (f, a) /\ f (fun x => x = a) b.
   Next Obligation.
-    apply asp_join_hom. intros P b. split.
-    - intros [f [a [Hp Hf]]]. exists (f, a). split; [exact Hp |]. exists f, a. auto.
-    - intros [[f a] [Hp [f' [a' [Heq Hf]]]]]. injection Heq as H1 H2. subst. eauto.
+    split; [|split].
+    - intros P Q HPQ b [f [a [Hp H]]]. exists f, a. split; [exact (HPQ _ Hp) | exact H].
+    - intros b [f [a [[] _]]].
+    - intros I _ p b. split.
+      + intros [f [a [[i Hi] H]]]. exists i, f, a. split; [exact Hi | exact H].
+      + intros [i [f [a [Hi H]]]]. exists f, a. split; [exists i; exact Hi | exact H].
   Qed.
 
   #[global] Instance Arrow_ASPArr : Arrow ASPArr :=
@@ -215,6 +233,216 @@ Section ASPImplementation.
   Lemma getASPArr_app {A B} :
     getASPArr (@appASP A B) = fun P b => exists f a, P (f, a) /\ f (fun x => x = a) b.
   Proof. reflexivity. Qed.
+
+  (** *** Arrow laws
+      Each law follows from monotonicity and [getASPArr_exists].
+      [first_fst] and [first_natural] join over the passed-through
+      component; the application laws join over the inputs that satisfy
+      a precondition, one input per member of the family. *)
+
+  #[global] Instance ArrowLaws_ASPArr : ArrowLaws ASPArr.
+  Proof.
+    constructor.
+    - intros A B f P b. cbn. apply getASPArr_ext_iff. intro a. split.
+      + intros [x [Hx <-]]. exact Hx.
+      + intro Ha. exists a. split; [exact Ha | reflexivity].
+    - intros A B f P b. cbn. split.
+      + intros [x [Hx <-]]. exact Hx.
+      + intro H. exists b. split; [exact H | reflexivity].
+    - intros A B C D f g h P d. reflexivity.
+    - intros A B C f g P c. cbn. split.
+      + intros [b [[a [Ha <-]] <-]]. exists a. split; [exact Ha | reflexivity].
+      + intros [a [Ha <-]]. exists (f a). split; [|reflexivity].
+        exists a. split; [exact Ha | reflexivity].
+    - intros A B C f P [b c]. cbn. split.
+      + intros [a [Ha <-]]. exists (a, c). split; [exact Ha | reflexivity].
+      + intros [[a c'] [Ha Heq]]. injection Heq as <- <-.
+        exists a. split; [exact Ha | reflexivity].
+    - intros A B C D f g P [c d]. reflexivity.
+    - intros A B C f P b. cbn.
+      transitivity (exists c : C, f (fun a => P (a, c)) b).
+      { split.
+        - intros [[b' c] [H <-]]. exists c. exact H.
+        - intros [c H]. exists (b, c). split; [exact H | reflexivity]. }
+      transitivity (f (fun a => exists c, P (a, c)) b).
+      { symmetry. exact (getASPArr_exists f (fun c a => P (a, c)) b). }
+      apply getASPArr_ext_iff. intro a. split.
+      + intros [c H]. exists (a, c). split; [exact H | reflexivity].
+      + intros [[a' c] [H <-]]. exists c. exact H.
+    - intros A B C D f P [b [c d]]. cbn.
+      transitivity (f (fun a => P ((a, c), d)) b).
+      { split.
+        - intros [[[b' c'] d'] [H Heq]]. cbn in Heq. injection Heq as <- <- <-. exact H.
+        - intro H. exists ((b, c), d). split; [exact H | reflexivity]. }
+      apply getASPArr_ext_iff. intro a. split.
+      + intro H. exists ((a, c), d). split; [exact H | reflexivity].
+      + intros [[[a' c'] d'] [H Heq]]. cbn in Heq. injection Heq as <- <- <-. exact H.
+    - intros X Y Z f f' Hf g g' Hg P z. cbn.
+      transitivity (g (f' P) z); [apply getASPArr_ext_iff; intro y; apply Hf | apply Hg].
+    - intros X Y Z f f' Hf P [y z]. cbn. apply Hf.
+    - intros A B C D f g P [b d]. cbn.
+      transitivity (exists s : {c : C | g c = d}, f (fun a => P (a, proj1_sig s)) b).
+      { split.
+        - intros [[b' c] [H Heq]]. cbn in Heq. injection Heq as <- Hc.
+          exists (exist _ c Hc). exact H.
+        - intros [[c Hc] H]. exists (b, c). split; [exact H | cbn; rewrite Hc; reflexivity]. }
+      transitivity (f (fun a => exists s : {c : C | g c = d}, P (a, proj1_sig s)) b).
+      { symmetry. exact (getASPArr_exists f (fun s a => P (a, proj1_sig s)) b). }
+      apply getASPArr_ext_iff. intro a. split.
+      + intros [[c Hc] H]. exists (a, c). split; [exact H | cbn; rewrite Hc; reflexivity].
+      + intros [[a' c] [H Heq]]. cbn in Heq. injection Heq as <- Hc.
+        exists (exist _ c Hc). exact H.
+    - intros X Y h h' Hh P y. cbn. split.
+      + intros [x [Hx <-]]. exists x. split; [exact Hx | symmetry; apply Hh].
+      + intros [x [Hx <-]]. exists x. split; [exact Hx | apply Hh].
+  Qed.
+
+  #[global] Instance ArrowChoiceLaws_ASPArr : ArrowChoiceLaws ASPArr.
+  Proof.
+    constructor.
+    - intros A B C f P [b | c]; cbn; split.
+      + intros [a [Ha <-]]. exists (inl a). split; [exact Ha | reflexivity].
+      + intros [[a | c] [Ha Heq]]; cbn in Heq; [|discriminate].
+        injection Heq as <-. exists a. split; [exact Ha | reflexivity].
+      + intro Hc. exists (inr c). split; [exact Hc | reflexivity].
+      + intros [[a | c'] [Ha Heq]]; cbn in Heq; [discriminate|].
+        injection Heq as <-. exact Ha.
+    - intros A B C D f g P [c | d]; reflexivity.
+    - intros A B C f P [b | c]; cbn.
+      + transitivity (f P b).
+        { split.
+          - intros [b' [H Heq]]. injection Heq as <-. exact H.
+          - intro H. exists b. split; [exact H | reflexivity]. }
+        apply getASPArr_ext_iff. intro a. split.
+        * intro Ha. exists a. split; [exact Ha | reflexivity].
+        * intros [a' [Ha Heq]]. injection Heq as <-. exact Ha.
+      + split; intros [x [_ Heq]]; discriminate.
+    - intros A B C D f P [b | [c | d]]; cbn.
+      + transitivity (f (fun a => P (inl (inl a))) b).
+        { split.
+          - intros [[[b' | c] | d] [H Heq]]; cbn in Heq; try discriminate.
+            injection Heq as <-. exact H.
+          - intro H. exists (inl (inl b)). split; [exact H | reflexivity]. }
+        apply getASPArr_ext_iff. intro a. split.
+        * intro H. exists (inl (inl a)). split; [exact H | reflexivity].
+        * intros [[[a' | c] | d] [H Heq]]; cbn in Heq; try discriminate.
+          injection Heq as <-. exact H.
+      + split; intros [[[b | c'] | d] [H Heq]]; cbn in Heq; try discriminate;
+          injection Heq as <-; exists (inl (inr c')); exact (conj H eq_refl).
+      + split; intros [[[b | c] | d'] [H Heq]]; cbn in Heq; try discriminate;
+          injection Heq as <-; exists (inr d'); exact (conj H eq_refl).
+    - intros A B C D f g P [b | d]; cbn.
+      + transitivity (f (fun a => P (inl a)) b).
+        { split.
+          - intros [[b' | c] [H Heq]]; cbn in Heq; [|discriminate].
+            injection Heq as <-. exact H.
+          - intro H. exists (inl b). split; [exact H | reflexivity]. }
+        apply getASPArr_ext_iff. intro a. split.
+        * intro H. exists (inl a). split; [exact H | reflexivity].
+        * intros [[a' | c] [H Heq]]; cbn in Heq; [|discriminate].
+          injection Heq as <-. exact H.
+      + split.
+        * intros [[b' | c] [H Heq]]; cbn in Heq; [discriminate|].
+          injection Heq as <-. exists (inr c). split; [exact H | reflexivity].
+        * intros [[a | c] [H Heq]]; cbn in Heq; [discriminate|].
+          injection Heq as <-. exists (inr c). split; [exact H | reflexivity].
+    - intros A B C D f P [[b d] | [c d]]; cbn.
+      + transitivity (f (fun a => P (inl a, d)) b).
+        { split.
+          - intros [[[b' | c] d'] [H Heq]]; cbn in Heq; [|discriminate].
+            injection Heq as <- <-. exact H.
+          - intro H. exists (inl b, d). split; [exact H | reflexivity]. }
+        apply getASPArr_ext_iff. intro a. split.
+        * intro H. exists (inl a, d). split; [exact H | reflexivity].
+        * intros [[[a' | c] d'] [H Heq]]; cbn in Heq; [|discriminate].
+          injection Heq as <- <-. exact H.
+      + split.
+        * intros [[[b | c'] d'] [H Heq]]; cbn in Heq; [discriminate|].
+          injection Heq as <- <-. exists (inr c', d'). split; [exact H | reflexivity].
+        * intros [[[a | c'] d'] [H Heq]]; cbn in Heq; [discriminate|].
+          injection Heq as <- <-. exists (inr c', d'). split; [exact H | reflexivity].
+    - intros A B C f f' Hf P [b | c]; cbn; [apply Hf | reflexivity].
+  Qed.
+
+  #[global] Instance ArrowApplyLaws_ASPArr : ArrowApplyLaws ASPArr.
+  Proof.
+    constructor.
+    - intros A B f P b. cbn.
+      transitivity (exists s : {a : A | P a}, f (fun x => x = proj1_sig s) b).
+      { split.
+        - intros [g [a [[a' [Ha Heq]] H]]]. injection Heq as <- <-.
+          exists (exist _ a' Ha). exact H.
+        - intros [[a Ha] H]. exists f, a. split; [|exact H].
+          exists a. split; [exact Ha | reflexivity]. }
+      transitivity (f (fun x => exists s : {a : A | P a}, x = proj1_sig s) b).
+      { symmetry. exact (getASPArr_exists f (fun s x => x = proj1_sig s) b). }
+      apply getASPArr_ext_iff. intro x. split.
+      + intros [[a Ha] ->]. exact Ha.
+      + intro Hx. exists (exist _ x Hx). reflexivity.
+    - intros A B P q. cbn. split.
+      + intros [g [b [[x [Hx <-]] H]]]. cbn in H. destruct H as [y [-> <-]].
+        eexists. split; [exact Hx | reflexivity].
+      + intros [[x b] [Hx <-]]. exists (pureASP (fun y : B => (x, y))), b. split.
+        * exists x. split; [exact Hx | reflexivity].
+        * cbn. exists b. split; reflexivity.
+    - intros A B C g P c. cbn.
+      transitivity (exists f a, P (f, a) /\ f (g (fun x => x = a)) c).
+      { split.
+        - intros [h [a [[f [Hp <-]] H]]]. exists f, a. split; [exact Hp | exact H].
+        - intros [f [a [Hp H]]]. exists (compASP g f), a. split; [|exact H].
+          exists f. split; [exact Hp | reflexivity]. }
+      transitivity (exists f b, g (fun a => P (f, a)) b /\ f (fun x => x = b) c).
+      2: { split.
+        - intros [f [b [Hg H]]]. exists f, b. split; [|exact H].
+          exists (b, f). split; [|reflexivity].
+          revert Hg. apply getASPArr_mono. intros a Ha. exists (f, a).
+          split; [exact Ha | reflexivity].
+        - intros [f [b [[[b' f'] [Hg Heq]] H]]]. cbn in Heq. injection Heq as -> ->.
+          exists f, b. split; [|exact H].
+          revert Hg. apply getASPArr_mono. intros a [[f'' a'] [Ha Heq]].
+          cbn in Heq. injection Heq as -> ->. exact Ha. }
+      split.
+      + intros [f [a [Hp H]]].
+        assert (Hb : exists s : {b : B | g (fun x => x = a) b}, f (fun x => x = proj1_sig s) c).
+        { apply (getASPArr_exists f (fun s x => x = proj1_sig s) c).
+          revert H. apply getASPArr_mono. intros b Hb. exists (exist _ b Hb). reflexivity. }
+        destruct Hb as [[b Hb] H']. cbn in H'. exists f, b. split; [|exact H'].
+        revert Hb. apply getASPArr_mono. intros x ->. exact Hp.
+      + intros [f [b [Hg H]]].
+        assert (Ha : exists s : {a : A | P (f, a)}, g (fun x => x = proj1_sig s) b).
+        { apply (getASPArr_exists g (fun s x => x = proj1_sig s) b).
+          revert Hg. apply getASPArr_mono. intros a Ha. exists (exist _ a Ha). reflexivity. }
+        destruct Ha as [[a Hp] Ha]. exists f, a. split; [exact Hp |].
+        revert H. apply getASPArr_mono. intros x ->. exact Ha.
+    - intros A B C h P c. cbn.
+      transitivity (exists s : {p : ASPArr A B * A | P p},
+                      h (fst (proj1_sig s) (fun x => x = snd (proj1_sig s))) c).
+      { split.
+        - intros [k [a [[f [Hp <-]] H]]]. exists (exist _ (f, a) Hp). exact H.
+        - intros [[[f a] Hp] H]. exists (compASP f h), a. split; [|exact H].
+          exists f. split; [exact Hp | reflexivity]. }
+      transitivity (h (fun b => exists s : {p : ASPArr A B * A | P p},
+                         fst (proj1_sig s) (fun x => x = snd (proj1_sig s)) b) c).
+      { symmetry. exact (getASPArr_exists h
+          (fun (s : {p : ASPArr A B * A | P p}) b =>
+             fst (proj1_sig s) (fun x => x = snd (proj1_sig s)) b) c). }
+      apply getASPArr_ext_iff. intro b. split.
+      + intros [[[f a] Hp] H]. exists f, a. split; [exact Hp | exact H].
+      + intros [f [a [Hp H]]]. exists (exist _ (f, a) Hp). exact H.
+    - intros X A B u u' Hu P b. cbn. split.
+      + intros [f [a [[x [Hx Hux]] H]]]. destruct (Hu x) as [Hf Ha].
+        rewrite Hux in Hf, Ha.
+        change (ASPArr_eq f (fst (u' x))) in Hf. change (a = snd (u' x)) in Ha.
+        exists (fst (u' x)), (snd (u' x)). split.
+        * exists x. split; [exact Hx | apply surjective_pairing].
+        * rewrite <- Ha. apply Hf. exact H.
+      + intros [f [a [[x [Hx Hux]] H]]]. destruct (Hu x) as [Hf Ha].
+        rewrite Hux in Hf, Ha.
+        change (ASPArr_eq (fst (u x)) f) in Hf. change (snd (u x) = a) in Ha.
+        exists (fst (u x)), (snd (u x)). split.
+        * exists x. split; [exact Hx | apply surjective_pairing].
+        * rewrite Ha. apply Hf. exact H.
+  Qed.
 
   (** *** Recovered relation
       The canonical probe orientation is [fun x => x = a]. *)
@@ -268,36 +496,30 @@ Section ASPImplementation.
       solve [exact HP | apply H, Hr].
   Qed.
 
-  (** *** Semantic contracts and law packages *)
+  (** *** Semantic contracts *)
 
-  #[global] Instance RelArrow_ASPArr : RelArrow ASPArr := {|
+  Definition RelArrow_ASPArr : RelArrow ASPArr := {|
     rel_reading := @aspRel; rel_pure := @aspRel_pure; rel_comp := @aspRel_comp;
     rel_first := fun A B C f a c b d => aspRel_first f (a, c) (b, d)
   |}.
 
-  #[global] Instance RelArrowChoice_ASPArr : RelArrowChoice ASPArr :=
-    {| rel_left := @aspRel_left |}.
+  Definition RelArrowChoice_ASPArr :
+    @RelArrowChoice ASPArr Arrow_ASPArr ArrowChoice_ASPArr RelArrow_ASPArr :=
+    @Build_RelArrowChoice ASPArr Arrow_ASPArr ArrowChoice_ASPArr RelArrow_ASPArr
+      (@aspRel_left).
 
-  #[global] Instance RelArrowApply_ASPArr : RelArrowApply ASPArr := {|
-    rel_app := fun A B f a b => aspRel_app (f, a) b
-  |}.
+  Definition RelArrowApply_ASPArr :
+    @RelArrowApply ASPArr Arrow_ASPArr ArrowApply_ASPArr RelArrow_ASPArr :=
+    @Build_RelArrowApply ASPArr Arrow_ASPArr ArrowApply_ASPArr RelArrow_ASPArr
+      (fun A B f a b => aspRel_app (f, a) b).
 
-  #[global] Instance RelArrowEq_ASPArr : RelArrowEq ASPArr := {| rel_arrow_eq := @aspRel_eq |}.
-
-  #[global] Instance ArrowLaws_ASPArr : ArrowLaws ASPArr :=
-    @rel_arrow_laws ASPArr Arrow_ASPArr ArrowEq_ASPArr RelArrow_ASPArr RelArrowEq_ASPArr.
-
-  #[global] Instance ArrowChoiceLaws_ASPArr : ArrowChoiceLaws ASPArr :=
-    @rel_arrow_choice_laws ASPArr Arrow_ASPArr ArrowEq_ASPArr RelArrow_ASPArr
-      RelArrowEq_ASPArr ArrowChoice_ASPArr RelArrowChoice_ASPArr.
-
-  #[global] Instance ArrowApplyLaws_ASPArr : ArrowApplyLaws ASPArr :=
-    @rel_arrow_apply_laws ASPArr Arrow_ASPArr ArrowEq_ASPArr RelArrow_ASPArr
-      RelArrowEq_ASPArr ArrowApply_ASPArr RelArrowApply_ASPArr.
+  Definition RelArrowEq_ASPArr :
+    @RelArrowEq ASPArr Arrow_ASPArr ArrowEq_ASPArr RelArrow_ASPArr :=
+    @Build_RelArrowEq ASPArr Arrow_ASPArr ArrowEq_ASPArr RelArrow_ASPArr (@aspRel_eq).
 
 End ASPImplementation.
 
-(** ** Canonical DSLP arrows: constructive accepted-predicate meets *)
+(** ** Canonical DSLP arrows *)
 
 Section DSLPImplementation.
 
@@ -352,20 +574,35 @@ Section DSLPImplementation.
   Definition mkDSLPArr {A B} (f : SPArrT A B) (H : dslp_meet f) : DSLPArr A B :=
     exist _ f (dslp_meet_hom f H).
 
+  Lemma getDSLPArr_mono {A B} (f : DSLPArr A B) (P Q : A -> Prop) b :
+    (forall a, P a -> Q a) -> f P b -> f Q b.
+  Proof. intro H. exact (proj1 (proj2_sig f) P Q H b). Qed.
+
   Lemma getDSLPArr_ext_iff {A B} (f : DSLPArr A B) (P Q : A -> Prop) b :
     (forall a, P a <-> Q a) -> f P b <-> f Q b.
-  Proof.
-    intro H. rewrite !(getDSLPArr_meet f _ b).
-    split; intros HP a Hr; solve [apply H, HP, Hr | apply H; apply HP, Hr].
-  Qed.
+  Proof. intro H. split; apply getDSLPArr_mono; intro a; apply H. Qed.
 
   Lemma getDSLPArr_ext {A B} (f : DSLPArr A B) (P Q : A -> Prop) b :
     (forall a, P a <-> Q a) -> f P b -> f Q b.
   Proof. intro H. apply (getDSLPArr_ext_iff f P Q b H). Qed.
 
-  Lemma getDSLPArr_mono {A B} (f : DSLPArr A B) (P Q : A -> Prop) b :
-    (forall a, P a -> Q a) -> f P b -> f Q b.
-  Proof. intro H. exact (proj1 (proj2_sig f) P Q H b). Qed.
+  Lemma getDSLPArr_terminating {A B} (f : DSLPArr A B) b : f (fun _ => True) b.
+  Proof. exact (proj1 (proj2 (proj2_sig f)) b). Qed.
+
+  (** Meets of every family, the empty one included: padding the family
+      with [None] makes it inhabited, and termination supplies [None]. *)
+  Lemma getDSLPArr_forall {A B} (f : DSLPArr A B) {I : Type} (p : I -> A -> Prop) b :
+    f (fun a => forall i, p i a) b <-> forall i, f (p i) b.
+  Proof.
+    split.
+    - intros H i. revert H. apply getDSLPArr_mono. intros a Ha. exact (Ha i).
+    - intro H.
+      assert (Hm : f (fun a => forall o : option I,
+                        match o with Some i => p i a | None => True end) b).
+      { apply (proj2 (proj2 (proj2_sig f)) (option I) (inhabits None)).
+        intros [i|]; [exact (H i) | exact (getDSLPArr_terminating f b)]. }
+      revert Hm. apply getDSLPArr_mono. intros a Ha i. exact (Ha (Some i)).
+  Qed.
 
   (** *** Operations and arrow instances *)
 
@@ -380,33 +617,34 @@ Section DSLPImplementation.
   #[program] Definition pureDSLP {A B} (h : A -> B) : DSLPArr A B :=
     fun P b => forall a, h a = b -> P a.
   Next Obligation.
-    apply dslp_meet_hom. intros P b. split.
-    - intros H a Hr. apply H. apply (Hr (fun x => h x = b)). intros a' Hr'. exact Hr'.
-    - intros H a Hr. apply H. intros Q HQ. exact (HQ a Hr).
+    split; [|split].
+    - intros P Q HPQ b H a Ha. exact (HPQ a (H a Ha)).
+    - intros b a _. exact I.
+    - intros J _ p b. split.
+      + intros H j a Ha. exact (H a Ha j).
+      + intros H a Ha j. exact (H j a Ha).
   Qed.
 
   #[program] Definition compDSLP {A B C} (f : DSLPArr A B) (g : DSLPArr B C) : DSLPArr A C :=
     fun P c => g (f P) c.
   Next Obligation.
-    apply dslp_meet_hom. intros P c. split.
-    - intros H a Hr. exact (Hr P H).
-    - intros H.
-      apply (getDSLPArr_meet g (f P) c). intros b Hg.
-      apply (getDSLPArr_meet f P b). intros a Hf.
-      apply H. intros Q HQ.
-      apply (proj1 (getDSLPArr_meet f Q b)); [|exact Hf].
-      apply (proj1 (getDSLPArr_meet g (f Q) c)); [exact HQ | exact Hg].
+    split; [|split].
+    - intros P Q HPQ c. apply getDSLPArr_mono. intro b. apply getDSLPArr_mono. exact HPQ.
+    - intro c. refine (getDSLPArr_mono g (fun _ => True) _ c _ (getDSLPArr_terminating g c)).
+      intros b _. exact (getDSLPArr_terminating f b).
+    - intros J _ p c.
+      transitivity (g (fun b => forall j, f (p j) b) c).
+      + apply getDSLPArr_ext_iff. intro b. apply getDSLPArr_forall.
+      + exact (getDSLPArr_forall g (fun j => f (p j)) c).
   Qed.
 
   #[program] Definition firstDSLP {A B C} (f : DSLPArr A B) : DSLPArr (A * C) (B * C) :=
     fun P bc => f (fun a => P (a, snd bc)) (fst bc).
   Next Obligation.
-    apply dslp_meet_hom. intros P [b c]. cbn [fst snd]. split.
-    - intros H [a c'] Hr. exact (Hr P H).
-    - intros H.
-      apply (getDSLPArr_meet f (fun a => P (a, c)) b). intros a Hf.
-      apply H. intros Q HQ. cbn [fst snd] in HQ.
-      apply (proj1 (getDSLPArr_meet f (fun a0 => Q (a0, c)) b)); [exact HQ | exact Hf].
+    split; [|split].
+    - intros P Q HPQ bc. apply getDSLPArr_mono. intro a. apply HPQ.
+    - intro bc. exact (getDSLPArr_terminating f (fst bc)).
+    - intros J _ p bc. exact (getDSLPArr_forall f (fun j a => p j (a, snd bc)) (fst bc)).
   Qed.
 
   Definition leftDSLPT {A B C} (f : DSLPArr A B) : SPArrT (A + C) (B + C) :=
@@ -415,24 +653,22 @@ Section DSLPImplementation.
   #[program] Definition leftDSLP {A B C} (f : DSLPArr A B) :
     DSLPArr (A + C) (B + C) := leftDSLPT f.
   Next Obligation.
-    apply dslp_meet_hom. intros P [b | c]; cbn.
-    - split.
-      + intros H [a | c'] Hr; exact (Hr P H).
-      + intros H.
-        apply (getDSLPArr_meet f (fun a => P (inl a)) b). intros a Hf.
-        apply (H (inl a)). intros Q HQ. cbn in HQ.
-        apply (proj1 (getDSLPArr_meet f (fun a0 => Q (inl a0)) b)); [exact HQ | exact Hf].
-    - split.
-      + intros H [a | c'] Hr; exact (Hr P H).
-      + intro H. apply (H (inr c)). intros Q HQ. cbn in HQ. exact HQ.
+    split; [|split].
+    - intros P Q HPQ [b | c]; cbn; [apply getDSLPArr_mono; intro a; apply HPQ | apply HPQ].
+    - intros [b | c]; cbn; [exact (getDSLPArr_terminating f b) | exact I].
+    - intros J _ p [b | c]; cbn;
+        [exact (getDSLPArr_forall f (fun j a => p j (inl a)) b) | reflexivity].
   Qed.
 
   #[program] Definition appDSLP {A B} : DSLPArr (DSLPArr A B * A) B :=
-    fun P b => forall f a, dslpRelT (getDSLPArr f) a b -> P (f, a).
+    fun P b => forall (f : DSLPArr A B) (a : A), (forall Q, f Q b -> Q a) -> P (f, a).
   Next Obligation.
-    apply dslp_meet_hom. intros P b. split.
-    - intros H [f a] Hr. exact (Hr P H).
-    - intros H f a Hr. apply H. intros Q HQ. exact (HQ f a Hr).
+    split; [|split].
+    - intros P Q HPQ b H f a Ha. exact (HPQ _ (H f a Ha)).
+    - intros b f a _. exact I.
+    - intros J _ p b. split.
+      + intros H j f a Ha. exact (H f a Ha j).
+      + intros H f a Ha j. exact (H j f a Ha).
   Qed.
 
   #[global] Instance Arrow_DSLPArr : Arrow DSLPArr :=
@@ -473,8 +709,229 @@ Section DSLPImplementation.
   Proof. reflexivity. Qed.
 
   Lemma getDSLPArr_app {A B} :
-    getDSLPArr (@appDSLP A B) = fun P b => forall f a, dslpRelT (getDSLPArr f) a b -> P (f, a).
+    getDSLPArr (@appDSLP A B) =
+    fun P b => forall (f : DSLPArr A B) (a : A), (forall Q, f Q b -> Q a) -> P (f, a).
   Proof. reflexivity. Qed.
+
+  (** *** Arrow laws
+      Each law follows from monotonicity and [getDSLPArr_forall].
+      [first_fst] and [first_natural] meet over the passed-through
+      component; the application laws meet over the preconditions an
+      arrow accepts at an output. *)
+
+  #[global] Instance ArrowLaws_DSLPArr : ArrowLaws DSLPArr.
+  Proof.
+    constructor.
+    - intros A B f P b. cbn. apply getDSLPArr_ext_iff. intro a. split.
+      + intro H. exact (H a eq_refl).
+      + intros Ha x ->. exact Ha.
+    - intros A B f P b. cbn. split.
+      + intro H. exact (H b eq_refl).
+      + intros H x ->. exact H.
+    - intros A B C D f g h P d. reflexivity.
+    - intros A B C f g P c. cbn. split.
+      + intros H a Ha. exact (H (f a) Ha a eq_refl).
+      + intros H b Hb a Ha. apply H. rewrite Ha. exact Hb.
+    - intros A B C f P [b c]. cbn. split.
+      + intros H [a c'] Heq. cbn in Heq. injection Heq as Ha <-. exact (H a Ha).
+      + intros H a Ha. apply (H (a, c)). cbn. rewrite Ha. reflexivity.
+    - intros A B C D f g P [c d]. reflexivity.
+    - intros A B C f P b. cbn.
+      transitivity (forall c : C, f (fun a => P (a, c)) b).
+      { split.
+        - intros H c. exact (H (b, c) eq_refl).
+        - intros H [b' c] Heq. cbn in Heq. subst b'. exact (H c). }
+      transitivity (f (fun a => forall c, P (a, c)) b).
+      { symmetry. exact (getDSLPArr_forall f (fun c a => P (a, c)) b). }
+      apply getDSLPArr_ext_iff. intro a. split.
+      + intros H [a' c] Heq. cbn in Heq. subst a'. exact (H c).
+      + intros H c. exact (H (a, c) eq_refl).
+    - intros A B C D f P [b [c d]]. cbn.
+      transitivity (f (fun a => P ((a, c), d)) b).
+      { split.
+        - intro H. exact (H ((b, c), d) eq_refl).
+        - intros H [[b' c'] d'] Heq. cbn in Heq. injection Heq as <- <- <-. exact H. }
+      apply getDSLPArr_ext_iff. intro a. split.
+      + intros H [[a' c'] d'] Heq. cbn in Heq. injection Heq as <- <- <-. exact H.
+      + intro H. exact (H ((a, c), d) eq_refl).
+    - intros X Y Z f f' Hf g g' Hg P z. cbn.
+      transitivity (g (f' P) z); [apply getDSLPArr_ext_iff; intro y; apply Hf | apply Hg].
+    - intros X Y Z f f' Hf P [y z]. cbn. apply Hf.
+    - intros A B C D f g P [b d]. cbn.
+      transitivity (forall s : {c : C | g c = d}, f (fun a => P (a, proj1_sig s)) b).
+      { split.
+        - intros H [c Hc]. apply (H (b, c)). cbn. rewrite Hc. reflexivity.
+        - intros H [b' c] Heq. cbn in Heq. injection Heq as <- Hc.
+          exact (H (exist _ c Hc)). }
+      transitivity (f (fun a => forall s : {c : C | g c = d}, P (a, proj1_sig s)) b).
+      { symmetry. exact (getDSLPArr_forall f (fun s a => P (a, proj1_sig s)) b). }
+      apply getDSLPArr_ext_iff. intro a. split.
+      + intros H [a' c] Heq. cbn in Heq. injection Heq as <- Hc.
+        exact (H (exist _ c Hc)).
+      + intros H [c Hc]. apply (H (a, c)). cbn. rewrite Hc. reflexivity.
+    - intros X Y h h' Hh P y. cbn. split.
+      + intros H x Hx. apply H. rewrite (Hh x). exact Hx.
+      + intros H x Hx. apply H. rewrite <- (Hh x). exact Hx.
+  Qed.
+
+  #[global] Instance ArrowChoiceLaws_DSLPArr : ArrowChoiceLaws DSLPArr.
+  Proof.
+    constructor.
+    - intros A B C f P [b | c]; cbn; split.
+      + intros H [a | c] Heq; cbn in Heq; [|discriminate].
+        injection Heq as Ha. exact (H a Ha).
+      + intros H a Ha. apply H. cbn. rewrite Ha. reflexivity.
+      + intros Hc [a | c'] Heq; cbn in Heq; [discriminate|].
+        injection Heq as <-. exact Hc.
+      + intro H. exact (H (inr c) eq_refl).
+    - intros A B C D f g P [c | d]; reflexivity.
+    - intros A B C f P [b | c]; cbn.
+      + transitivity (f P b).
+        { split.
+          - intro H. exact (H b eq_refl).
+          - intros H b' Heq. injection Heq as <-. exact H. }
+        apply getDSLPArr_ext_iff. intro a. split.
+        * intros Ha a' Heq. injection Heq as <-. exact Ha.
+        * intro H. exact (H a eq_refl).
+      + split; intros _ x Heq; discriminate.
+    - intros A B C D f P [b | [c | d]]; cbn.
+      + transitivity (f (fun a => P (inl (inl a))) b).
+        { split.
+          - intro H. exact (H (inl (inl b)) eq_refl).
+          - intros H [[b' | c] | d] Heq; cbn in Heq; try discriminate.
+            injection Heq as <-. exact H. }
+        apply getDSLPArr_ext_iff. intro a. split.
+        * intros H [[a' | c] | d] Heq; cbn in Heq; try discriminate.
+          injection Heq as <-. exact H.
+        * intro H. exact (H (inl (inl a)) eq_refl).
+      + split.
+        * intros H [[a | c'] | d] Heq; cbn in Heq; try discriminate.
+          injection Heq as <-. exact (H (inl (inr c')) eq_refl).
+        * intros H [[b | c'] | d] Heq; cbn in Heq; try discriminate.
+          injection Heq as <-. exact (H (inl (inr c')) eq_refl).
+      + split.
+        * intros H [[a | c] | d'] Heq; cbn in Heq; try discriminate.
+          injection Heq as <-. exact (H (inr d') eq_refl).
+        * intros H [[b | c] | d'] Heq; cbn in Heq; try discriminate.
+          injection Heq as <-. exact (H (inr d') eq_refl).
+    - intros A B C D f g P [b | d]; cbn.
+      + transitivity (f (fun a => P (inl a)) b).
+        { split.
+          - intro H. exact (H (inl b) eq_refl).
+          - intros H [b' | c] Heq; cbn in Heq; [|discriminate].
+            injection Heq as <-. exact H. }
+        apply getDSLPArr_ext_iff. intro a. split.
+        * intros H [a' | c] Heq; cbn in Heq; [|discriminate].
+          injection Heq as <-. exact H.
+        * intro H. exact (H (inl a) eq_refl).
+      + split.
+        * intros H [a | c] Heq; cbn in Heq; [discriminate|].
+          injection Heq as <-. exact (H (inr c) eq_refl).
+        * intros H [b' | c] Heq; cbn in Heq; [discriminate|].
+          injection Heq as <-. exact (H (inr c) eq_refl).
+    - intros A B C D f P [[b d] | [c d]]; cbn.
+      + transitivity (f (fun a => P (inl a, d)) b).
+        { split.
+          - intro H. exact (H (inl b, d) eq_refl).
+          - intros H [[b' | c] d'] Heq; cbn in Heq; [|discriminate].
+            injection Heq as <- <-. exact H. }
+        apply getDSLPArr_ext_iff. intro a. split.
+        * intros H [[a' | c] d'] Heq; cbn in Heq; [|discriminate].
+          injection Heq as <- <-. exact H.
+        * intro H. exact (H (inl a, d) eq_refl).
+      + split.
+        * intros H [[a | c'] d'] Heq; cbn in Heq; [discriminate|].
+          injection Heq as <- <-. exact (H (inr c', d') eq_refl).
+        * intros H [[b | c'] d'] Heq; cbn in Heq; [discriminate|].
+          injection Heq as <- <-. exact (H (inr c', d') eq_refl).
+    - intros A B C f f' Hf P [b | c]; cbn; [apply Hf | reflexivity].
+  Qed.
+
+  #[global] Instance ArrowApplyLaws_DSLPArr : ArrowApplyLaws DSLPArr.
+  Proof.
+    constructor.
+    - intros A B f P b. cbn.
+      transitivity (forall a, (forall Q, f Q b -> Q a) -> P a).
+      { split.
+        - intros H a Ha. exact (H f a Ha a eq_refl).
+        - intros H g a Hg a' Heq. injection Heq as -> <-. exact (H a' Hg). }
+      split.
+      + intro H.
+        refine (getDSLPArr_mono f (fun a => forall s : {Q : A -> Prop | f Q b}, proj1_sig s a)
+                  _ b _ _).
+        * intros a Ha. apply H. intros Q HQ. exact (Ha (exist _ Q HQ)).
+        * apply (getDSLPArr_forall f (fun s : {Q : A -> Prop | f Q b} => proj1_sig s) b).
+          intros [Q HQ]. exact HQ.
+      + intros H a Ha. exact (Ha P H).
+    - intros A B P q. cbn. split.
+      + intros H [x b] <-.
+        exact (H (pureDSLP (fun y : B => (x, y))) b (fun Q HQ => HQ b eq_refl) x eq_refl).
+      + intros H g b Hg x <-. apply H.
+        exact (Hg (fun y => (x, y) = q) (fun y Hy => Hy)).
+    - intros A B C g P c. cbn.
+      transitivity (forall (f : DSLPArr B C) (a : A),
+                       (forall Q, f (g Q) c -> Q a) -> P (f, a)).
+      { split.
+        - intros H f a Ha. exact (H (compDSLP g f) a Ha f eq_refl).
+        - intros H h a Ha f <-. exact (H f a Ha). }
+      transitivity (forall (f : DSLPArr B C) (b : B),
+                       (forall Q, f Q c -> Q b) -> g (fun a => P (f, a)) b).
+      2: { split.
+        - intros H f b Hb [b' f'] Heq. cbn in Heq. injection Heq as -> ->.
+          refine (getDSLPArr_mono g _ _ b _ (H f b Hb)).
+          intros a Ha [f'' a'] Heq. cbn in Heq. injection Heq as -> ->. exact Ha.
+        - intros H f b Hb.
+          refine (getDSLPArr_mono g _ _ b _ (H f b Hb (b, f) eq_refl)).
+          intros a Ha. exact (Ha (f, a) eq_refl). }
+      split.
+      + intros H f b Hb. apply Hb.
+        refine (getDSLPArr_mono (compDSLP g f)
+                  (fun a => forall s : {Q : A -> Prop | f (g Q) c}, proj1_sig s a) _ c _ _).
+        * intros a Ha. apply H. intros Q HQ. exact (Ha (exist _ Q HQ)).
+        * apply (getDSLPArr_forall (compDSLP g f)
+                   (fun s : {Q : A -> Prop | f (g Q) c} => proj1_sig s) c).
+          intros [Q HQ]. exact HQ.
+      + intros H f a Ha. apply (Ha (fun a' => P (f, a'))).
+        refine (getDSLPArr_mono f (fun b => forall s : {Q : B -> Prop | f Q c}, proj1_sig s b)
+                  _ c _ _).
+        * intros b Hb. apply H. intros Q HQ. exact (Hb (exist _ Q HQ)).
+        * apply (getDSLPArr_forall f (fun s : {Q : B -> Prop | f Q c} => proj1_sig s) c).
+          intros [Q HQ]. exact HQ.
+    - intros A B C h P c. cbn.
+      transitivity (forall (f : DSLPArr A B) (a : A),
+                       (forall Q, h (f Q) c -> Q a) -> P (f, a)).
+      { split.
+        - intros H f a Ha. exact (H (compDSLP f h) a Ha f eq_refl).
+        - intros H k a Ha f <-. exact (H f a Ha). }
+      split.
+      + intro H.
+        refine (getDSLPArr_mono h (fun b => forall s : {X : B -> Prop | h X c}, proj1_sig s b)
+                  _ c _ _).
+        * intros b Hb f a Ha. apply H. intros Q HQ. apply Ha.
+          exact (Hb (exist _ (f Q) HQ)).
+        * apply (getDSLPArr_forall h (fun s : {X : B -> Prop | h X c} => proj1_sig s) c).
+          intros [X HX]. exact HX.
+      + intros H f a Ha.
+        apply (Ha (fun a' => a' = a -> P (f, a))); [|reflexivity].
+        refine (getDSLPArr_mono h _ _ c _ H).
+        intros b Hb.
+        refine (getDSLPArr_mono f (fun a' => forall s : {Q : A -> Prop | f Q b}, proj1_sig s a')
+                  _ b _ _).
+        * intros a' Ha' ->. apply Hb. intros Q HQ. exact (Ha' (exist _ Q HQ)).
+        * apply (getDSLPArr_forall f (fun s : {Q : A -> Prop | f Q b} => proj1_sig s) b).
+          intros [Q HQ]. exact HQ.
+    - intros X A B u u' Hu P b. cbn. split.
+      + intros H f a Ha x Hux. destruct (Hu x) as [Hf Hs].
+        rewrite Hux in Hf, Hs.
+        change (DSLPArr_eq (fst (u x)) f) in Hf. change (snd (u x) = a) in Hs.
+        apply (H (fst (u x)) (snd (u x))); [|apply surjective_pairing].
+        intros Q HQ. rewrite Hs. apply Ha. apply Hf. exact HQ.
+      + intros H f a Ha x Hux. destruct (Hu x) as [Hf Hs].
+        rewrite Hux in Hf, Hs.
+        change (DSLPArr_eq f (fst (u' x))) in Hf. change (a = snd (u' x)) in Hs.
+        apply (H (fst (u' x)) (snd (u' x))); [|apply surjective_pairing].
+        intros Q HQ. rewrite <- Hs. apply Ha. apply Hf. exact HQ.
+  Qed.
 
 End DSLPImplementation.
 
@@ -601,32 +1058,26 @@ Section DSLPRelation.
       exact (proj1 (get_dslpRel f P b) Hf a (H a b Hg)).
   Qed.
 
-  (** *** Semantic contracts and law packages *)
+  (** *** Semantic contracts *)
 
-  #[global] Instance RelArrow_DSLPArr : RelArrow DSLPArr := {|
+  Definition RelArrow_DSLPArr : RelArrow DSLPArr := {|
     rel_reading := @dslpRel; rel_pure := @dslpRel_pure; rel_comp := @dslpRel_comp;
     rel_first := fun A B C f a c b d => dslpRel_first f (a, c) (b, d)
   |}.
 
-  #[global] Instance RelArrowChoice_DSLPArr : RelArrowChoice DSLPArr :=
-    {| rel_left := @dslpRel_left |}.
+  Definition RelArrowChoice_DSLPArr :
+    @RelArrowChoice DSLPArr Arrow_DSLPArr ArrowChoice_DSLPArr RelArrow_DSLPArr :=
+    @Build_RelArrowChoice DSLPArr Arrow_DSLPArr ArrowChoice_DSLPArr RelArrow_DSLPArr
+      (@dslpRel_left).
 
-  #[global] Instance RelArrowApply_DSLPArr : RelArrowApply DSLPArr := {|
-    rel_app := fun A B f a b => dslpRel_app (f, a) b
-  |}.
+  Definition RelArrowApply_DSLPArr :
+    @RelArrowApply DSLPArr Arrow_DSLPArr ArrowApply_DSLPArr RelArrow_DSLPArr :=
+    @Build_RelArrowApply DSLPArr Arrow_DSLPArr ArrowApply_DSLPArr RelArrow_DSLPArr
+      (fun A B f a b => dslpRel_app (f, a) b).
 
-  #[global] Instance RelArrowEq_DSLPArr : RelArrowEq DSLPArr := {| rel_arrow_eq := @dslpRel_eq |}.
-
-  #[global] Instance ArrowLaws_DSLPArr : ArrowLaws DSLPArr :=
-    @rel_arrow_laws DSLPArr Arrow_DSLPArr ArrowEq_DSLPArr RelArrow_DSLPArr RelArrowEq_DSLPArr.
-
-  #[global] Instance ArrowChoiceLaws_DSLPArr : ArrowChoiceLaws DSLPArr :=
-    @rel_arrow_choice_laws DSLPArr Arrow_DSLPArr ArrowEq_DSLPArr RelArrow_DSLPArr
-      RelArrowEq_DSLPArr ArrowChoice_DSLPArr RelArrowChoice_DSLPArr.
-
-  #[global] Instance ArrowApplyLaws_DSLPArr : ArrowApplyLaws DSLPArr :=
-    @rel_arrow_apply_laws DSLPArr Arrow_DSLPArr ArrowEq_DSLPArr RelArrow_DSLPArr
-      RelArrowEq_DSLPArr ArrowApply_DSLPArr RelArrowApply_DSLPArr.
+  Definition RelArrowEq_DSLPArr :
+    @RelArrowEq DSLPArr Arrow_DSLPArr ArrowEq_DSLPArr RelArrow_DSLPArr :=
+    @Build_RelArrowEq DSLPArr Arrow_DSLPArr ArrowEq_DSLPArr RelArrow_DSLPArr (@dslpRel_eq).
 
 End DSLPRelation.
 
@@ -672,21 +1123,12 @@ Proof. exact (getDSLPArr_mono f P Q b). Qed.
 Lemma ASP_full_join {A B} (f : PureASPostArr A B)
   (I : Type) (p : I -> A -> Prop) b :
   getASP f (fun a => exists i, p i a) b <-> exists i, getASP f (p i) b.
-Proof.
-  rewrite getASPArr_join. split.
-  - intros [a [[i HP] Hr]]. exists i. apply getASPArr_join. exists a. auto.
-  - intros [i H]. apply getASPArr_join in H. destruct H as [a [HP Hr]].
-    exists a. split; [exists i; exact HP | exact Hr].
-Qed.
+Proof. exact (getASPArr_exists f p b). Qed.
 
 Lemma DSLP_full_meet {A B} (f : PureDSLPostArr A B)
   (I : Type) (p : I -> A -> Prop) b :
   getDSLP f (fun a => forall i, p i a) b <-> forall i, getDSLP f (p i) b.
-Proof.
-  rewrite getDSLPArr_meet. split.
-  - intros H i. apply getDSLPArr_meet. intros a Hr. exact (H a Hr i).
-  - intros H a Hr i. exact (proj1 (getDSLPArr_meet f (p i) b) (H i) a Hr).
-Qed.
+Proof. exact (getDSLPArr_forall f p b). Qed.
 
 (** Canonical representations reuse constructive singleton joins and
     accepted-predicate meets; no extensionality or excluded middle is needed. *)
@@ -837,18 +1279,28 @@ Lemma appASP_spec {A B} (P : PureASPostArr A B * A -> Prop) b :
 Proof.
   change ((exists f a, P (f, a) /\ getASP f (fun x => x = a) b) <->
     exists f, getASP f (fun a => P (f, a)) b). split.
-  - intros [f [a [HP H]]]. exists f. apply getASPArr_join. exists a. auto.
-  - intros [f H]. apply getASPArr_join in H. destruct H as [a [HP H]].
-    exists f, a. auto.
+  - intros [f [a [HP H]]]. exists f. revert H. apply getASPArr_mono.
+    intros x ->. exact HP.
+  - intros [f H].
+    assert (Hj : getASP f (fun x => exists s : {a : A | P (f, a)}, x = proj1_sig s) b).
+    { revert H. apply getASPArr_mono. intros a Ha. exists (exist _ a Ha). reflexivity. }
+    apply (getASPArr_exists f (fun (s : {a : A | P (f, a)}) x => x = proj1_sig s) b) in Hj.
+    destruct Hj as [[a Ha] Hj]. exists f, a. split; [exact Ha | exact Hj].
 Qed.
 
 Lemma appDSLP_spec {A B} (P : PureDSLPostArr A B * A -> Prop) b :
   getDSLP appDSLP P b <-> forall f, getDSLP f (fun a => P (f, a)) b.
 Proof.
-  change ((forall f a, dslpRelT (getDSLPArr f) a b -> P (f, a)) <->
+  change ((forall (f : PureDSLPostArr A B) (a : A),
+             (forall Q, getDSLP f Q b -> Q a) -> P (f, a)) <->
     forall f, getDSLP f (fun a => P (f, a)) b). split.
-  - intros H f. apply getDSLPArr_meet. intros a Hr. exact (H f a Hr).
-  - intros H f a Hr. exact (proj1 (getDSLPArr_meet f _ b) (H f) a Hr).
+  - intros H f.
+    refine (getDSLPArr_mono f
+              (fun a => forall s : {Q : A -> Prop | getDSLP f Q b}, proj1_sig s a) _ b _ _).
+    + intros a Ha. apply H. intros Q HQ. exact (Ha (exist _ Q HQ)).
+    + apply (getDSLPArr_forall f (fun s : {Q : A -> Prop | getDSLP f Q b} => proj1_sig s) b).
+      intros [Q HQ]. exact HQ.
+  - intros H f a Ha. exact (Ha _ (H f)).
 Qed.
 
 (** ** Recovered relations, constructors, and round trips
@@ -1420,18 +1872,21 @@ Lemma optionASP_comp_spec {A B C}
   (getASP f P None /\ r = None) \/
   getASP g (fun b => getASP f P (Some b)) r.
 Proof.
-  cbn. unfold leftASPT. destruct (IsASP_rewrite g) as [R HR]. unfold getASP, getASPArr in *. split.
+  cbn. unfold leftASPT.
+  assert (Hg : forall c,
+    getASP g (fun b => exists ob, getASP f P ob /\ to_sum ob = inl b) c <->
+    getASP g (fun b => getASP f P (Some b)) c).
+  { intro c. apply getASPArr_ext_iff. intro b. split.
+    - intros [[b0 |] [H Heq]]; cbn in Heq; [injection Heq as <-; exact H | discriminate].
+    - intro H. exists (Some b). split; [exact H | reflexivity]. }
+  split.
   - intros [[r0 | []] [H Heq]]; cbn in Heq; subst.
-    + right. rewrite HR in H |- *. destruct H as [b [[ob [Hb Heq]] Hg]].
-      destruct ob as [b0 |]; cbn in Heq; [|discriminate].
-      injection Heq as Heq. subst. exists b. auto.
+    + right. exact (proj1 (Hg _) H).
     + left. split; [|reflexivity].
       destruct H as [[b |] [H Heq]]; [discriminate | exact H].
   - intros [[H ->] | H].
-    + exists (inr tt). split; [exists None; auto | reflexivity].
-    + exists (inl r). split; [|reflexivity].
-      rewrite HR in H |- *. destruct H as [b [Hb Hg]].
-      exists b. split; [exists (Some b); auto | exact Hg].
+    + exists (inr tt). split; [exists None; split; [exact H | reflexivity] | reflexivity].
+    + exists (inl r). split; [exact (proj2 (Hg r) H) | reflexivity].
 Qed.
 
 Lemma optionDSLP_comp_spec {A B C}
@@ -1440,17 +1895,20 @@ Lemma optionDSLP_comp_spec {A B C}
   (r = None -> getDSLP f P None) /\
   getDSLP g (fun b => getDSLP f P (Some b)) r.
 Proof.
-  cbn. unfold leftDSLPT. destruct (IsDSLP_rewrite g) as [R HR].
-  unfold getDSLP, getDSLPArr in *. split.
+  cbn. unfold leftDSLPT.
+  assert (Hg : forall c,
+    getDSLP g (fun b => forall ob, to_sum ob = inl b -> getDSLP f P ob) c <->
+    getDSLP g (fun b => getDSLP f P (Some b)) c).
+  { intro c. apply getDSLPArr_ext_iff. intro b. split.
+    - intro H. exact (H (Some b) eq_refl).
+    - intros H [b0 |] Heq; cbn in Heq; [injection Heq as <-; exact H | discriminate]. }
+  split.
   - intro H. split.
-    + intro Heq. subst. exact (H (inr tt) eq_refl None eq_refl).
-    + rewrite HR. intros b Hb.
-      assert (Hg := H (inl r) eq_refl). cbn in Hg. rewrite HR in Hg.
-      exact (Hg b Hb (Some b) eq_refl).
-  - intros [Hnone Hg] [r0 | []] Heq; cbn in Heq; subst.
-    + rewrite HR in Hg |- *. intros b Hb [b0 |] Heq; cbn in Heq; [|discriminate].
-      injection Heq as Heq. subst. exact (Hg b Hb).
-    + intros [b |] Heq; [discriminate | apply Hnone; reflexivity].
+    + intros ->. exact (H (inr tt) eq_refl None eq_refl).
+    + exact (proj1 (Hg r) (H (inl r) eq_refl)).
+  - intros [Hnone Hgr] [r0 | []] Heq; cbn in Heq; subst.
+    + exact (proj2 (Hg _) Hgr).
+    + intros [b |] Heq; [discriminate | exact (Hnone eq_refl)].
 Qed.
 
 Lemma optionASP_app_spec {A B} (P : optionASPArr A B * A -> Prop) r :
