@@ -4,69 +4,31 @@
          [stateT_map S σ : stdivndNE S ~> WSt S] ([wpSt_morphism], by
          [MonadMorphism_stateT]); [dwpSt] &c. are the lifts of [dwpPure] &c.
 
-    SP   a base arrow morphism [F] lifts through [state_arrow_morphism]
-         ([spSt F], [spSt_morphism]; and through the relations denoted,
-         [spSt_morphism_rel]); [aspSt] &c. are its instances.
+    SP   a base arrow morphism [F] out of the Kleisli arrow of [divndNE]
+         lifts through [state_arrow_morphism] and reads a computation [m]
+         as the arrow [toStateKleisli S m] from [unit * S] ([spSt F],
+         [spSt_morphism]); [aspSt] &c. are the lifts of [aspArr] &c.
 
     Each has an [IsMonadMorphism] instance. *)
 
 From Coq Require Import Morphisms RelationClasses.
 From ExtLib Require Import Monad MonadState StateMonad OptionMonad.
 From ITree Require Import Basics.Monad.
+From ITree Require Basics.CategoryKleisli.
 From Incorrectness.Lib.Arrow Require Import
-  Arrow OptionArrowT StateArrowT RelArrowCoherence.
+  Arrow ArrowMonad ArrowMorphism KleisliArrow StateArrowT.
 From Incorrectness.Lib.Monad Require Import
   OrderedMonad.
 From Incorrectness.Lib.Monad Require Import
   TransformerLaws.
-From Incorrectness.Relational Require Import
-  Rel.
-From Incorrectness.SP Require Import
-  SPostArrEquiv.
 From Incorrectness.WP Require Import
   WPure WPVariants.
 From Incorrectness.SP Require Import
-  ASPMonad DSLPMonad DSPMonad ASLPMonad.
+  SPostArr DSPASLPArr ASPMonad DSLPMonad DSPMonad ASLPMonad.
 
 From Incorrectness.Verification.DivNonDet Require Import Computation.
 From Incorrectness.Verification.DivNonDet Require Import Morphisms.
 From Incorrectness.Verification.DivNonDetSt Require Import Computation.
-
-#[local] Existing Instances SPostArr.RelArrow_ASPArr SPostArr.RelArrowChoice_ASPArr
-  SPostArr.RelArrowApply_ASPArr SPostArr.RelArrowEq_ASPArr
-  SPostArr.RelArrow_DSLPArr SPostArr.RelArrowChoice_DSLPArr
-  SPostArr.RelArrowApply_DSLPArr SPostArr.RelArrowEq_DSLPArr
-  DSPASLPArr.RelArrow_DSPArr DSPASLPArr.RelArrowChoice_DSPArr
-  DSPASLPArr.RelArrowApply_DSPArr DSPASLPArr.RelArrowEq_DSPArr
-  DSPASLPArr.RelArrow_ASLPArr DSPASLPArr.RelArrowChoice_ASLPArr
-  DSPASLPArr.RelArrowApply_ASLPArr DSPASLPArr.RelArrowEq_ASLPArr.
-
-Local Notation Pred := PredMonad.PredM.Pred.
-Local Notation Monad_Pred := PredMonad.PredM.Monad_Pred.
-Local Notation Eq1_Pred := PredMonad.PredM.Eq1_Pred.
-Local Notation Eq1Equivalence_Pred := PredMonad.PredMFacts.Eq1Equivalence_Pred.
-Local Notation MonadLawsE_Pred := PredMonad.PredMFacts.MonadLawsE_Pred.
-
-(** ** The terminating outcomes, as an element of the relation stack *)
-
-Local Notation OR := (optionArrT Rel).
-Local Notation Arrow_OR := (@Arrow_optionArrT Rel Arrow_Rel ArrowChoice_Rel).
-Local Notation Apply_OR :=
-  (@ArrowApply_optionArrT Rel Arrow_Rel ArrowChoice_Rel ArrowApply_Rel).
-Local Notation Eq_OR := (@ArrowEq_optionArrT Rel ArrowEq_Rel).
-
-Local Notation Monad_Rel0 := (@Monad_Arrow Rel Arrow_Rel ArrowApply_Rel unit).
-Local Notation Eq1_Rel0 := (@Eq1_Arrow Rel ArrowEq_Rel unit).
-Local Notation Monad_RelSt S :=
-  (@Monad_Arrow (stateArrT S Rel) (@Arrow_stateArrT S Rel Arrow_Rel)
-     (@ArrowApply_stateArrT S Rel Arrow_Rel ArrowApply_Rel) unit).
-Local Notation Eq1_RelSt S :=
-  (@Eq1_Arrow (stateArrT S Rel) (@ArrowEq_stateArrT S Rel ArrowEq_Rel) unit).
-Local Notation Monad_RelStExc S :=
-  (@Monad_Arrow (stateArrT S OR) (@Arrow_stateArrT S OR Arrow_OR)
-     (@ArrowApply_stateArrT S OR Arrow_OR Apply_OR) unit).
-Local Notation Eq1_RelStExc S :=
-  (@Eq1_Arrow (stateArrT S OR) (@ArrowEq_stateArrT S OR Eq_OR) unit).
 
 (** A base morphism into [WPure], under [stateT], and under [stateT] over
     [optionT]. *)
@@ -210,269 +172,126 @@ Theorem awlpSt_AWLPSt_complete {S A} (w : AWLPSt S A) :
   eq1 (awlpSt_AWLPSt (awlpProgramSt w)) w.
 Proof. intro s. exact (awlpPure_AWLP_complete (runStateT w s)). Qed.
 
-Definition outcomesSt {S A} (m : stateT S Pred A) : stateArrT S Rel unit A :=
-  fun us r => runStateT m (snd us) r.
+(* ================================================================= *)
+(** * SP: the base arrow morphisms, lifted by the state arrow transformer *)
+(* ================================================================= *)
 
-Theorem outcomesSt_morphism (S : Type) :
-  @MonadMorphism (stateT S Pred) (stateArrT S Rel unit)
-    (@Monad_stateT S Pred Monad_Pred)
-    (@Monad_Arrow (stateArrT S Rel) (@Arrow_stateArrT S Rel Arrow_Rel)
-       (@ArrowApply_stateArrT S Rel Arrow_Rel ArrowApply_Rel) unit)
-    (@Eq1_stateT S Pred Eq1_Pred)
-    (@Eq1_Arrow (stateArrT S Rel) (@ArrowEq_stateArrT S Rel ArrowEq_Rel) unit)
-    (fun A => @outcomesSt S A).
-Proof.
-  constructor.
-  - intros A x y H [u s] r. exact (H s r).
-  - intros A a [u s] r. change (r = (a, s) <-> (a, s) = r).
-    split; intro H; exact (eq_sym H).
-  - intros A B x k [u s] r.
-    etransitivity;
-      [| symmetry;
-         exact (@relS_bind Rel Arrow_Rel ArrowApply_Rel RelArrow_Rel
-                  RelArrowApply_Rel S unit A B (outcomesSt x)
-                  (fun a => outcomesSt (k a)) u s r) ].
-    split.
-    + intros [[a s'] [H1 H2]]. exists a, s'. exact (conj H1 H2).
-    + intros [a [s' [H1 H2]]]. exists (a, s'). exact (conj H1 H2).
-Qed.
-Definition termRelSt {S A} (m : stdivndNE S A) : stateArrT S Rel unit A :=
-  outcomesSt (stateT_map S (@sliceNE) A m).
+(** A computation with state is the arrow [toStateKleisli S m] from
+    [unit * S], [fun p => runStateT m (snd p)] ([KleisliArrow.v]).  The
+    lift of a base arrow morphism [F] through [state_arrow_morphism] is [F]
+    at the input and output paired with the state, and [spSt F m] applies it
+    to that arrow.  At the input [unit] the lift is a monad morphism
+    ([arrow_morphism_monad]), and [toStateKleisli] is one up to equality of
+    outcomes ([toStateKleisli_morphism] at [sameOutcomes]), so when [F]
+    depends on the outcomes alone [spSt F] is a monad morphism. *)
 
-Theorem termRelSt_morphism (S : Type) :
-  @MonadMorphism (stdivndNE S) (stateArrT S Rel unit) (Monad__stdivndNE S) (Monad_RelSt S)
-    (Eq1__stdivndNE S) (Eq1_RelSt S) (@termRelSt S).
-Proof.
-  exact (@MonadMorphism_comp (stdivndNE S) (stateT S Pred) (stateArrT S Rel unit)
-           (Monad__stdivndNE S) (@Monad_stateT S Pred Monad_Pred) (Monad_RelSt S)
-           (Eq1__stdivndNE S) (@Eq1_stateT S Pred Eq1_Pred) (Eq1_RelSt S)
-           (@Eq1Equivalence_Arrow (stateArrT S Rel)
-              (@Arrow_stateArrT S Rel Arrow_Rel)
-              (@ArrowApply_stateArrT S Rel Arrow_Rel ArrowApply_Rel)
-              (@ArrowEq_stateArrT S Rel ArrowEq_Rel) unit)
-           (stateT_map S (@sliceNE)) (fun A => @outcomesSt S A)
-           (@MonadMorphism_stateT divndNE Pred Monad__divndNE Monad_Pred
-              Eq1__divndNE Eq1_Pred Eq1Equivalence_Pred MonadLawsE_Pred
-              S (@sliceNE) sliceNE_morphism)
-           (outcomesSt_morphism S)).
-Qed.
-
-(** ** The monad morphism a base arrow morphism gives, at the three levels *)
+Local Notation Kl := (CategoryKleisli.Kleisli divndNE).
+Local Notation Arrow_Kl := (@Arrow_Kleisli divndNE Monad__divndNE).
+Local Notation ArrowChoice_Kl := (@ArrowChoice_Kleisli divndNE Monad__divndNE).
+Local Notation ArrowApply_Kl := (@ArrowApply_Kleisli divndNE Monad__divndNE).
+Local Notation ArrowEq_Kl :=
+  (@ArrowEq_Kleisli divndNE Monad__divndNE Eq1__divndNE Eq1Equivalence__divndNE).
 
 Section SPMorphisms.
   Context {arr : Type -> Type -> Type}
-    {HA : Arrow arr} {HC : @ArrowChoice arr HA} {HAA : @ArrowApply arr HA}
+    {HA : Arrow arr} {HC : @ArrowChoice arr HA} {HX : @ArrowApply arr HA}
     {HE : ArrowEq arr}.
-  Variable F : forall A B, Rel A B -> arr A B.
-
-  Local Notation OA := (optionArrT arr).
-  Local Notation Arrow_OA := (@Arrow_optionArrT arr HA HC).
-  Local Notation Apply_OA := (@ArrowApply_optionArrT arr HA HC HAA).
-  Local Notation Eq_OA := (@ArrowEq_optionArrT arr HE).
-
-  Local Notation Monad_arr0 := (@Monad_Arrow arr HA HAA unit).
-  Local Notation Eq1_arr0 := (@Eq1_Arrow arr HE unit).
-  Local Notation Monad_arrSt S :=
-    (@Monad_Arrow (stateArrT S arr) (@Arrow_stateArrT S arr HA)
-       (@ArrowApply_stateArrT S arr HA HAA) unit).
-  Local Notation Eq1_arrSt S :=
-    (@Eq1_Arrow (stateArrT S arr) (@ArrowEq_stateArrT S arr HE) unit).
-  Local Notation Monad_arrStExc S :=
-    (@Monad_Arrow (stateArrT S OA) (@Arrow_stateArrT S OA Arrow_OA)
-       (@ArrowApply_stateArrT S OA Arrow_OA Apply_OA) unit).
-  Local Notation Eq1_arrStExc S :=
-    (@Eq1_Arrow (stateArrT S OA) (@ArrowEq_stateArrT S OA Eq_OA) unit).
+  Variable F : forall B A, Kl B A -> arr B A.
 
   Definition spSt {S A} (m : stdivndNE S A) : stateArrT S arr unit A :=
-    state_arrow_map S F unit A (termRelSt m).
+    state_arrow_map S F unit A (toStateKleisli S m).
 
-  Lemma spSt_unfold {S A} (m : stdivndNE S A) :
-    spSt m
-    = F (unit * S)%type (A * S)%type (fun us r => outSt m (snd us) (Some r)).
-  Proof. reflexivity. Qed.
+  Hypothesis HF :
+    ArrowMorphism Arrow_Kl ArrowChoice_Kl ArrowApply_Kl ArrowEq_Kl HA HC HX HE F.
+  Hypothesis HO : forall B A (f g : Kl B A),
+    (forall b o, unOptionT (getNE (f b)) o <-> unOptionT (getNE (g b)) o) ->
+    @arrow_eq arr HE B A (F B A f) (F B A g).
+  Hypothesis HL : @ArrowLaws arr HA HE.
+  Hypothesis HXL : @ArrowApplyLaws arr HA HX HE.
 
-  (** *** Through the arrow-morphism lifting
-
-      [F] is a morphism of arrows; the arrow transformers lift it
-      ([state_arrow_morphism], [state_option_arrow_morphism]); an arrow
-      morphism is a monad morphism at the input [unit]
-      ([arrow_morphism_monad]). *)
-  Section ByLifting.
-    Hypothesis HF :
-      ArrowMorphism Arrow_Rel ArrowChoice_Rel ArrowApply_Rel ArrowEq_Rel
-        HA HC HAA HE F.
-    Hypothesis HL : @ArrowLaws arr HA HE.
-    Hypothesis HCL : @ArrowChoiceLaws arr HA HC HE.
-    Hypothesis HXL : @ArrowApplyLaws arr HA HAA HE.
-
-    Theorem spSt_morphism (S : Type) :
-      @MonadMorphism (stdivndNE S) (stateArrT S arr unit) (Monad__stdivndNE S)
-        (Monad_arrSt S) (Eq1__stdivndNE S) (Eq1_arrSt S) (fun A => @spSt S A).
-    Proof.
-      exact (@MonadMorphism_comp (stdivndNE S) (stateArrT S Rel unit)
-               (stateArrT S arr unit)
-               (Monad__stdivndNE S) (Monad_RelSt S) (Monad_arrSt S)
-               (Eq1__stdivndNE S) (Eq1_RelSt S) (Eq1_arrSt S)
-               (@Eq1Equivalence_Arrow (stateArrT S arr)
-                  (@Arrow_stateArrT S arr HA)
-                  (@ArrowApply_stateArrT S arr HA HAA)
-                  (@ArrowEq_stateArrT S arr HE) unit)
-               (@termRelSt S) (fun A => state_arrow_map S F unit A)
-               (termRelSt_morphism S)
-               (arrow_morphism_monad (state_arrow_map S F)
-                  (state_arrow_morphism F HF HL S HXL)
-                  (@ArrowLaws_stateArrT S arr HA HE HL) unit
-                  (@ArrowApplyLaws_stateArrT S arr HA HAA HE HL HXL))).
-    Qed.
-  End ByLifting.
-
-  (** *** Through the relations denoted
-
-      When the arrow has relational semantics, its equality is equality of
-      the relations denoted, and [rel_reading] inverts [F], the same three
-      statements follow from [rel_pure], [rel_bind], [relS_bind],
-      [relE_pure] and [relE_bind] alone.  The arrow laws of the two stacks
-      are not used. *)
-  Section ByRelations.
-    Context {HR : @RelArrow arr HA} {HRC : @RelArrowChoice arr HA HC HR}
-      {HRA : @RelArrowApply arr HA HAA HR} {HRE : @RelArrowEq arr HA HE HR}.
-    Hypothesis HF : forall A B (R : Rel A B) a b,
-        @rel_reading arr HA HR A B (F A B R) a b <-> R a b.
-
-    Lemma ofRelSt_morphism (S : Type) :
-      @MonadMorphism (stateArrT S Rel unit) (stateArrT S arr unit)
-        (Monad_RelSt S) (Monad_arrSt S) (Eq1_RelSt S) (Eq1_arrSt S)
-        (fun A => state_arrow_map S F unit A).
-    Proof.
-      constructor.
-      - intros A x y H.
-        apply (proj2 (@rel_arrow_eq arr HA HE HR HRE (unit * S)%type
-                        (A * S)%type _ _)).
-        intros p r.
-        etransitivity; [ exact (HF _ _ x p r) |].
-        etransitivity; [ exact (H p r) |].
-        symmetry. exact (HF _ _ y p r).
-      - intros A a.
-        apply (proj2 (@rel_arrow_eq arr HA HE HR HRE (unit * S)%type
-                        (A * S)%type _ _)).
-        intros [u s] r.
-        etransitivity; [ exact (HF _ _ _ (u, s) r) |].
-        symmetry.
-        exact (@rel_pure arr HA HR _ _ (fun '(_, s0) => (a, s0)) (u, s) r).
-      - intros A B m k.
-        apply (proj2 (@rel_arrow_eq arr HA HE HR HRE (unit * S)%type
-                        (B * S)%type _ _)).
-        intros [u s] r.
-        etransitivity; [ exact (HF _ _ _ (u, s) r) |].
-        etransitivity;
-          [ exact (@relS_bind Rel Arrow_Rel ArrowApply_Rel RelArrow_Rel
-                     RelArrowApply_Rel S unit A B m k u s r) |].
-        etransitivity;
-          [| symmetry;
-             exact (@relS_bind arr HA HAA HR HRA S unit A B
-                      (state_arrow_map S F unit A m)
-                      (fun a => state_arrow_map S F unit B (k a)) u s r) ].
-        split; intros [a [s' [H1 H2]]]; exists a, s'; split.
-        + exact (proj2 (HF _ _ m (u, s) (a, s')) H1).
-        + exact (proj2 (HF _ _ (k a) (u, s') r) H2).
-        + exact (proj1 (HF _ _ m (u, s) (a, s')) H1).
-        + exact (proj1 (HF _ _ (k a) (u, s') r) H2).
-    Qed.
-
-    Theorem spSt_morphism_rel (S : Type) :
-      @MonadMorphism (stdivndNE S) (stateArrT S arr unit) (Monad__stdivndNE S)
-        (Monad_arrSt S) (Eq1__stdivndNE S) (Eq1_arrSt S) (fun A => @spSt S A).
-    Proof.
-      exact (@MonadMorphism_comp (stdivndNE S) (stateArrT S Rel unit)
-               (stateArrT S arr unit)
-               (Monad__stdivndNE S) (Monad_RelSt S) (Monad_arrSt S)
-               (Eq1__stdivndNE S) (Eq1_RelSt S) (Eq1_arrSt S)
-               (@Eq1Equivalence_Arrow (stateArrT S arr)
-                  (@Arrow_stateArrT S arr HA)
-                  (@ArrowApply_stateArrT S arr HA HAA)
-                  (@ArrowEq_stateArrT S arr HE) unit)
-               (@termRelSt S) (fun A => state_arrow_map S F unit A)
-               (termRelSt_morphism S) (ofRelSt_morphism S)).
-    Qed.
-  End ByRelations.
+  Theorem spSt_morphism (S : Type) :
+    @MonadMorphism (stdivndNE S) (stateArrT S arr unit) (Monad__stdivndNE S)
+      (@Monad_Arrow (stateArrT S arr) (@Arrow_stateArrT S arr HA)
+         (@ArrowApply_stateArrT S arr HA HX) unit)
+      (Eq1__stdivndNE S)
+      (@Eq1_Arrow (stateArrT S arr) (@ArrowEq_stateArrT S arr HE) unit)
+      (fun A => @spSt S A).
+  Proof.
+    pose proof (@MonadMorphism_comp (stateT S divndNE) (stateArrT S Kl unit)
+      (stateArrT S arr unit) _ _ _ _ _ _
+      (@Eq1Equivalence_Arrow (stateArrT S arr) (@Arrow_stateArrT S arr HA)
+         (@ArrowApply_stateArrT S arr HA HX) (@ArrowEq_stateArrT S arr HE) unit)
+      (@toStateKleisli divndNE S) (fun A => state_arrow_map S F unit A)
+      (@toStateKleisli_morphism divndNE Monad__divndNE sameOutcomes
+         Eq1Equivalence_sameOutcomes MonadLawsE_sameOutcomes S)
+      (arrow_morphism_monad (state_arrow_map S F)
+         (state_arrow_morphism F (sameOutcomes_morphism F HF HO) HL S HXL)
+         (@ArrowLaws_stateArrT S arr HA HE HL) unit
+         (@ArrowApplyLaws_stateArrT S arr HA HX HE HL HXL))) as HM.
+    constructor.
+    - intros A x y H. apply (mm_proper HM). intros s o.
+      exact (eq1_outcomes _ _ (H s) o).
+    - intros A a. exact (mm_ret HM a).
+    - intros A B m k. exact (mm_bind HM m k).
+  Qed.
 End SPMorphisms.
-Definition aspSt {S A} (m : stdivndNE S A) : ASPSt S A := spSt (@relASP) m.
+
+(** ** The four SP readings with state
+
+    [aspSt m] is [aspArr (toStateKleisli S m)], and likewise for the other
+    three. *)
+
+Definition aspSt {S A} (m : stdivndNE S A) : ASPSt S A := spSt (@aspArr) m.
 
 Lemma aspSt_morphism (S : Type) :
   @MonadMorphism (stdivndNE S) (ASPSt S) (Monad__stdivndNE S) (Monad_ASPSt S)
     (Eq1__stdivndNE S) (Eq1_ASPSt S) (@aspSt S).
 Proof.
-  exact (spSt_morphism (@relASP) asp_from_rel_morphism
-           ArrowLaws_PureASPostArr ArrowApplyLaws_PureASPostArr S).
-Qed.
-
-Lemma aspSt_morphism_rel (S : Type) :
-  @MonadMorphism (stdivndNE S) (ASPSt S) (Monad__stdivndNE S) (Monad_ASPSt S)
-    (Eq1__stdivndNE S) (Eq1_ASPSt S) (@aspSt S).
-Proof.
-  exact (spSt_morphism_rel (@relASP) (fun A B R a b => aspRel_ofRel R a b) S).
+  exact (spSt_morphism (@aspArr) aspArr_morphism (@aspArr_outcomes)
+           ArrowLaws_ASPArr ArrowApplyLaws_ASPArr S).
 Qed.
 #[global] Instance IsMonadMorphism_aspSt (S : Type) :
   IsMonadMorphism (@aspSt S) :=
-  @Build_IsMonadMorphism _ _ _ _ _ _ _ (aspSt_morphism_rel S).
-Definition dslpSt {S A} (m : stdivndNE S A) : DSLPSt S A := spSt (@relDSLP) m.
+  @Build_IsMonadMorphism _ _ _ _ _ _ _ (aspSt_morphism S).
+
+Definition dslpSt {S A} (m : stdivndNE S A) : DSLPSt S A := spSt (@dslpArr) m.
 
 Lemma dslpSt_morphism (S : Type) :
   @MonadMorphism (stdivndNE S) (DSLPSt S) (Monad__stdivndNE S) (Monad_DSLPSt S)
     (Eq1__stdivndNE S) (Eq1_DSLPSt S) (@dslpSt S).
 Proof.
-  exact (spSt_morphism (@relDSLP) dslp_from_rel_morphism
-           ArrowLaws_PureDSLPostArr ArrowApplyLaws_PureDSLPostArr S).
-Qed.
-
-Lemma dslpSt_morphism_rel (S : Type) :
-  @MonadMorphism (stdivndNE S) (DSLPSt S) (Monad__stdivndNE S) (Monad_DSLPSt S)
-    (Eq1__stdivndNE S) (Eq1_DSLPSt S) (@dslpSt S).
-Proof.
-  exact (spSt_morphism_rel (@relDSLP) (fun A B R a b => dslpRel_ofRel R a b) S).
+  exact (spSt_morphism (@dslpArr) dslpArr_morphism (@dslpArr_outcomes)
+           ArrowLaws_DSLPArr ArrowApplyLaws_DSLPArr S).
 Qed.
 #[global] Instance IsMonadMorphism_dslpSt (S : Type) :
   IsMonadMorphism (@dslpSt S) :=
-  @Build_IsMonadMorphism _ _ _ _ _ _ _ (dslpSt_morphism_rel S).
-Definition dspSt {S A} (m : stdivndNE S A) : DSPSt S A := spSt (@dspOfRelArr) m.
+  @Build_IsMonadMorphism _ _ _ _ _ _ _ (dslpSt_morphism S).
+
+Definition dspSt {S A} (m : stdivndNE S A) : DSPSt S A := spSt (@dspArr) m.
 
 Lemma dspSt_morphism (S : Type) :
   @MonadMorphism (stdivndNE S) (DSPSt S) (Monad__stdivndNE S) (Monad_DSPSt S)
     (Eq1__stdivndNE S) (Eq1_DSPSt S) (@dspSt S).
 Proof.
-  exact (spSt_morphism (@dspOfRelArr) dsp_from_rel_morphism
+  exact (spSt_morphism (@dspArr) dspArr_morphism (@dspArr_outcomes)
            ArrowLaws_DSPArr ArrowApplyLaws_DSPArr S).
-Qed.
-
-Lemma dspSt_morphism_rel (S : Type) :
-  @MonadMorphism (stdivndNE S) (DSPSt S) (Monad__stdivndNE S) (Monad_DSPSt S)
-    (Eq1__stdivndNE S) (Eq1_DSPSt S) (@dspSt S).
-Proof.
-  exact (spSt_morphism_rel (@dspOfRelArr) (fun A B R a b => dspRel_ofRelArr R a b) S).
 Qed.
 #[global] Instance IsMonadMorphism_dspSt (S : Type) :
   IsMonadMorphism (@dspSt S) :=
-  @Build_IsMonadMorphism _ _ _ _ _ _ _ (dspSt_morphism_rel S).
-Definition aslpSt {S A} (m : stdivndNE S A) : ASLPSt S A := spSt (@aslpOfRelArr) m.
+  @Build_IsMonadMorphism _ _ _ _ _ _ _ (dspSt_morphism S).
+
+Definition aslpSt {S A} (m : stdivndNE S A) : ASLPSt S A := spSt (@aslpArr) m.
 
 Lemma aslpSt_morphism (S : Type) :
   @MonadMorphism (stdivndNE S) (ASLPSt S) (Monad__stdivndNE S) (Monad_ASLPSt S)
     (Eq1__stdivndNE S) (Eq1_ASLPSt S) (@aslpSt S).
 Proof.
-  exact (spSt_morphism (@aslpOfRelArr) aslp_from_rel_morphism
+  exact (spSt_morphism (@aslpArr) aslpArr_morphism (@aslpArr_outcomes)
            ArrowLaws_ASLPArr ArrowApplyLaws_ASLPArr S).
-Qed.
-
-Lemma aslpSt_morphism_rel (S : Type) :
-  @MonadMorphism (stdivndNE S) (ASLPSt S) (Monad__stdivndNE S) (Monad_ASLPSt S)
-    (Eq1__stdivndNE S) (Eq1_ASLPSt S) (@aslpSt S).
-Proof.
-  exact (spSt_morphism_rel (@aslpOfRelArr)
-           (fun A B R a b => aslpRel_ofRelArr R a b) S).
 Qed.
 #[global] Instance IsMonadMorphism_aslpSt (S : Type) :
   IsMonadMorphism (@aslpSt S) :=
-  @Build_IsMonadMorphism _ _ _ _ _ _ _ (aslpSt_morphism_rel S).
+  @Build_IsMonadMorphism _ _ _ _ _ _ _ (aslpSt_morphism S).
 
 (* ================================================================= *)
 (** * The readings of programs                                        *)

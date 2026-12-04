@@ -24,12 +24,10 @@ From ExtLib Require Import Monad MonadState StateMonad OptionMonad.
 From ITree Require Import Basics.Monad Core.ITreeDefinition Core.ITreeMonad.
 From ITree Require Basics.CategoryKleisli.
 From Incorrectness.Lib.Arrow Require Import
-  Arrow ArrowMonad ArrowMorphism ArrowLawReflection KleisliArrow RelArrowCoherence.
+  Arrow ArrowMonad ArrowMorphism ArrowLawReflection KleisliArrow.
 From Incorrectness.Lib.Monad Require Import
   OrderedMonad.
 
-From Incorrectness.Relational Require Import
-  Rel.
 From Incorrectness.WP Require Import
   WPure WPVariants.
 From Incorrectness.SP Require Import
@@ -649,48 +647,83 @@ Section UnitInput.
   Qed.
 End UnitInput.
 
-(** ** The terminating outcomes of a computation *)
+(** ** Equality of outcomes
 
-(** At the base they are a set of results.  Divergence is dropped; this is a
-    monad morphism into [Pred], and the monad transformers lift it. *)
-Definition sliceNE {A} (d : divndNE A) : Pred A :=
-  fun a => unOptionT (getNE d) (Some a).
+    [Eq1__divndNE] is Leibniz equality of the outcome sets, so its monad
+    laws use functional and propositional extensionality.  Two computations
+    with the same outcomes are equal as sets of outcomes ([sameOutcomes]);
+    under this equality the monad laws hold without them
+    ([MonadLawsE_sameOutcomes]), and so do the laws of the Kleisli arrow
+    and of its state and exception transformers ([KleisliArrow.v]).  A base
+    reading that depends on the outcomes alone is an arrow morphism out of
+    the Kleisli arrow with this equality ([sameOutcomes_morphism]); the
+    readings with state are monad morphisms through it
+    ([DivNonDetSt/Morphisms.v], [DivNonDetStExc/Morphisms.v]). *)
 
-Theorem sliceNE_morphism :
-  @MonadMorphism divndNE Pred Monad__divndNE Monad_Pred
-    Eq1__divndNE Eq1_Pred (@sliceNE).
+Definition sameOutcomes : Eq1 divndNE :=
+  fun A x y => forall o, unOptionT (getNE x) o <-> unOptionT (getNE y) o.
+
+Lemma Eq1Equivalence_sameOutcomes :
+  @Eq1Equivalence divndNE Monad__divndNE sameOutcomes.
 Proof.
-  constructor.
-  - intros A x y Hxy a. exact (eq1_outcomes x y Hxy (Some a)).
-  - intros A a a'. change (Some a' = Some a <-> a' = a). split.
-    + intro H. inversion H. reflexivity.
-    + intro H. subst a'. reflexivity.
-  - intros A B x k b.
-    change (unOptionT (bindD (getNE x) (fun a => getNE (k a))) (Some b)
-            <-> exists a, unOptionT (getNE x) (Some a)
-                          /\ unOptionT (getNE (k a)) (Some b)).
-    etransitivity;
-      [ exact (Computation.outcomes_bind (getNE x) (fun a => getNE (k a)) (Some b)) |].
-    split.
-    + intros [[a|] [Ho Hk]]; [ exists a; exact (conj Ho Hk) | discriminate Hk ].
-    + intros [a [Ho Hk]]. exists (Some a). exact (conj Ho Hk).
+  intro A. constructor.
+  - intros x o. reflexivity.
+  - intros x y H o. symmetry. exact (H o).
+  - intros x y z H1 H2 o. etransitivity; [ exact (H1 o) | exact (H2 o) ].
 Qed.
 
-(** ** [Rel] as a relational arrow, read as itself *)
+Lemma MonadLawsE_sameOutcomes :
+  @MonadLawsE divndNE sameOutcomes Monad__divndNE.
+Proof.
+  constructor.
+  - intros A B f a o. cbn. split.
+    + intros [oa [Ha Ho]]. subst oa. exact Ho.
+    + intro Ho. exists (Some a). split; [ reflexivity | exact Ho ].
+  - intros A x o. cbn. split.
+    + intros [[a|] [Hx Ho]]; subst o; exact Hx.
+    + intro Hx. exists o. split; [ exact Hx | destruct o; reflexivity ].
+  - intros A B C x f g o. cbn. split.
+    + intros [ob [[oa [Hx Hf]] Hg]]. exists oa. split; [ exact Hx |].
+      destruct oa as [a|].
+      * exists ob. exact (conj Hf Hg).
+      * subst ob. exact Hg.
+    + intros [oa [Hx Hfg]]. destruct oa as [a|].
+      * destruct Hfg as [ob [Hf Hg]]. exists ob.
+        split; [ exists (Some a); exact (conj Hx Hf) | exact Hg ].
+      * exists None. split; [ exists None; exact (conj Hx eq_refl) | exact Hfg ].
+  - intros A B x y Hxy f g Hfg o. cbn. split.
+    + intros [oa [Hx Hk]]. exists oa. split; [ exact (proj1 (Hxy oa) Hx) |].
+      destruct oa as [a|]; [ exact (proj1 (Hfg a o) Hk) | exact Hk ].
+    + intros [oa [Hy Hk]]. exists oa. split; [ exact (proj2 (Hxy oa) Hy) |].
+      destruct oa as [a|]; [ exact (proj2 (Hfg a o) Hk) | exact Hk ].
+Qed.
 
-Definition RelArrow_Rel : @RelArrow Rel Arrow_Rel :=
-  {| rel_reading := fun A B (f : Rel A B) => f ;
-     rel_pure := fun A B f a b => iff_refl _ ;
-     rel_comp := fun A B C f g a c => iff_refl _ ;
-     rel_first := fun A B C f a c b d => iff_refl _ |}.
+Section SameOutcomes.
+  Context {arr : Type -> Type -> Type}
+    {HA : Arrow arr} {HC : @ArrowChoice arr HA} {HX : @ArrowApply arr HA}
+    {HE : ArrowEq arr}.
+  Variable F : forall B A, Kl B A -> arr B A.
 
-Lemma RelArrowChoice_Rel
-  : @RelArrowChoice Rel Arrow_Rel ArrowChoice_Rel RelArrow_Rel.
-Proof. constructor. intros A B C f [a|c] [b|d]; reflexivity. Qed.
+  Lemma sameOutcomes_morphism :
+    ArrowMorphism Arrow_Kl ArrowChoice_Kl ArrowApply_Kl ArrowEq_Kl HA HC HX HE F ->
+    (forall B A (f g : Kl B A),
+       (forall b o, unOptionT (getNE (f b)) o <-> unOptionT (getNE (g b)) o) ->
+       @arrow_eq arr HE B A (F B A f) (F B A g)) ->
+    ArrowMorphism Arrow_Kl ArrowChoice_Kl ArrowApply_Kl
+      (@ArrowEq_Kleisli divndNE Monad__divndNE sameOutcomes Eq1Equivalence_sameOutcomes)
+      HA HC HX HE F.
+  Proof.
+    intros [_ Hpure Hcomp Hfirst Hleft Happ] HO.
+    constructor; [ exact HO | exact Hpure | exact Hcomp | exact Hfirst | exact Hleft
+                 | exact Happ ].
+  Qed.
+End SameOutcomes.
 
-Lemma RelArrowApply_Rel
-  : @RelArrowApply Rel Arrow_Rel ArrowApply_Rel RelArrow_Rel.
-Proof. constructor. intros A B f a b. reflexivity. Qed.
+(** ** The terminating outcomes of a computation *)
+
+(** At the base they are a set of results; divergence is dropped. *)
+Definition sliceNE {A} (d : divndNE A) : Pred A :=
+  fun a => unOptionT (getNE d) (Some a).
 
 (* ================================================================= *)
 (** * The four SP readings                                            *)
