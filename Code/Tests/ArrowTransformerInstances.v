@@ -8,10 +8,10 @@ From ExtLib Require Import StateMonad OptionMonad.
 From ITree Require Import Basics.Monad.
 From Incorrectness.Lib.Arrow Require Import Arrow ArrowMonad.
 From Incorrectness.Lib.Arrow Require Import OptionArrowT StateArrowT.
-From Incorrectness.Lib.Arrow Require Import ArrowMorphism.
+From Incorrectness.Lib.Arrow Require Import ArrowMorphism KleisliArrow.
 From Incorrectness.Lib.Monad Require Import TransformerLaws.
-From Incorrectness.Relational Require Import Rel.
 From Incorrectness.SP Require Import SPostArr.
+From Incorrectness.Verification.DivNonDet Require Computation.
 
 (** Pointwise transformer equivalence is the public equality, including
     for arrows selected at runtime and pointwise-related continuations. *)
@@ -75,65 +75,125 @@ Module PropertyEquality.
 End PropertyEquality.
 
 (* ================================================================= *)
-(** ** [optionRel]: generic option-transformer laws, specialized      *)
+(** ** [optionArrT Kl]: generic option-transformer laws, specialized  *)
 (* ================================================================= *)
 
-(** Because [Rel] already has [ArrowLaws], [ArrowChoiceLaws], and
-    [ArrowApplyLaws] instances, [optionRel = optionArrT Rel]
-    inherits the transformer laws from [Lib/Arrow/OptionArrowT] without
-    any custom proof. *)
+(** [Kl] is the Kleisli arrow of [divndNE] ([KleisliArrow.v]).  Its
+    dictionaries are definitions, not instances, so the checks below
+    name them.  Because [Kl] has [ArrowLaws], [ArrowChoiceLaws], and
+    [ArrowApplyLaws], [optionArrT Kl] inherits the transformer laws from
+    [Lib/Arrow/OptionArrowT] without any custom proof. *)
 
-Definition ArrowLaws_optionRel : ArrowLaws optionRel := _.
-Definition ArrowChoiceLaws_optionRel : ArrowChoiceLaws optionRel := _.
-Definition ArrowApplyLaws_optionRel : ArrowApplyLaws optionRel := _.
+Local Notation Kl := (CategoryKleisli.Kleisli Computation.divndNE).
+Local Notation Arrow_Kl :=
+  (@Arrow_Kleisli Computation.divndNE Computation.Monad__divndNE).
+Local Notation ArrowChoice_Kl :=
+  (@ArrowChoice_Kleisli Computation.divndNE Computation.Monad__divndNE).
+Local Notation ArrowApply_Kl :=
+  (@ArrowApply_Kleisli Computation.divndNE Computation.Monad__divndNE).
+Local Notation ArrowEq_Kl :=
+  (@ArrowEq_Kleisli Computation.divndNE Computation.Monad__divndNE
+     Computation.Eq1__divndNE Computation.Eq1Equivalence__divndNE).
+Local Notation ArrowLaws_Kl :=
+  (@ArrowLaws_Kleisli Computation.divndNE Computation.Monad__divndNE
+     Computation.Eq1__divndNE Computation.Eq1Equivalence__divndNE
+     Computation.MonadLawsE__divndNE).
+Local Notation ArrowChoiceLaws_Kl :=
+  (@ArrowChoiceLaws_Kleisli Computation.divndNE Computation.Monad__divndNE
+     Computation.Eq1__divndNE Computation.Eq1Equivalence__divndNE
+     Computation.MonadLawsE__divndNE).
+Local Notation ArrowApplyLaws_Kl :=
+  (@ArrowApplyLaws_Kleisli Computation.divndNE Computation.Monad__divndNE
+     Computation.Eq1__divndNE Computation.Eq1Equivalence__divndNE
+     Computation.MonadLawsE__divndNE).
+
+Local Notation OA := (@Arrow_optionArrT Kl Arrow_Kl ArrowChoice_Kl).
+Local Notation OC := (@ArrowChoice_optionArrT Kl Arrow_Kl ArrowChoice_Kl).
+Local Notation OX := (@ArrowApply_optionArrT Kl Arrow_Kl ArrowChoice_Kl ArrowApply_Kl).
+Local Notation OE := (@ArrowEq_optionArrT Kl ArrowEq_Kl).
+
+Definition ArrowLaws_optionKl : @ArrowLaws (optionArrT Kl) OA OE :=
+  @ArrowLaws_optionArrT Kl Arrow_Kl ArrowChoice_Kl ArrowEq_Kl
+    ArrowLaws_Kl ArrowChoiceLaws_Kl.
+Definition ArrowChoiceLaws_optionKl : @ArrowChoiceLaws (optionArrT Kl) OA OC OE :=
+  @ArrowChoiceLaws_optionArrT Kl Arrow_Kl ArrowChoice_Kl ArrowEq_Kl
+    ArrowLaws_Kl ArrowChoiceLaws_Kl.
+Definition ArrowApplyLaws_optionKl : @ArrowApplyLaws (optionArrT Kl) OA OX OE :=
+  @ArrowApplyLaws_optionArrT Kl Arrow_Kl ArrowChoice_Kl ArrowApply_Kl ArrowEq_Kl
+    ArrowLaws_Kl ArrowChoiceLaws_Kl ArrowApplyLaws_Kl.
 
 (* ================================================================= *)
 (** ** Monad-view spec types: laws through the monad transformers      *)
 (* ================================================================= *)
 
-(** Confirm [MonadLawsE] resolves through the transformer stack down
-    to the arrow-derived [Monad (Rel unit)]. *)
+(** [MonadLawsE] through the transformer stack down to the arrow-derived
+    [Monad (Kl unit)]. *)
 
-Definition MonadLawsE__progRelM (S : Type)
-  : @MonadLawsE (progRelM S) _ _ :=
-  MonadLawsE_stateT S (optionT (Rel unit)).
+Local Notation Monad_Kl := (@Monad_Arrow Kl Arrow_Kl ArrowApply_Kl unit).
+Local Notation Eq1_Kl := (@Eq1_Arrow Kl ArrowEq_Kl unit).
+Local Notation Eq1Equivalence_Kl :=
+  (@Eq1Equivalence_Arrow Kl Arrow_Kl ArrowApply_Kl ArrowEq_Kl unit).
+Local Notation MonadLawsE_Kl :=
+  (@MonadLawsE_Arrow Kl Arrow_Kl ArrowApply_Kl ArrowEq_Kl
+     ArrowLaws_Kl ArrowApplyLaws_Kl unit).
 
-Definition MonadLawsE__nditRelM (S : Type)
-  : @MonadLawsE (nditRelM S) _ _ :=
-  MonadLawsE_stateT S (optionT (optionT (Rel unit))).
+Definition MonadLawsE__stateOptionKl (S : Type)
+  : @MonadLawsE (stateT S (optionT (Kl unit))) _ _ :=
+  @MonadLawsE_stateT S (optionT (Kl unit))
+    (@Monad_optionT _ Monad_Kl) (@Eq1_optionT _ Eq1_Kl)
+    (@Eq1Equivalence_optionT _ Monad_Kl Eq1_Kl Eq1Equivalence_Kl)
+    (@MonadLawsE_optionT _ Monad_Kl Eq1_Kl Eq1Equivalence_Kl MonadLawsE_Kl).
+
+Definition MonadLawsE__stateOptionOptionKl (S : Type)
+  : @MonadLawsE (stateT S (optionT (optionT (Kl unit)))) _ _ :=
+  @MonadLawsE_stateT S (optionT (optionT (Kl unit)))
+    (@Monad_optionT _ (@Monad_optionT _ Monad_Kl))
+    (@Eq1_optionT _ (@Eq1_optionT _ Eq1_Kl))
+    (@Eq1Equivalence_optionT _ _ _
+      (@Eq1Equivalence_optionT _ Monad_Kl Eq1_Kl Eq1Equivalence_Kl))
+    (@MonadLawsE_optionT _ _ _
+      (@Eq1Equivalence_optionT _ Monad_Kl Eq1_Kl Eq1Equivalence_Kl)
+      (@MonadLawsE_optionT _ Monad_Kl Eq1_Kl Eq1Equivalence_Kl MonadLawsE_Kl)).
 
 (* ================================================================= *)
-(** ** Relational stack coverage: option and state-over-option        *)
+(** ** Kleisli stack coverage: option and state-over-option           *)
 (* ================================================================= *)
 
-(** The option and state-over-option stacks for both relational SP readings
-    use [optionRel] and [stateArrT S optionRel]. Resolution composes
-    the generic transformer laws over the base [Rel] instances. *)
+(** The option and state-over-option stacks over [Kl] compose the
+    generic transformer laws over its dictionaries. *)
 
-Module RelOption.
-
-  Definition ArrowEq_option : ArrowEq optionRel := _.
+Module KlOption.
 
   Section StateOption.
 
     Variable S : Type.
 
-    Definition ArrowEq_state
-      : ArrowEq (stateArrT S optionRel) := _.
+    Definition ArrowEq_state : ArrowEq (stateArrT S (optionArrT Kl)) :=
+      @ArrowEq_stateArrT S (optionArrT Kl) OE.
     Definition ArrowLaws_state
-      : ArrowLaws (stateArrT S optionRel) := _.
+      : @ArrowLaws (stateArrT S (optionArrT Kl))
+          (@Arrow_stateArrT S (optionArrT Kl) OA) ArrowEq_state :=
+      @ArrowLaws_stateArrT S (optionArrT Kl) OA OE ArrowLaws_optionKl.
     Definition ArrowChoice_state
-      : ArrowChoice (stateArrT S optionRel) := _.
+      : @ArrowChoice (stateArrT S (optionArrT Kl)) (@Arrow_stateArrT S (optionArrT Kl) OA) :=
+      @ArrowChoice_stateArrT S (optionArrT Kl) OA OC.
     Definition ArrowApply_state
-      : ArrowApply (stateArrT S optionRel) := _.
+      : @ArrowApply (stateArrT S (optionArrT Kl)) (@Arrow_stateArrT S (optionArrT Kl) OA) :=
+      @ArrowApply_stateArrT S (optionArrT Kl) OA OX.
     Definition ArrowChoiceLaws_state
-      : ArrowChoiceLaws (stateArrT S optionRel) := _.
+      : @ArrowChoiceLaws (stateArrT S (optionArrT Kl))
+          (@Arrow_stateArrT S (optionArrT Kl) OA) ArrowChoice_state ArrowEq_state :=
+      @ArrowChoiceLaws_stateArrT S (optionArrT Kl) OA OC OE
+        ArrowLaws_optionKl ArrowChoiceLaws_optionKl.
     Definition ArrowApplyLaws_state
-      : ArrowApplyLaws (stateArrT S optionRel) := _.
+      : @ArrowApplyLaws (stateArrT S (optionArrT Kl))
+          (@Arrow_stateArrT S (optionArrT Kl) OA) ArrowApply_state ArrowEq_state :=
+      @ArrowApplyLaws_stateArrT S (optionArrT Kl) OA OX OE
+        ArrowLaws_optionKl ArrowApplyLaws_optionKl.
 
   End StateOption.
 
-End RelOption.
+End KlOption.
 
 (* ================================================================= *)
 (** ** Double-option application laws                                  *)
@@ -169,66 +229,77 @@ Qed.
 
 (** Selected dictionaries are explicit even in nested resolution checks. *)
 Module LiftLaws.
-  Definition option_core : ArrowTLaw optionArrT ArrowT_optionArrT Rel
-    Arrow_Rel ArrowEq_Rel (@Arrow_optionArrT Rel Arrow_Rel ArrowChoice_Rel)
-    (@ArrowEq_optionArrT Rel ArrowEq_Rel) := _.
-  Definition option_choice : ArrowChoiceTLaw optionArrT ArrowT_optionArrT Rel
-    Arrow_Rel ArrowChoice_Rel ArrowEq_Rel (@Arrow_optionArrT Rel Arrow_Rel ArrowChoice_Rel)
-    (@ArrowChoice_optionArrT Rel Arrow_Rel ArrowChoice_Rel)
-    (@ArrowEq_optionArrT Rel ArrowEq_Rel) := _.
-  Definition option_apply : ArrowApplyTLaw optionArrT ArrowT_optionArrT Rel
-    Arrow_Rel ArrowApply_Rel ArrowEq_Rel (@Arrow_optionArrT Rel Arrow_Rel ArrowChoice_Rel)
-    (@ArrowApply_optionArrT Rel Arrow_Rel ArrowChoice_Rel ArrowApply_Rel)
-    (@ArrowEq_optionArrT Rel ArrowEq_Rel) := _.
-
-  Definition OA := @Arrow_optionArrT Rel Arrow_Rel ArrowChoice_Rel.
-  Definition OC := @ArrowChoice_optionArrT Rel Arrow_Rel ArrowChoice_Rel.
-  Definition OX := @ArrowApply_optionArrT Rel Arrow_Rel ArrowChoice_Rel ArrowApply_Rel.
-  Definition OE := @ArrowEq_optionArrT Rel ArrowEq_Rel.
+  Definition option_core : ArrowTLaw optionArrT ArrowT_optionArrT Kl
+    Arrow_Kl ArrowEq_Kl OA OE :=
+    @ArrowTLaw_optionArrT Kl Arrow_Kl ArrowChoice_Kl ArrowEq_Kl
+      ArrowLaws_Kl ArrowChoiceLaws_Kl.
+  Definition option_choice : ArrowChoiceTLaw optionArrT ArrowT_optionArrT Kl
+    Arrow_Kl ArrowChoice_Kl ArrowEq_Kl OA OC OE :=
+    @ArrowChoiceTLaw_optionArrT Kl Arrow_Kl ArrowChoice_Kl ArrowEq_Kl
+      ArrowLaws_Kl ArrowChoiceLaws_Kl.
+  Definition option_apply : ArrowApplyTLaw optionArrT ArrowT_optionArrT Kl
+    Arrow_Kl ArrowApply_Kl ArrowEq_Kl OA OX OE :=
+    @ArrowApplyTLaw_optionArrT Kl Arrow_Kl ArrowChoice_Kl ArrowEq_Kl
+      ArrowLaws_Kl ArrowChoiceLaws_Kl ArrowApply_Kl ArrowApplyLaws_Kl.
 
   Definition double_option_core : ArrowTLaw optionArrT ArrowT_optionArrT
-    optionRel OA OE (@Arrow_optionArrT optionRel OA OC)
-    (@ArrowEq_optionArrT optionRel OE) := _.
+    (optionArrT Kl) OA OE (@Arrow_optionArrT (optionArrT Kl) OA OC)
+    (@ArrowEq_optionArrT (optionArrT Kl) OE) :=
+    @ArrowTLaw_optionArrT (optionArrT Kl) OA OC OE
+      ArrowLaws_optionKl ArrowChoiceLaws_optionKl.
   Definition double_option_choice : ArrowChoiceTLaw optionArrT ArrowT_optionArrT
-    optionRel OA OC OE (@Arrow_optionArrT optionRel OA OC)
-    (@ArrowChoice_optionArrT optionRel OA OC) (@ArrowEq_optionArrT optionRel OE) := _.
+    (optionArrT Kl) OA OC OE (@Arrow_optionArrT (optionArrT Kl) OA OC)
+    (@ArrowChoice_optionArrT (optionArrT Kl) OA OC)
+    (@ArrowEq_optionArrT (optionArrT Kl) OE) :=
+    @ArrowChoiceTLaw_optionArrT (optionArrT Kl) OA OC OE
+      ArrowLaws_optionKl ArrowChoiceLaws_optionKl.
   Definition double_option_apply : ArrowApplyTLaw optionArrT ArrowT_optionArrT
-    optionRel OA OX OE (@Arrow_optionArrT optionRel OA OC)
-    (@ArrowApply_optionArrT optionRel OA OC OX) (@ArrowEq_optionArrT optionRel OE) := _.
+    (optionArrT Kl) OA OX OE (@Arrow_optionArrT (optionArrT Kl) OA OC)
+    (@ArrowApply_optionArrT (optionArrT Kl) OA OC OX)
+    (@ArrowEq_optionArrT (optionArrT Kl) OE) :=
+    @ArrowApplyTLaw_optionArrT (optionArrT Kl) OA OC OE
+      ArrowLaws_optionKl ArrowChoiceLaws_optionKl OX ArrowApplyLaws_optionKl.
 
   Section StateOption.
     Variable S : Type.
     Definition state_option_core : ArrowTLaw (stateArrT S) (ArrowT_stateArrT S)
-      optionRel OA OE (@Arrow_stateArrT S optionRel OA)
-      (@ArrowEq_stateArrT S optionRel OE) := _.
+      (optionArrT Kl) OA OE (@Arrow_stateArrT S (optionArrT Kl) OA)
+      (@ArrowEq_stateArrT S (optionArrT Kl) OE) :=
+      @ArrowTLaw_stateArrT S (optionArrT Kl) OA OE ArrowLaws_optionKl.
     Definition state_option_choice : ArrowChoiceTLaw (stateArrT S) (ArrowT_stateArrT S)
-      optionRel OA OC OE (@Arrow_stateArrT S optionRel OA)
-      (@ArrowChoice_stateArrT S optionRel OA OC) (@ArrowEq_stateArrT S optionRel OE) := _.
+      (optionArrT Kl) OA OC OE (@Arrow_stateArrT S (optionArrT Kl) OA)
+      (@ArrowChoice_stateArrT S (optionArrT Kl) OA OC)
+      (@ArrowEq_stateArrT S (optionArrT Kl) OE) :=
+      @ArrowChoiceTLaw_stateArrT S (optionArrT Kl) OA OC OE
+        ArrowLaws_optionKl ArrowChoiceLaws_optionKl.
     Definition state_option_apply : ArrowApplyTLaw (stateArrT S) (ArrowT_stateArrT S)
-      optionRel OA OX OE (@Arrow_stateArrT S optionRel OA)
-      (@ArrowApply_stateArrT S optionRel OA OX) (@ArrowEq_stateArrT S optionRel OE) := _.
+      (optionArrT Kl) OA OX OE (@Arrow_stateArrT S (optionArrT Kl) OA)
+      (@ArrowApply_stateArrT S (optionArrT Kl) OA OX)
+      (@ArrowEq_stateArrT S (optionArrT Kl) OE) :=
+      @ArrowApplyTLaw_stateArrT S (optionArrT Kl) OA OX OE
+        ArrowLaws_optionKl ArrowApplyLaws_optionKl.
 
     Definition state_option_morphism : ArrowMorphism OA OC OX OE
-      (@Arrow_stateArrT S optionRel OA) (@ArrowChoice_stateArrT S optionRel OA OC)
-      (@ArrowApply_stateArrT S optionRel OA OX) (@ArrowEq_stateArrT S optionRel OE)
-      (@arrowT_lift (stateArrT S) (ArrowT_stateArrT S) optionRel OA) :=
+      (@Arrow_stateArrT S (optionArrT Kl) OA)
+      (@ArrowChoice_stateArrT S (optionArrT Kl) OA OC)
+      (@ArrowApply_stateArrT S (optionArrT Kl) OA OX)
+      (@ArrowEq_stateArrT S (optionArrT Kl) OE)
+      (@arrowT_lift (stateArrT S) (ArrowT_stateArrT S) (optionArrT Kl) OA) :=
       arrowT_lift_morphism _ _ _ _ _ _ _ _ _ _ _
         state_option_core state_option_choice state_option_apply.
 
-    Example state_option_lift_rewrite {A B C} (f g : optionRel A B)
-      (h : optionRel B C) (H : forall a ob, f a ob <-> g a ob) :
-      @arrow_eq (stateArrT S optionRel) (@ArrowEq_stateArrT S optionRel OE) A C
-        (@arrowT_lift (stateArrT S) (ArrowT_stateArrT S) optionRel OA A C
-          (@arr_comp optionRel OA A B C f h))
-        (@arr_comp (stateArrT S optionRel) (@Arrow_stateArrT S optionRel OA) A B C
-          (@arrowT_lift (stateArrT S) (ArrowT_stateArrT S) optionRel OA A B g)
-          (@arrowT_lift (stateArrT S) (ArrowT_stateArrT S) optionRel OA B C h)).
+    Example state_option_lift_rewrite {A B C} (f g : optionArrT Kl A B)
+      (h : optionArrT Kl B C) (H : @arrow_eq (optionArrT Kl) OE A B f g) :
+      @arrow_eq (stateArrT S (optionArrT Kl)) (@ArrowEq_stateArrT S (optionArrT Kl) OE) A C
+        (@arrowT_lift (stateArrT S) (ArrowT_stateArrT S) (optionArrT Kl) OA A C
+          (@arr_comp (optionArrT Kl) OA A B C f h))
+        (@arr_comp (stateArrT S (optionArrT Kl)) (@Arrow_stateArrT S (optionArrT Kl) OA) A B C
+          (@arrowT_lift (stateArrT S) (ArrowT_stateArrT S) (optionArrT Kl) OA A B g)
+          (@arrowT_lift (stateArrT S) (ArrowT_stateArrT S) (optionArrT Kl) OA B C h)).
     Proof.
       rewrite (@lift_comp _ _ _ _ _ _ _ state_option_core A B C f h).
       apply (@comp_proper _ _ _
-        (@ArrowLaws_stateArrT S optionRel OA OE
-          (@ArrowLaws_optionArrT Rel Arrow_Rel ArrowChoice_Rel ArrowEq_Rel
-            ArrowLaws_Rel ArrowChoiceLaws_Rel))).
+        (@ArrowLaws_stateArrT S (optionArrT Kl) OA OE ArrowLaws_optionKl)).
       - exact (@lift_proper _ _ _ _ _ _ _ state_option_core A B f g H).
       - reflexivity.
     Qed.

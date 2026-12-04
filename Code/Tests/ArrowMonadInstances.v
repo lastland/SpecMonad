@@ -8,10 +8,8 @@
 
 From Coq Require Import Morphisms.
 From ITree Require Import Basics.Monad.
-From Incorrectness.Lib.Arrow Require Import Arrow ArrowMonad RelArrowCoherence.
+From Incorrectness.Lib.Arrow Require Import Arrow ArrowMonad.
 From Incorrectness.Lib.Arrow Require Import OptionArrowT StateArrowT.
-From Incorrectness.Relational Require Import
-  Rel.
 From Incorrectness.GaloisConnections Require Import
   PrePostArr RelPrePostArr.
 From Incorrectness.SP Require Import
@@ -21,49 +19,6 @@ From Incorrectness.SP Require ASPMonad DSLPMonad.
 Create HintDb sp_arrow_bind.
 #[local] Hint Unfold bind_arrow arr_fanout arr_split arr_second arr_id
   : sp_arrow_bind.
-
-(* ================================================================= *)
-(** ** [Rel]                                                       *)
-(* ================================================================= *)
-
-(** Typeclass resolution uses [Monad_Arrow]; these are named aliases.
-     The compact [retRel]/[bindRel] helpers are in [Rel.v]. *)
-
-Definition Monad_Rel (A : Type) : Monad (Rel A) :=
-  @Monad_Arrow Rel Arrow_Rel ArrowApply_Rel A.
-
-Definition Eq1Equivalence_Rel (A : Type)
-  : @Eq1Equivalence (Rel A) (Monad_Rel A) Eq1_Rel :=
-  @Eq1Equivalence_Arrow Rel Arrow_Rel ArrowApply_Rel ArrowEq_Rel A.
-
-Definition MonadLawsE_Rel (A : Type)
-  : @MonadLawsE (Rel A) Eq1_Rel (Monad_Rel A) :=
-  @MonadLawsE_Arrow Rel Arrow_Rel ArrowApply_Rel ArrowEq_Rel
-    ArrowLaws_Rel ArrowApplyLaws_Rel A.
-
-Lemma retRel_eq_ret_arrow {A B} (b : B) :
-  @arrow_eq Rel ArrowEq_Rel A B
-    (retRel b) (@ret_arrow Rel Arrow_Rel A B b).
-Proof. intros a b'. reflexivity. Qed.
-
-Lemma bindRel_eq_bind_arrow {A B C}
-  (m : Rel A B) (k : B -> Rel A C) :
-  @arrow_eq Rel ArrowEq_Rel A C
-    (bindRel m k) (@bind_arrow Rel Arrow_Rel ArrowApply_Rel A B C m k).
-Proof.
-  autounfold with sp_arrow_bind.
-  setoid_rewrite (@first_pure Rel Arrow_Rel ArrowEq_Rel ArrowLaws_Rel).
-  repeat setoid_rewrite (@pure_comp Rel Arrow_Rel ArrowEq_Rel ArrowLaws_Rel).
-  intros a c. cbn. unfold bindRel. split.
-  - intros [b [Hm Hk]]. exists (b, a). split.
-    + exists (a, a). split; [reflexivity|].
-      exists (b, a). cbn [swap]. auto.
-    + exists (k b, a). cbn. auto.
-  - intros [p [[p0 [Hp0 [p1 [Hm Hp]]]] [p2 [Hp2 Hk]]]].
-    subst p0. destruct p1 as [b a']. cbn [swap] in Hp. subst p.
-    cbn in Hm, Hp2. destruct Hm as [Hm Ha]. subst a' p2.
-    exists b. exact (conj Hm Hk).
-Qed.
 
 (* ================================================================= *)
 (** ** [PrePostArr]                                                    *)
@@ -182,120 +137,13 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** [progRelArr] and state-over-option Rel monad                   *)
-(* ================================================================= *)
-
-(** The relational specification monad [progRelArr S] specializes the
-    input of [stateArrT S optionRel] to [unit]. Non-unit inputs
-    exercise the threading of the input through [stateArrT S optionRel I]. *)
-
-Definition Monad_progRelArr (S : Type) : Monad (progRelArr S) :=
-  @Monad_Arrow (stateArrT S optionRel)
-    (@Arrow_stateArrT S optionRel
-      (@Arrow_optionArrT Rel Arrow_Rel ArrowChoice_Rel))
-    (@ArrowApply_stateArrT S optionRel
-      (@Arrow_optionArrT Rel Arrow_Rel ArrowChoice_Rel)
-      (@ArrowApply_optionArrT Rel Arrow_Rel ArrowChoice_Rel ArrowApply_Rel)) unit.
-
-Definition MonadLawsE_progRelArr (S : Type)
-  : @MonadLawsE (progRelArr S)
-      (@Eq1_Arrow _ (@ArrowEq_stateArrT S optionRel
-          (@ArrowEq_optionArrT _ ArrowEq_Rel)) unit)
-      (Monad_progRelArr S) :=
-  @MonadLawsE_Arrow (stateArrT S optionRel)
-    (@Arrow_stateArrT S optionRel
-      (@Arrow_optionArrT Rel Arrow_Rel ArrowChoice_Rel))
-    (@ArrowApply_stateArrT S optionRel
-      (@Arrow_optionArrT Rel Arrow_Rel ArrowChoice_Rel)
-      (@ArrowApply_optionArrT Rel Arrow_Rel ArrowChoice_Rel ArrowApply_Rel))
-    (@ArrowEq_stateArrT S optionRel
-      (@ArrowEq_optionArrT _ ArrowEq_Rel))
-    (@ArrowLaws_stateArrT S optionRel
-      (@Arrow_optionArrT Rel Arrow_Rel ArrowChoice_Rel)
-      (@ArrowEq_optionArrT _ ArrowEq_Rel)
-      (@ArrowLaws_optionArrT Rel Arrow_Rel ArrowChoice_Rel
-        ArrowEq_Rel ArrowLaws_Rel ArrowChoiceLaws_Rel))
-    (@ArrowApplyLaws_stateArrT S optionRel
-      (@Arrow_optionArrT Rel Arrow_Rel ArrowChoice_Rel)
-      (@ArrowApply_optionArrT Rel Arrow_Rel ArrowChoice_Rel ArrowApply_Rel)
-      (@ArrowEq_optionArrT _ ArrowEq_Rel)
-      (@ArrowLaws_optionArrT Rel Arrow_Rel ArrowChoice_Rel
-        ArrowEq_Rel ArrowLaws_Rel ArrowChoiceLaws_Rel)
-      (@ArrowApplyLaws_optionArrT Rel Arrow_Rel ArrowChoice_Rel ArrowApply_Rel
-        ArrowEq_Rel ArrowLaws_Rel ArrowChoiceLaws_Rel ArrowApplyLaws_Rel))
-    unit.
-
-(** Compact return and bind agreement for [stateArrT S optionRel],
-    exercising arbitrary (non-unit) input [I]. *)
-
-Lemma state_option_rel_ret_eq {S I A} (a : A) (i : I) (s : S) r :
-  @ret_arrow (stateArrT S optionRel)
-    (@Arrow_stateArrT S optionRel
-      (@Arrow_optionArrT Rel Arrow_Rel ArrowChoice_Rel))
-    I A a (i, s) r <-> Some (a, s) = r.
-Proof.
-  apply (@rel_state_option_pure_fields Rel Arrow_Rel ArrowChoice_Rel
-    (fun _ _ f => f)
-    (fun _ _ _ _ _ => iff_refl _)
-    S I A (fun _ => a) i s r).
-Qed.
-
-Lemma state_option_rel_bind_eq {S I A B}
-    (m : stateArrT S optionRel I A) (k : A -> stateArrT S optionRel I B)
-    (i : I) (s : S) r :
-  @bind_arrow (stateArrT S optionRel)
-    (@Arrow_stateArrT S optionRel
-      (@Arrow_optionArrT Rel Arrow_Rel ArrowChoice_Rel))
-    (@ArrowApply_stateArrT S optionRel
-      (@Arrow_optionArrT Rel Arrow_Rel ArrowChoice_Rel)
-      (@ArrowApply_optionArrT Rel Arrow_Rel ArrowChoice_Rel ArrowApply_Rel))
-    I A B m k (i, s) r <->
-  exists om, m (i, s) om /\
-    match om with
-    | Some (a, t) => k a (i, t) r
-    | None => r = None
-    end.
-Proof.
-  apply (@rel_state_option_bind_fields Rel Arrow_Rel ArrowChoice_Rel ArrowApply_Rel
-    (fun _ _ f => f)
-    (fun _ _ _ _ _ => iff_refl _)
-    (fun _ _ _ _ _ _ _ => iff_refl _)
-    (fun _ _ _ _ _ _ _ _ => iff_refl _)
-    (fun _ _ _ _ _ _ => iff_refl _)
-    (fun _ _ _ _ _ => iff_refl _)
-    S I A B m k i s r).
-Qed.
-
-(** Compact return and bind agreement for [progRelArr S] (specialized to [unit]). *)
-
-Lemma progRelArr_ret_eq {S A} (a : A) (s : S) r :
-  @ret _ (Monad_progRelArr S) A a (tt, s) r <-> Some (a, s) = r.
-Proof. exact (state_option_rel_ret_eq a tt s r). Qed.
-
-Lemma progRelArr_bind_eq {S A B} (m : progRelArr S A) (k : A -> progRelArr S B)
-    (s : S) r :
-  @bind _ (Monad_progRelArr S) A B m k (tt, s) r <->
-  exists om, m (tt, s) om /\
-    match om with
-    | Some (a, t) => k a (tt, t) r
-    | None => r = None
-    end.
-Proof. exact (state_option_rel_bind_eq m k tt s r). Qed.
-
-(* ================================================================= *)
 (** ** Resolution checks                                               *)
 (* ================================================================= *)
 
 (** These monads are inferred without naming the concrete aliases.  The
     equalities check both automatic resolution and the public alias bodies. *)
-Definition inferred_rel_monad : Monad (Rel bool) := _.
 Definition inferred_prepost_monad : Monad (PrePostArr bool) := _.
 Definition inferred_relprepost_monad : Monad (RelPrePostArr bool) := _.
-
-Example rel_reuses_arrow :
-  inferred_rel_monad = @Monad_Rel bool /\
-  @Monad_Rel bool = @Monad_Arrow Rel Arrow_Rel ArrowApply_Rel bool.
-Proof. split; reflexivity. Qed.
 
 Example prepost_reuses_arrow :
   inferred_prepost_monad = @Monad_PrePost bool /\
@@ -309,16 +157,12 @@ Example relprepost_reuses_arrow :
 Proof. split; reflexivity. Qed.
 
 (** Canonical concrete equalities must resolve the generic law instances. *)
-Definition rel_canonical_laws :
-  @MonadLawsE (Rel bool) (@Eq1_Rel bool) inferred_rel_monad := _.
 Definition prepost_canonical_laws :
   @MonadLawsE (PrePostArr bool) (@Eq1_PrePost bool) inferred_prepost_monad := _.
 Definition relprepost_canonical_laws :
   @MonadLawsE (RelPrePostArr bool) (@Eq1_RelPrePost bool)
     inferred_relprepost_monad := _.
 
-Definition rel_canonical_equivalence :
-  @Eq1Equivalence (Rel bool) inferred_rel_monad (@Eq1_Rel bool) := _.
 Definition prepost_canonical_equivalence :
   @Eq1Equivalence (PrePostArr bool) inferred_prepost_monad (@Eq1_PrePost bool) := _.
 Definition relprepost_canonical_equivalence :
@@ -326,11 +170,6 @@ Definition relprepost_canonical_equivalence :
     (@Eq1_RelPrePost bool) := _.
 
 (** Pointwise arrow equalities, rather than Leibniz equality. *)
-Definition rel_monad_laws :
-  @MonadLawsE (Rel bool)
-    (@Eq1_Arrow _ ArrowEq_Rel bool)
-    (@Monad_Arrow _ Arrow_Rel ArrowApply_Rel bool) := _.
-
 Definition relprepost_monad_laws :
   @MonadLawsE (RelPrePostArr bool)
     (@Eq1_Arrow _ ArrowEq_RelPrePost bool)
@@ -362,34 +201,6 @@ Definition property_state_option_asp_monad_laws (S : Type) :
     (@Monad_Arrow _ (SPostArr.Arrow_stateOptASP S)
       (SPostArr.ArrowApply_stateOptASP S) bool) := _.
 
-(** Relational arrows: base, option, state, and state-over-option stacks.
-    These exercise the shared [Rel] presentation with non-unit inputs. *)
-Definition rel_option_monad_laws :
-  @MonadLawsE (optionRel bool)
-    (@Eq1_Arrow _ (@ArrowEq_optionArrT _ ArrowEq_Rel) bool)
-    (@Monad_Arrow _ (@Arrow_optionArrT _ Arrow_Rel ArrowChoice_Rel)
-      (@ArrowApply_optionArrT _ Arrow_Rel ArrowChoice_Rel ArrowApply_Rel) bool) := _.
-
-Definition rel_state_monad_laws (S : Type) :
-  @MonadLawsE (stateArrT S Rel bool)
-    (@Eq1_Arrow _ (@ArrowEq_stateArrT S _ ArrowEq_Rel) bool)
-    (@Monad_Arrow _ (@Arrow_stateArrT S _ Arrow_Rel)
-      (@ArrowApply_stateArrT S _ Arrow_Rel ArrowApply_Rel) bool) := _.
-
-Definition rel_state_option_monad_laws (S : Type) :
-  @MonadLawsE (stateArrT S optionRel bool)
-    (@Eq1_Arrow _ (@ArrowEq_stateArrT S optionRel
-        (@ArrowEq_optionArrT _ ArrowEq_Rel)) bool)
-    (@Monad_Arrow _ (@Arrow_stateArrT S _
-        (@Arrow_optionArrT _ Arrow_Rel
-          ArrowChoice_Rel))
-      (@ArrowApply_stateArrT S _
-        (@Arrow_optionArrT _ Arrow_Rel
-          ArrowChoice_Rel)
-        (@ArrowApply_optionArrT _ Arrow_Rel
-          ArrowChoice_Rel
-          ArrowApply_Rel)) bool) := _.
-
 (** The monad dictionaries of [SP/ASPMonad] and [DSLPMonad] at
     the state-over-option stacks are the generic arrow monads. Explicit
     generic dictionaries pin the exact instance at arbitrary state and avoid
@@ -417,7 +228,6 @@ Definition spostarr_dslp_monad_laws (S : Type) :
     selected after importing the arrow and unary monad APIs. *)
 From Incorrectness.SP Require Import
   ASPMonad DSLPMonad.
-From Incorrectness.SP Require Import SPostArrEquiv.
 
 Module CanonicalSP.
   Definition asp_dictionary : Arrow ASPArr := _.
@@ -485,58 +295,19 @@ Module CanonicalSP.
     dslp_mixed_bind m k = @bind _ (Monad_DSLPStExc S) A B m k.
   Proof. reflexivity. Qed.
 
-  (** The canonical bind and runner, read through the compatibility
-      relation [ASP_rel]. *)
-  Lemma ASP_rel_bind {S A B} (m : ASPostArr S A) (k : A -> ASPostArr S B)
-      (s : S) r :
-    ASP_rel (@bind _ (Monad_ASPStExc S) A B m k) (tt, s) r <->
-    exists om, ASP_rel m (tt, s) om /\
-      match om with
-      | Some (a, t) => ASP_rel (k a) (tt, t) r
-      | None => r = None
-      end.
-  Proof.
-    exact (@relE_bind PureASPostArr Arrow_PureASPostArr ArrowApply_PureASPostArr
-      RelArrow_PureASPostArr RelArrowApply_PureASPostArr
-      ArrowChoice_PureASPostArr RelArrowChoice_PureASPostArr
-      S unit A B m k tt s r).
-  Qed.
-
-  Lemma getASPStExc_ASP_rel {S A} (w : ASPostArr S A) (pre : S -> Prop) r :
-    getASPStExc w pre r <-> exists s, pre s /\ ASP_rel w (tt, s) r.
-  Proof.
-    unfold getASPStExc. rewrite (ASP_normal_form w (fun us => pre (snd us)) r).
-    split.
-    - intros [us [Hus Hw]]. destruct us as [[] s]. exists s.
-      split; [exact Hus | exact Hw].
-    - intros [s [Hs Hw]]. exists (tt, s). split; [exact Hs | exact Hw].
-  Qed.
-
-  (** Conversion still preserves semantics on canonical values, including
-      state update followed by propagated failure. These are not just
-      dictionary equations. *)
+  (** The mixed bind keeps the semantics of canonical values: a state
+      update followed by a failure fails.  This is not just a dictionary
+      equation. *)
   Definition update : ASPStExc nat nat :=
-    ofRelASPArr (fun p r => r = Some (snd p, S (snd p))).
+    SPostArr.arrASP (fun p : unit * nat => Some (snd p, S (snd p))).
   Definition fail (a : nat) : ASPostArr nat nat :=
-    SPostArr.relASP (fun _ r => r = None).
+    SPostArr.arrASP (fun _ : unit * nat => @None (nat * nat)).
   Example mixed_update_failure r :
     getASPStExc (asp_mixed_bind update fail) (eq 3) r <-> r = None.
   Proof.
-    rewrite asp_mixed_bind_identity, getASPStExc_ASP_rel. split.
-    - intros [s [_ H]]. rewrite ASP_rel_bind in H.
-      destruct H as [om [Hm Hk]]. unfold update in Hm.
-      rewrite (ASP_rel_relASP (fun p : unit * nat => fun r => r = Some (snd p, S (snd p)))) in Hm.
-      cbn in Hm. subst om.
-      unfold fail in Hk. rewrite ASP_rel_relASP in Hk. exact Hk.
-    - intros ->. exists 3. split; [reflexivity |]. rewrite ASP_rel_bind.
-      exists (Some (3, 4)). split.
-      + unfold update. rewrite ASP_rel_relASP. reflexivity.
-      + unfold fail. rewrite ASP_rel_relASP. reflexivity.
+    unfold asp_mixed_bind. rewrite getASPStExc_bind_formula. split.
+    - intros [[a [p [_ Hr]]] | [Hr _]]; [ symmetry; exact Hr | exact Hr ].
+    - intros ->. left. exists 3, (tt, 4). split; [| reflexivity ].
+      exists (tt, 3). split; reflexivity.
   Qed.
-  Example canonical_asp_semantic_roundtrip {A B} (f : ASPArr A B) :
-    ASPArr_eq (SPostArr.relASP (ASP_rel f)) f.
-  Proof. apply asp_from_to. Qed.
-  Example canonical_dslp_semantic_roundtrip {A B} (f : DSLPArr A B) :
-    DSLPArr_eq (SPostArr.relDSLP (DSLP_rel f)) f.
-  Proof. apply dslp_from_to. Qed.
 End CanonicalSP.
