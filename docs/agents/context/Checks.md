@@ -57,8 +57,8 @@ The selected reports cover:
 
 - The triples development: monad morphisms and their transformer lifts,
   `arrow_morphism_monad`, the base arrow morphisms, the morphisms of
-  [Verification/DivNonDet/Morphisms.v](../../../Code/Verification/DivNonDet/Morphisms.v) at three levels
-  with both proofs of each SP morphism above the base, the edges of
+  [Verification/DivNonDet/Morphisms.v](../../../Code/Verification/DivNonDet/Morphisms.v) at three levels,
+  the edges of
   [Verification/DivNonDetSt/TriplesTaxonomy.v](../../../Code/Verification/DivNonDetSt/TriplesTaxonomy.v) with state and with
   exceptions, the examples of [Verification/DivNonDetStExc/TriplesExamples/](../../../Code/Verification/DivNonDetStExc/TriplesExamples),
   the rules of [Verification/DivNonDetSt/InCorrectnessPrinciples.v](../../../Code/Verification/DivNonDetSt/InCorrectnessPrinciples.v),

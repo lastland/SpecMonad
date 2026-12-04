@@ -12,9 +12,12 @@ Parent: [Verification](../Verification.md). The state setting:
   from a state are those of the program's tree from it (`outSt_denoteSt`).
 - [Morphisms.v](../../../../Code/Verification/DivNonDetSt/Morphisms.v): the lifts. WP: a base morphism
   `σ` lifts to `stateT_map S σ` (`wpSt_morphism`, by `MonadMorphism_stateT`);
-  `dwpSt` &c. SP: a base arrow morphism lifts through `state_arrow_morphism`
-  (`spSt F`; `spSt_morphism` composes the lifts, `spSt_morphism_rel` goes
-  through the relations); `aspSt` &c. The reading of a program is the
+  `dwpSt` &c. SP: a base arrow morphism out of the Kleisli arrow of
+  `divndNE` lifts through `state_arrow_morphism` and is applied to `m` read
+  as the Kleisli arrow `toStateKleisli S m` from `unit * S` (`spSt F`;
+  `spSt_morphism` composes the lift with that reading, a monad morphism up
+  to `sameOutcomes`); `aspSt` &c. are the lifts of `aspArr` &c. The reading
+  of a program is the
   reading of its denotation, `dwpSt S ∘ₘₘ denoteSt S` &c., a monad morphism
   by `IsMonadMorphism_comp`.
 - [Triples.v](../../../../Code/Verification/DivNonDetSt/Triples.v): WP: the triple of a lifted morphism is

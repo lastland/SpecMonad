@@ -294,19 +294,20 @@ are not. A map is named by its reading and its level: `dwpPure`, `dwpSt`,
   Kleisli arrow of `divndNE` (`Lib/Arrow/KleisliArrow.v`), and `dspArr` and
   `aslpArr` are their meet and join. A computation is read as the arrow from
   `unit`, and `arrow_morphism_monad` (`Lib/Arrow/ArrowMorphism.v`) makes the
-  reading a monad morphism. Above the base, a base arrow morphism out of
-  `Rel` (`SP/SPostArrEquiv.v`) is lifted by the arrow transformers and
-  applied to the relation between start states and terminating outcomes;
-  `arrow_morphism_monad` again makes it a monad morphism. The triple at every
+  reading a monad morphism. Above the base, the same base arrow morphism is
+  lifted by the arrow transformers and applied to the computation read as a
+  Kleisli arrow from `unit * S` (`toStateKleisli`, `toStateExcKleisli`);
+  `arrow_morphism_monad` again makes the lift a monad morphism, and the
+  reading as a Kleisli arrow is one up to equality of outcomes
+  (`sameOutcomes`). The triple at every
   level is one judgement on the base arrow, re-indexed (`triple_aspSt`, and so
   on, in `Verification/DivNonDetSt/Triples.v`). An SP triple at the state level is not a family of base triples, and
   at unit input the four SP readings are two.
 
 The SP morphism theorems are closed, except that the DSP and ASLP ones use
-excluded middle. Above the base, the same statements are also proved through
-the relations denoted (`aspSt_morphism_rel`, and so on), and the
-`IsMonadMorphism` instances there use those: triples through the ASP and DSLP
-morphisms are closed, and those through DSP and ASLP use excluded middle. See
+excluded middle. The `IsMonadMorphism` instances are built from them:
+triples through the ASP and DSLP morphisms are closed, and those through DSP
+and ASLP use excluded middle. See
 the [Triples context](agents/context/Verification.md).
 
 ## 6. The triple diagram — `Verification/DivNonDetSt/TriplesTaxonomy.v`

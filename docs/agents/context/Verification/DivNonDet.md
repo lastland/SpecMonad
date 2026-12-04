@@ -46,7 +46,12 @@ Parent: [Verification](../Verification.md). The base setting: `divndNE`.
   `arrow_morphism_monad` (`unit_input_morphism`, since each reading depends
   on the outcomes alone: `aspArr_outcomes` &c., `outcomes_bind_arrow`).
   Closed for ASP and DSLP, excluded middle for DSP and ASLP.
-  `sliceNE` keeps the terminating outcomes, a monad morphism into `Pred`.
+  `sameOutcomes` compares two computations by their outcomes: unlike
+  `Eq1__divndNE`, its monad laws are closed (`MonadLawsE_sameOutcomes`),
+  and a base reading that depends on the outcomes alone is an arrow
+  morphism out of the Kleisli arrow under it (`sameOutcomes_morphism`); the
+  readings with state and with exceptions are lifted through it.
+  `sliceNE` keeps the terminating outcomes, as a `Pred`.
   The reading of a program is the reading of its denotation,
   `dwpPure ∘ₘₘ denote` &c., a monad morphism by `IsMonadMorphism_comp`.
 - [Triples.v](../../../../Code/Verification/DivNonDet/Triples.v): `SpecReading` of `WPure`, `ASP`,

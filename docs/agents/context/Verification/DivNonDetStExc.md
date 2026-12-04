@@ -14,8 +14,10 @@ state. The SP morphisms keep exceptions and omit divergence.
   `MonadMorphism_optionT` and `MonadMorphism_stateT`
   (`denoteStExc_morphism`); `outStExc_denoteStExc` gives its outcomes.
 - [Morphisms.v](../../../../Code/Verification/DivNonDetStExc/Morphisms.v): WP lifts
-  `stateT_map S (optionT_map σ)` (`wpStExc_morphism`); SP lifts through
-  `state_option_arrow_morphism` (`spStExc F`); `dwpStExc`, `aspStExc` &c.
+  `stateT_map S (optionT_map σ)` (`wpStExc_morphism`); SP lifts a base
+  arrow morphism through `state_option_arrow_morphism` and applies it to `m`
+  read as the Kleisli arrow `toStateExcKleisli S m` (`spStExc F`,
+  `spStExc_morphism`); `dwpStExc`, `aspStExc` &c.
   The reading of a program is the reading of its denotation,
   `dwpStExc S ∘ₘₘ denoteStExc S` &c., by `IsMonadMorphism_comp`.
 - [Triples.v](../../../../Code/Verification/DivNonDetStExc/Triples.v): as with state, at the result
