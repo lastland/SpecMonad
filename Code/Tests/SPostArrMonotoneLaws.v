@@ -18,8 +18,8 @@ From Incorrectness.PTMonadTaxonomy Require Import TransformerRelations.
     The carrier is the existing [MonoPT], not the production ASP/DSLP carrier:
     only monotonicity is required, without strictness, top preservation, or
     preservation of joins/meets. Pure lifts, composition, and [first] retain
-    their production bodies; application retains the production singleton
-    and recovered-relation bodies, not the healthiness-dependent equations
+    their production bodies; application retains the production bodies of
+    [appASP] and [appDSLP], not the healthiness-dependent equations
     [appASP_spec] and [appDSLP_spec].
 
     Each failed equation has explicit sides and acceptance/rejection proofs.
@@ -95,8 +95,9 @@ Next Obligation.
   exact (conj (HPQ (f, a) HP) Hf).
 Qed.
 
-(** Application retains the recovered relation used by [appDSLP]. The relation
-    itself does not depend on the supplied pair predicate. *)
+(** Application retains the guard of [appDSLP]: an input [a] passes at [b]
+    when every predicate [f] admits at [b] holds at [a]. The guard does not
+    depend on the supplied pair predicate. *)
 #[program] Definition app_dslp {A B} : MonoPT (MonoPT A B * A) B :=
   fun P b => forall (f : MonoPT A B) a,
     (forall Q, f Q b -> Q a) -> P (f, a).
@@ -779,8 +780,8 @@ Qed.
 
 (** *** ArrowApply law [app_law]: fails. *)
 (** Finite types A = bool, B = unit; input [fun _ => False], output [tt].
-    The left side is true: disjunction has an empty recovered relation, so
-    application accepts vacuously. The original disjunction on the right
+    The left side is true: no input passes the guard of the disjunction at
+    [tt], so application accepts vacuously. The original disjunction on the right
     rejects the bottom predicate. *)
 Definition static_application : MonoPT bool unit :=
   @arr_comp MonoPT dslp_arrow _ _ _
@@ -812,8 +813,8 @@ Proof.
 Qed.
 
 (** *** ArrowApply law [app_unit]: holds. *)
-(** Keep the universal-image pure lift: its recovered relation is the
-    pairing graph, even when either type is empty. *)
+(** Keep the universal-image pure lift: exactly the pairing graph passes its
+    guard, even when either type is empty. *)
 Lemma app_unit_holds (A B : Type) :
   @arrow_eq MonoPT equality _ _
     (@arr_comp MonoPT dslp_arrow _ _ _
@@ -843,8 +844,9 @@ Qed.
 (** *** ArrowApply law [app_precompose]: fails. *)
 (** Finite types A = bool, B = C = unit; [g] is [witness]. Input [pre_input]
     excludes the stored unit identity; output [tt]. The left side is true:
-    composition gives that identity an empty recovered relation. The right
-    side is false: applying the identity at tt forces an excluded input.
+    no input passes the guard of [witness] followed by that identity at [tt].
+    The right side is false: applying the identity at tt forces an excluded
+    input.
     The selector uses ordinary stored-arrow equality; the law uses [pt_eq]. *)
 Definition id_unit := @pure_dslp unit unit (fun x => x).
 
@@ -896,7 +898,7 @@ Qed.
 (** *** ArrowApply law [app_postcompose]: fails. *)
 (** Finite types A = B = bool, C = unit; [h] is [witness]. Input [post_input]
     excludes the stored Boolean identity; output [tt]. The left side is true:
-    the composite has an empty recovered relation. The right side is false:
+    no input passes the guard of the composite at [tt]. The right side is false:
     the identity's own graph forces rejection at both Boolean outputs before
     disjunction. The selector uses ordinary stored-arrow equality, not [pt_eq]. *)
 Definition id_bool := @pure_dslp bool bool (fun x => x).
@@ -952,7 +954,7 @@ Proof.
 Qed.
 
 (** *** ArrowApply law [app_ext]: holds. *)
-(** Transport recovered-relation probes through [pt_eq], keeping the pure
+(** Transport the guards of [appDSLP] through [pt_eq], keeping the pure
     lift universal and avoiding equality reflection for stored arrows. *)
 Lemma app_ext_holds {X A B} :
   Proper (pointwise_relation X
