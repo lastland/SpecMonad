@@ -844,12 +844,14 @@ typing in `DM` at `wpUnder pre post` and a WP `Over` triple one in `DMop` at
 at `aspOver`, and DSLP `Under` one in `DMop` at `dslpUnder`.
 
 The two remaining SP kinds are not typings. A typing in `Dasp_op` at
-`aspUnder pre post` says every start state in `pre` reaches every result in
-`post` (`le_aspUnder`); the ASP `Under` triple asks for some start state per
-result. `no_asp_under_index` shows no index at all has the triple as its
-typings, and `no_dslp_over_index` the same for DSLP `Over`: typings are
-inclusions of relations, so they are closed under intersection, and these
-triples are not. Without state there is one start point and the ASP `Under`
+`aspUnder pre post` says the ASP `Under` triple holds for every precondition
+that meets `pre` (`le_aspUnder`); the triple asks it of `pre` alone.
+`no_asp_under_index` shows no index at all has the triple as its typings: an
+index typed by two computations that reach one result from two different
+start states accepts nothing, since a precondition splits by start state, so
+the computation that reaches nothing is typed there too, and the triple does
+not hold of it. `no_dslp_over_index` is the same for DSLP `Over`, dually.
+Without state there is one start point and the ASP `Under`
 triple is a typing (`triple_under_aspPure`, for a precondition that holds).
 
 `Verification/DivNonDetStExc/DijkstraExamples.v` types one program in each of the eight WP

@@ -22,8 +22,9 @@ Parent: [Verification](../Verification.md). The state setting:
   by `IsMonadMorphism_comp`.
 - [Triples.v](../../../../Code/Verification/DivNonDetSt/Triples.v): WP: the triple of a lifted morphism is
   the base triple at every start state (`spec_holds_wpSt` for any base map,
-  `triple_dwpSt` &c.). SP: the judgement on the base arrow at
-  `(unit * S, A * S)` (`triple_aspSt` &c.); an SP triple does not split
+  `triple_dwpSt` &c.). SP: the judgement on the base reading of the Kleisli
+  arrow `toStateKleisli S m`, at `(unit * S, A * S)` (`triple_aspSt` &c.);
+  an SP triple does not split
   start state by start state. `xSt_read` unfold each triple to the
   outcomes `outSt`.
 - [TriplesTaxonomy.v](../../../../Code/Verification/DivNonDetSt/TriplesTaxonomy.v): Verscht and Kaminski's
