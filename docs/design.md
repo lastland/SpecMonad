@@ -407,12 +407,10 @@ throughout.
 
 ### Relation to `GaloisConnections/GaloisArr.v`
 
-`GaloisConnections/GaloisArr.v` proves four binary connections: `Galois_Rel_PrePost`,
-`Galois_Rel_SPost`, `Galois_WP_PrePost`, and `Galois_RPP_WP`. Its local
-`MonotoneSPost`, `MonotoneWP`, and `WFRelPrePost` subtypes state the required
-constraints. `Galois_Rel_SPost` is an adjunction with monotone transformers,
-not an isomorphism on that entire carrier; the property-only ASP normal form
-in §8 requires the stronger strictness and disjunctivity conditions.
+`GaloisConnections/GaloisArr.v` proves three binary connections: `Galois_Rel_PrePost`
+(between its local post-relation carrier `PredArr` and `PrePostArr`),
+`Galois_WP_PrePost`, and `Galois_RPP_WP`. Its local `MonotoneWP` and
+`WFRelPrePost` subtypes state the required constraints.
 
 The file also proves `gamma_uni_not_monotone`, rejecting one proposed
 SP/validator map. Its existential alternative remains informal discussion.

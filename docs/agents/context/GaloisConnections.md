@@ -34,11 +34,9 @@ stateless Galois edges of the taxonomy go through it.
   monotone `WPure`), with Leibniz equality and reverse pointwise order.
 - [RelPrePostArr.v](../../../Code/GaloisConnections/RelPrePostArr.v) validates Hoare specs; `project_wp`
   compares operations/laws but not every raw validator verdict.
-- [GaloisArr.v](../../../Code/GaloisConnections/GaloisArr.v) refines the raw carriers as `MonotoneWP`,
-  `WFRelPrePost` and `MonotoneSPost` (the last defined in
-  [PTMonadTaxonomy/TransformerRelations.v](../../../Code/PTMonadTaxonomy/TransformerRelations.v)) and
-  proves `Galois_Rel_PrePost`, `Galois_Rel_SPost`, `Galois_WP_PrePost`,
-  `Galois_RPP_WP`. Preserve subtype hypotheses: a relation/SP adjunction does
-  not identify every monotone transformer with relational ASP.
+- [GaloisArr.v](../../../Code/GaloisConnections/GaloisArr.v) defines the post-relation carrier
+  `PredArr`, refines the raw carriers as `MonotoneWP` and `WFRelPrePost`, and
+  proves `Galois_Rel_PrePost` (between `PredArr` and `PrePostArr`),
+  `Galois_WP_PrePost`, `Galois_RPP_WP`.
   `gamma_uni_not_monotone` is an obstruction; the commentary after it is not
   another theorem.
