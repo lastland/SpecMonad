@@ -27,6 +27,7 @@ From Incorrectness.Lib.Monad Require Import
 From Incorrectness.Lib.Monad Require Import
   TransformerLaws.
 
+From Incorrectness.Lib.Arrow Require Import KleisliArrow.
 From Incorrectness.Verification.Generic Require Import Triple.
 From Incorrectness.Verification.DivNonDet Require Import Computation.
 From Incorrectness.Verification.DivNonDet Require Import Morphisms.
@@ -191,54 +192,26 @@ Proof. exact (spec_holds_wpSt_seq (@awlpPure) awlpPure_morphism S m f k P Q0 Pa 
 Theorem triple_aspSt {S A} (m : stdivndNE S A) (k : approxKind)
   (P : S -> Prop) (Q : A * S -> Prop) :
   triple (@aspSt S) m k P Q
-  <-> aspHolds (fun (us : unit * S) r => outSt m (snd us) (Some r)) k
-        (fun us => P (snd us)) Q.
-Proof.
-  refine (pt_holds_forward_iff (getASPArr (aspSt m)) _ k (fun us => P (snd us)) Q _).
-  intro r. split.
-  - intros [us [o [Ho [Hp Hor]]]]. subst o. exists us. exact (conj Hp Ho).
-  - intros [us [Hp Ho]]. exists us, (Some r). exact (conj Ho (conj Hp eq_refl)).
-Qed.
+  <-> aspHolds (aspArr (toStateKleisli S m)) k (fun us => P (snd us)) Q.
+Proof. reflexivity. Qed.
 
 Theorem triple_dslpSt {S A} (m : stdivndNE S A) (k : approxKind)
   (P : S -> Prop) (Q : A * S -> Prop) :
   triple (@dslpSt S) m k P Q
-  <-> dslpHolds (fun (us : unit * S) r => outSt m (snd us) (Some r)) k
-        (fun us => P (snd us)) Q.
-Proof.
-  refine (pt_holds_forward_iff (getDSLPArr (dslpSt m)) _ k (fun us => P (snd us)) Q _).
-  intro r. split.
-  - intros H us Ho. exact (H us (Some r) Ho eq_refl).
-  - intros H us o Ho Hor. subst o. exact (H us Ho).
-Qed.
+  <-> dslpHolds (dslpArr (toStateKleisli S m)) k (fun us => P (snd us)) Q.
+Proof. reflexivity. Qed.
 
 Theorem triple_dspSt {S A} (m : stdivndNE S A) (k : approxKind)
   (P : S -> Prop) (Q : A * S -> Prop) :
   triple (@dspSt S) m k P Q
-  <-> dspHolds (fun (us : unit * S) r => outSt m (snd us) (Some r)) k
-        (fun us => P (snd us)) Q.
-Proof.
-  refine (pt_holds_forward_iff (getDSP (dspSt m)) _ k (fun us => P (snd us)) Q _).
-  intro r. split; intros [Ha Hd]; split.
-  - destruct Ha as [us [o [Ho [Hp Hor]]]]. subst o. exists us. exact (conj Hp Ho).
-  - intros us Ho. exact (Hd us (Some r) Ho eq_refl).
-  - destruct Ha as [us [Hp Ho]]. exists us, (Some r). exact (conj Ho (conj Hp eq_refl)).
-  - intros us o Ho Hor. subst o. exact (Hd us Ho).
-Qed.
+  <-> dspHolds (dspArr (toStateKleisli S m)) k (fun us => P (snd us)) Q.
+Proof. reflexivity. Qed.
 
 Theorem triple_aslpSt {S A} (m : stdivndNE S A) (k : approxKind)
   (P : S -> Prop) (Q : A * S -> Prop) :
   triple (@aslpSt S) m k P Q
-  <-> aslpHolds (fun (us : unit * S) r => outSt m (snd us) (Some r)) k
-        (fun us => P (snd us)) Q.
-Proof.
-  refine (pt_holds_forward_iff (getASLP (aslpSt m)) _ k (fun us => P (snd us)) Q _).
-  intro r. split; (intros [Ha | Hd]; [ left | right ]).
-  - destruct Ha as [us [o [Ho [Hp Hor]]]]. subst o. exists us. exact (conj Hp Ho).
-  - intros us Ho. exact (Hd us (Some r) Ho eq_refl).
-  - destruct Ha as [us [Hp Ho]]. exists us, (Some r). exact (conj Ho (conj Hp eq_refl)).
-  - intros us o Ho Hor. subst o. exact (Hd us Ho).
-Qed.
+  <-> aslpHolds (aslpArr (toStateKleisli S m)) k (fun us => P (snd us)) Q.
+Proof. reflexivity. Qed.
 
 (** *** Composition of ASP and DSLP triples
 
@@ -489,16 +462,16 @@ Proof.
   intro H.
   assert (H1 : triple (@dspSt nat) seqFst Over
                  (fun s => s = 1) (fun r : unit * nat => snd r = 2)).
-  { apply triple_dspSt. intros r [[us [Hus Hr]] _].
+  { apply triple_dspSt. intros r [[us [o [Hr [_ Hor]]]] _]. subst o.
     apply seqFst_out_some in Hr. destruct Hr as [_ ->]. reflexivity. }
   assert (H2 : forall a : unit,
             triple (@dspSt nat) (seqSnd a) Over
               (fun s => s = 2) (fun _ : unit * nat => False)).
-  { intros []. apply triple_dspSt. intros r [[us [Hus Hr]] Hall].
+  { intros []. apply triple_dspSt. intros r [[us [o [Hr [_ Hor]]]] Hall]. subst o.
     apply seqSnd_out_some in Hr. destruct Hr as [_ ->].
     assert (H3 : outSt (seqSnd tt) 3 (Some (tt, 4)))
       by (apply seqSnd_out_some; split; [ right; reflexivity | reflexivity ]).
-    pose proof (Hall (tt, 3) H3) as Hbad. cbn in Hbad. discriminate Hbad. }
+    pose proof (Hall (tt, 3) _ H3 eq_refl) as Hbad. cbn in Hbad. discriminate Hbad. }
   assert (Hs : seq_side_fwd (fun (a : unit) (s : nat) => (a, s)) Over
                  (fun r : unit * nat => snd r = 2) (fun (_ : unit) (s : nat) => s = 2))
     by (intros a s Hq; exact Hq).
@@ -506,9 +479,10 @@ Proof.
                 (fun s => s = 1) (fun r : unit * nat => snd r = 2)
                 (fun (_ : unit) s => s = 2) (fun _ : unit * nat => False) H1 H2 Hs).
   rewrite triple_dspSt in H. apply (H (tt, 4)). split.
-  - exists (tt, 1). split; [ reflexivity |].
+  - exists (tt, 1), (Some (tt, 4)). split; [| exact (conj eq_refl eq_refl) ].
     apply seqSeq_out_some. split; reflexivity.
-  - intros us Hr. apply seqSeq_out_some in Hr. exact (proj1 Hr).
+  - intros us o Hr Hor. subst o.
+    exact (proj1 (proj1 (seqSeq_out_some (snd us) (tt, 4)) Hr)).
 Qed.
 
 (** Figure 2(b): the same two programs with every predicate negated, which
@@ -527,16 +501,16 @@ Proof.
   assert (H1 : triple (@aslpSt nat) seqFst Under
                  (fun s => s <> 1) (fun r : unit * nat => snd r <> 2)).
   { apply triple_aslpSt. intros r Hq. right.
-    intros us Hr. apply seqFst_out_some in Hr. destruct Hr as [_ ->].
+    intros us o Hr Hor. subst o. apply seqFst_out_some in Hr. destruct Hr as [_ ->].
     exfalso. apply Hq. reflexivity. }
   assert (H2 : forall a : unit,
             triple (@aslpSt nat) (seqSnd a) Under
               (fun s => s <> 2) (fun _ : unit * nat => True)).
   { intros []. apply triple_aslpSt. intros [[] n] _.
     destruct n as [|[|[|[|[|k]]]]];
-      try (right; intros us Hr; apply seqSnd_out_some in Hr;
+      try (right; intros us o Hr Hor; subst o; apply seqSnd_out_some in Hr;
            destruct Hr as [_ Hr4]; discriminate Hr4).
-    left. exists (tt, 3). split; [ discriminate |].
+    left. exists (tt, 3), (Some (tt, 4)). split; [| split; [ discriminate | reflexivity ] ].
     apply seqSnd_out_some. split; [ right; reflexivity | reflexivity ]. }
   assert (Hs : seq_side_fwd (fun (a : unit) (s : nat) => (a, s)) Under
                  (fun r : unit * nat => snd r <> 2) (fun (_ : unit) (s : nat) => s <> 2))
@@ -545,9 +519,9 @@ Proof.
                 (fun s => s <> 1) (fun r : unit * nat => snd r <> 2)
                 (fun (_ : unit) s => s <> 2) (fun _ : unit * nat => True) H1 H2 Hs).
   rewrite triple_aslpSt in H.
-  destruct (H (tt, 4) I) as [[us [Hne Hr]] | Hall].
-  - apply seqSeq_out_some in Hr. exact (Hne (proj1 Hr)).
-  - refine (Hall (tt, 1) _ eq_refl). apply seqSeq_out_some. split; reflexivity.
+  destruct (H (tt, 4) I) as [[us [o [Hr [Hne Hor]]]] | Hall].
+  - subst o. exact (Hne (proj1 (proj1 (seqSeq_out_some (snd us) (tt, 4)) Hr))).
+  - refine (Hall (tt, 1) _ _ eq_refl eq_refl). apply seqSeq_out_some. split; reflexivity.
 Qed.
 
 (* ================================================================= *)

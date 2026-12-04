@@ -53,71 +53,29 @@ From Incorrectness.Verification.DivNonDet Require Import Morphisms.
   spec_read := fun w : ASLP A => Forward (getASLP w)
 |}.
 
-(** Two forward transformers that agree at [P] have the same triples at
-    [P]. *)
-Lemma pt_holds_forward_iff {X Y} (t t' : (X -> Prop) -> Y -> Prop)
-  (k : approxKind) (P : X -> Prop) (Q : Y -> Prop) :
-  (forall y, t P y <-> t' P y) ->
-  pt_holds (Forward t) k P Q <-> pt_holds (Forward t') k P Q.
-Proof.
-  intro E. destruct k; split; intros H y Hy.
-  - exact (proj1 (E y) (H y Hy)).
-  - exact (proj2 (E y) (H y Hy)).
-  - exact (H y (proj2 (E y) Hy)).
-  - exact (H y (proj1 (E y) Hy)).
-Qed.
-
 (** One base arrow, three pairs of indices. *)
 Theorem triple_aspPure {A} (d : divndNE A) (k : approxKind)
   (P : unit -> Prop) (Q : A -> Prop) :
-  triple (@aspPure) d k P Q
-  <-> aspHolds (fun (_ : unit) a => unOptionT (getNE d) (Some a)) k P Q.
-Proof.
-  refine (pt_holds_forward_iff (getASPArr (aspPure d)) _ k P Q _).
-  intro a. split.
-  - intros [u [o [Ho [Hp Hoa]]]]. subst o. exists u. exact (conj Hp Ho).
-  - intros [u [Hp Ho]]. exists u, (Some a). exact (conj Ho (conj Hp eq_refl)).
-Qed.
+  triple (@aspPure) d k P Q <-> aspHolds (aspArr (fun _ : unit => d)) k P Q.
+Proof. reflexivity. Qed.
 
 (** One base arrow, three pairs of indices. *)
 Theorem triple_dslpPure {A} (d : divndNE A) (k : approxKind)
   (P : unit -> Prop) (Q : A -> Prop) :
-  triple (@dslpPure) d k P Q
-  <-> dslpHolds (fun (_ : unit) a => unOptionT (getNE d) (Some a)) k P Q.
-Proof.
-  refine (pt_holds_forward_iff (getDSLPArr (dslpPure d)) _ k P Q _).
-  intro a. split.
-  - intros H u Ho. exact (H u (Some a) Ho eq_refl).
-  - intros H u o Ho Hoa. subst o. exact (H u Ho).
-Qed.
+  triple (@dslpPure) d k P Q <-> dslpHolds (dslpArr (fun _ : unit => d)) k P Q.
+Proof. reflexivity. Qed.
 
 (** One base arrow, three pairs of indices. *)
 Theorem triple_dspPure {A} (d : divndNE A) (k : approxKind)
   (P : unit -> Prop) (Q : A -> Prop) :
-  triple (@dspPure) d k P Q
-  <-> dspHolds (fun (_ : unit) a => unOptionT (getNE d) (Some a)) k P Q.
-Proof.
-  refine (pt_holds_forward_iff (getDSP (dspPure d)) _ k P Q _).
-  intro a. split; intros [Ha Hd]; split.
-  - destruct Ha as [u [o [Ho [Hp Hoa]]]]. subst o. exists u. exact (conj Hp Ho).
-  - intros u Ho. exact (Hd u (Some a) Ho eq_refl).
-  - destruct Ha as [u [Hp Ho]]. exists u, (Some a). exact (conj Ho (conj Hp eq_refl)).
-  - intros u o Ho Hoa. subst o. exact (Hd u Ho).
-Qed.
+  triple (@dspPure) d k P Q <-> dspHolds (dspArr (fun _ : unit => d)) k P Q.
+Proof. reflexivity. Qed.
 
 (** One base arrow, three pairs of indices. *)
 Theorem triple_aslpPure {A} (d : divndNE A) (k : approxKind)
   (P : unit -> Prop) (Q : A -> Prop) :
-  triple (@aslpPure) d k P Q
-  <-> aslpHolds (fun (_ : unit) a => unOptionT (getNE d) (Some a)) k P Q.
-Proof.
-  refine (pt_holds_forward_iff (getASLP (aslpPure d)) _ k P Q _).
-  intro a. split; (intros [Ha | Hd]; [ left | right ]).
-  - destruct Ha as [u [o [Ho [Hp Hoa]]]]. subst o. exists u. exact (conj Hp Ho).
-  - intros u Ho. exact (Hd u (Some a) Ho eq_refl).
-  - destruct Ha as [u [Hp Ho]]. exists u, (Some a). exact (conj Ho (conj Hp eq_refl)).
-  - intros u o Ho Hoa. subst o. exact (Hd u Ho).
-Qed.
+  triple (@aslpPure) d k P Q <-> aslpHolds (aslpArr (fun _ : unit => d)) k P Q.
+Proof. reflexivity. Qed.
 
 (* ================================================================= *)
 (** * The eight readings, in terms of the outcomes                    *)

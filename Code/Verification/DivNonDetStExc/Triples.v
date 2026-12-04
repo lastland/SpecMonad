@@ -25,6 +25,7 @@ From Incorrectness.Lib.Monad Require Import
 From Incorrectness.Lib.Monad Require Import
   TransformerLaws.
 
+From Incorrectness.Lib.Arrow Require Import KleisliArrow.
 From Incorrectness.Verification.Generic Require Import Triple.
 From Incorrectness.Verification.DivNonDet Require Import Computation.
 From Incorrectness.Verification.DivNonDet Require Import Morphisms.
@@ -109,54 +110,26 @@ Proof. exact (spec_holds_wpStExc (@awlpPure) S m k P Q). Qed.
 Theorem triple_aspStExc {S A} (m : stdivexcndNE S A) (k : approxKind)
   (P : S -> Prop) (Q : option (A * S) -> Prop) :
   triple (@aspStExc S) m k P Q
-  <-> aspHolds (fun (us : unit * S) o => outStExc m (snd us) (Some o)) k
-        (fun us => P (snd us)) Q.
-Proof.
-  refine (pt_holds_forward_iff (getASPArr (aspStExc m)) _ k (fun us => P (snd us)) Q _).
-  intro r. split.
-  - intros [us [o [Ho [Hp Hor]]]]. subst o. exists us. exact (conj Hp Ho).
-  - intros [us [Hp Ho]]. exists us, (Some r). exact (conj Ho (conj Hp eq_refl)).
-Qed.
+  <-> aspHolds (aspArr (toStateExcKleisli S m)) k (fun us => P (snd us)) Q.
+Proof. reflexivity. Qed.
 
 Theorem triple_dslpStExc {S A} (m : stdivexcndNE S A) (k : approxKind)
   (P : S -> Prop) (Q : option (A * S) -> Prop) :
   triple (@dslpStExc S) m k P Q
-  <-> dslpHolds (fun (us : unit * S) o => outStExc m (snd us) (Some o)) k
-        (fun us => P (snd us)) Q.
-Proof.
-  refine (pt_holds_forward_iff (getDSLPArr (dslpStExc m)) _ k (fun us => P (snd us)) Q _).
-  intro r. split.
-  - intros H us Ho. exact (H us (Some r) Ho eq_refl).
-  - intros H us o Ho Hor. subst o. exact (H us Ho).
-Qed.
+  <-> dslpHolds (dslpArr (toStateExcKleisli S m)) k (fun us => P (snd us)) Q.
+Proof. reflexivity. Qed.
 
 Theorem triple_dspStExc {S A} (m : stdivexcndNE S A) (k : approxKind)
   (P : S -> Prop) (Q : option (A * S) -> Prop) :
   triple (@dspStExc S) m k P Q
-  <-> dspHolds (fun (us : unit * S) o => outStExc m (snd us) (Some o)) k
-        (fun us => P (snd us)) Q.
-Proof.
-  refine (pt_holds_forward_iff (getDSP (dspStExc m)) _ k (fun us => P (snd us)) Q _).
-  intro r. split; intros [Ha Hd]; split.
-  - destruct Ha as [us [o [Ho [Hp Hor]]]]. subst o. exists us. exact (conj Hp Ho).
-  - intros us Ho. exact (Hd us (Some r) Ho eq_refl).
-  - destruct Ha as [us [Hp Ho]]. exists us, (Some r). exact (conj Ho (conj Hp eq_refl)).
-  - intros us o Ho Hor. subst o. exact (Hd us Ho).
-Qed.
+  <-> dspHolds (dspArr (toStateExcKleisli S m)) k (fun us => P (snd us)) Q.
+Proof. reflexivity. Qed.
 
 Theorem triple_aslpStExc {S A} (m : stdivexcndNE S A) (k : approxKind)
   (P : S -> Prop) (Q : option (A * S) -> Prop) :
   triple (@aslpStExc S) m k P Q
-  <-> aslpHolds (fun (us : unit * S) o => outStExc m (snd us) (Some o)) k
-        (fun us => P (snd us)) Q.
-Proof.
-  refine (pt_holds_forward_iff (getASLP (aslpStExc m)) _ k (fun us => P (snd us)) Q _).
-  intro r. split; (intros [Ha | Hd]; [ left | right ]).
-  - destruct Ha as [us [o [Ho [Hp Hor]]]]. subst o. exists us. exact (conj Hp Ho).
-  - intros us Ho. exact (Hd us (Some r) Ho eq_refl).
-  - destruct Ha as [us [Hp Ho]]. exists us, (Some r). exact (conj Ho (conj Hp eq_refl)).
-  - intros us o Ho Hor. subst o. exact (Hd us Ho).
-Qed.
+  <-> aslpHolds (aslpArr (toStateExcKleisli S m)) k (fun us => P (snd us)) Q.
+Proof. reflexivity. Qed.
 
 (* ================================================================= *)
 (** * The twenty-four readings, in terms of the outcomes              *)
