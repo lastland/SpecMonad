@@ -5,10 +5,10 @@
     morphism into a target and at arbitrary indices.  Triples are typings
     where the two say the same: a WP [Under] triple is a typing in [DM] and
     a WP [Over] triple one in [DMop]; ASP [Over] is a typing in [DM] and
-    DSLP [Under] one in [DMop].  For ASP [Under] and DSLP [Over], a typing is
-    an inclusion of relations, and the indices one would like to use give
-    more than the triple.  The instances and the negative results are in
-    [DivNonDet/Typings.v], [DivNonDetSt/Typings.v] and [DivNonDetStExc/Typings.v]. *)
+    DSLP [Under] one in [DMop].  For ASP [Under] and DSLP [Over], the
+    indices one would like to use give more than the triple.  The instances
+    and the negative results are in [DivNonDet/Typings.v],
+    [DivNonDetSt/Typings.v] and [DivNonDetStExc/Typings.v]. *)
 
 From Coq Require Import Morphisms RelationClasses Relation_Definitions
   Classical_Prop.
@@ -44,156 +44,169 @@ Qed.
 
 (** ** SP
 
-    The index of a pre- and a postcondition is the arrow of a relation, at
-    any pair of indices: for ASP [Over], the relation that sends a start
-    point in the precondition into the postcondition; for DSLP [Under], the
-    one that sends into the postcondition only from the precondition.  The
-    three levels are this one statement at three pairs of indices.
+    The index of a pre- and a postcondition, at any pair of indices, is the
+    paper's embedding: [pp2asp_over] for ASP [Over], which accepts a result
+    at [p] when [p] holds at a start point that is outside [pre] or from
+    which the result is in [post]; [pp2dslp_under] for DSLP [Under], which
+    accepts a result at [p] when [p] holds at every start point that is in
+    [pre] whenever the result is in [post].  The three levels are this one
+    statement at three pairs of indices.
 
     The other SP kinds are not typings in these orders: an ASP [Under]
     triple asks for some start point per result, while the order compares
     at every precondition. *)
 
-Definition aspOver {X Y} (P : X -> Prop) (Q : Y -> Prop) : ASPArr X Y :=
-  relASP (fun x y => P x -> Q y).
+Local Obligation Tactic := idtac.
 
-Definition dslpUnder {X Y} (P : X -> Prop) (Q : Y -> Prop) : DSLPArr X Y :=
-  relDSLP (fun x y => Q y -> P x).
-
-Lemma le_aspOver {X Y} (w : ASPArr X Y) (P : X -> Prop) (Q : Y -> Prop) :
-  (forall y, getASPArr w P y -> Q y)
-  <-> (forall P' y, getASPArr w P' y -> getASPArr (aspOver P Q) P' y).
-Proof.
-  split.
-  - intros H P' y Hw.
-    destruct (proj1 (get_aspRel w P' y) Hw) as [x [Hx Hr]].
-    exists x. split; [ exact Hx |]. intro HP. apply H.
-    exact (proj2 (get_aspRel w P y) (ex_intro _ x (conj HP Hr))).
-  - intros H y Hw. destruct (H P y Hw) as [x [HP HQ]]. exact (HQ HP).
+#[program] Definition aspOver {X Y} (pre : X -> Prop) (post : Y -> Prop)
+  : ASPArr X Y :=
+  fun p r => exists s, p s /\ (pre s -> post r).
+Next Obligation.
+  intros X Y pre post. split; [| split ].
+  - intros p q Hpq r [s [Hp Hs]]. exists s. exact (conj (Hpq s Hp) Hs).
+  - intros r [s [[] _]].
+  - intros I _ p r. split.
+    + intros [s [[i Hi] Hs]]. exists i, s. exact (conj Hi Hs).
+    + intros [i [s [Hi Hs]]]. exists s. split; [ exists i; exact Hi | exact Hs ].
 Qed.
 
-Lemma le_dslpUnder {X Y} (w : DSLPArr X Y) (P : X -> Prop) (Q : Y -> Prop) :
-  (forall y, Q y -> getDSLPArr w P y)
-  <-> (forall P' y, getDSLPArr (dslpUnder P Q) P' y -> getDSLPArr w P' y).
+#[program] Definition dslpUnder {X Y} (pre : X -> Prop) (post : Y -> Prop)
+  : DSLPArr X Y :=
+  fun p r => forall s, (post r -> pre s) -> p s.
+Next Obligation.
+  intros X Y pre post. split; [| split ].
+  - intros p q Hpq r H s Hs. exact (Hpq s (H s Hs)).
+  - intros r s _. exact I.
+  - intros I _ p r. split.
+    + intros H i s Hs. exact (H s Hs i).
+    + intros H s Hs i. exact (H i s Hs).
+Qed.
+
+(** From the triple to the typing, the start point is the index of an
+    accepted member of a family that covers [p]: at [s] in [p], the
+    predicate that is [pre] when [s] is in [pre]. *)
+Lemma le_aspOver {X Y} (w : ASPArr X Y) (pre : X -> Prop) (post : Y -> Prop) :
+  (forall r, getASPArr w pre r -> post r)
+  <-> (forall p r, getASPArr w p r -> getASPArr (aspOver pre post) p r).
 Proof.
   split.
-  - intros H P' y Ht. apply (proj2 (get_dslpRel w P' y)). intros x Hr.
-    refine (Ht x _). intro HQ.
-    exact (proj1 (get_dslpRel w P y) (H y HQ) x Hr).
-  - intros H y HQ. apply (H P y). intros x Hx. exact (Hx HQ).
+  - intros H p r Hw.
+    assert (Hj : getASPArr w (fun s => exists i : {x | p x}, pre (proj1_sig i) -> pre s) r).
+    { revert Hw. apply getASPArr_mono. intros s Hs. exists (exist _ s Hs). exact (fun Hp => Hp). }
+    destruct (proj1 (getASPArr_exists w (fun (i : {x | p x}) s => pre (proj1_sig i) -> pre s) r)
+                Hj) as [[s Hs] Hi].
+    exists s. split; [ exact Hs |]. intro Hp. apply H.
+    revert Hi. apply getASPArr_mono. intros s' Hs'. exact (Hs' Hp).
+  - intros H r Hw. destruct (H pre r Hw) as [s [Hp Hs]]. exact (Hs Hp).
+Qed.
+
+(** From the triple to the typing, [w] accepts the meet of [pre] over the
+    proofs of [post r]. *)
+Lemma le_dslpUnder {X Y} (w : DSLPArr X Y) (pre : X -> Prop) (post : Y -> Prop) :
+  (forall r, post r -> getDSLPArr w pre r)
+  <-> (forall p r, getDSLPArr (dslpUnder pre post) p r -> getDSLPArr w p r).
+Proof.
+  split.
+  - intros H p r Hu.
+    refine (getDSLPArr_mono w (fun s => post r -> pre s) p r Hu _).
+    exact (proj2 (getDSLPArr_forall w (fun (_ : post r) s => pre s) r) (H r)).
+  - intros H r Hr. apply (H pre r). intros s Hs. exact (Hs Hr).
 Qed.
 
 (* ================================================================= *)
 (** * ASP [Under] and DSLP [Over] are not typings                     *)
 (* ================================================================= *)
 
-(** ** A typing is an inclusion of relations
-
-    Whatever the index, a typing in [DMop] for ASP, and one in [DM] for
-    DSLP, says that the relation the index denotes is included in the
-    relation of the computation: the order leaves nothing else to look
-    at. *)
-
-Lemma le_relASP {X Y} (w : ASPArr X Y) (R : X -> Y -> Prop) :
-  (forall P y, getASPArr w P y -> getASPArr (relASP R) P y)
-  <-> (forall x y, aspRel w x y -> R x y).
-Proof.
-  split.
-  - intros H x y Hw.
-    destruct (H (fun z => z = x) y Hw) as [x' [E Hr]]. subst x'. exact Hr.
-  - intros H P y Hw. destruct (proj1 (get_aspRel w P y) Hw) as [x [Hp Hr]].
-    exists x. exact (conj Hp (H x y Hr)).
-Qed.
-
-Lemma relDSLP_le {X Y} (R : X -> Y -> Prop) (w : DSLPArr X Y) :
-  (forall P y, getDSLPArr (relDSLP R) P y -> getDSLPArr w P y)
-  <-> (forall x y, dslpRel w x y -> R x y).
-Proof.
-  split.
-  - intros H x y Hw.
-    exact (proj1 (get_dslpRel w (fun x' => R x' y) y)
-             (H (fun x' => R x' y) y (fun a Ha => Ha)) x Hw).
-  - intros H P y Ht. apply (proj2 (get_dslpRel w P y)).
-    intros x Hr. exact (Ht x (H x y Hr)).
-Qed.
-
 (** ** The indices one would like to use
 
-    For ASP [Under], the arrow of the relation between the precondition and
-    the postcondition; for DSLP [Over], that between their complements. *)
+    For ASP [Under], the transformer that accepts every result in [post]
+    at every [p] that meets [pre]; for DSLP [Over], the one that accepts a
+    result outside [post] only at a [p] that contains the complement of
+    [pre].  No index has these triples as its typings
+    ([no_asp_under_index], [no_dslp_over_index] in
+    [DivNonDetSt/Typings.v]). *)
 
-Definition aspUnder {X Y} (P : X -> Prop) (Q : Y -> Prop) : ASPArr X Y :=
-  relASP (fun x y => P x /\ Q y).
-
-Definition dslpOver {X Y} (P : X -> Prop) (Q : Y -> Prop) : DSLPArr X Y :=
-  relDSLP (fun x y => ~ P x /\ ~ Q y).
-
-(** A typing at these indices says that EVERY start point in the
-    precondition reaches EVERY result in the postcondition (for DSLP: every
-    start point outside reaches every result outside). *)
-Lemma le_aspUnder {X Y} (P : X -> Prop) (Q : Y -> Prop) (R : X -> Y -> Prop) :
-  (forall P' y, getASPArr (aspUnder P Q) P' y -> getASPArr (relASP R) P' y)
-  <-> (forall x y, P x -> Q y -> R x y).
-Proof.
-  etransitivity; [ exact (le_relASP (aspUnder P Q) R) |].
-  split.
-  - intros H x y HP HQ.
-    exact (H x y (proj2 (aspRel_ofRel (fun x y => P x /\ Q y) x y)
-                    (conj HP HQ))).
-  - intros H x y Hw.
-    destruct (proj1 (aspRel_ofRel (fun x y => P x /\ Q y) x y) Hw) as [HP HQ].
-    exact (H x y HP HQ).
+#[program] Definition aspUnder {X Y} (pre : X -> Prop) (post : Y -> Prop)
+  : ASPArr X Y :=
+  fun p r => exists s, p s /\ pre s /\ post r.
+Next Obligation.
+  intros X Y pre post. split; [| split ].
+  - intros p q Hpq r [s [Hp Hs]]. exists s. exact (conj (Hpq s Hp) Hs).
+  - intros r [s [[] _]].
+  - intros I _ p r. split.
+    + intros [s [[i Hi] Hs]]. exists i, s. exact (conj Hi Hs).
+    + intros [i [s [Hi Hs]]]. exists s. split; [ exists i; exact Hi | exact Hs ].
 Qed.
 
-Lemma dslpOver_le {X Y} (P : X -> Prop) (Q : Y -> Prop) (R : X -> Y -> Prop) :
-  (forall P' y, getDSLPArr (relDSLP R) P' y -> getDSLPArr (dslpOver P Q) P' y)
-  <-> (forall x y, ~ P x -> ~ Q y -> R x y).
-Proof.
-  etransitivity; [ exact (relDSLP_le R (dslpOver P Q)) |].
-  split.
-  - intros H x y HP HQ.
-    exact (H x y (proj2 (dslpRel_ofRel (fun x y => ~ P x /\ ~ Q y) x y)
-                    (conj HP HQ))).
-  - intros H x y Hw.
-    destruct (proj1 (dslpRel_ofRel (fun x y => ~ P x /\ ~ Q y) x y) Hw)
-      as [HP HQ].
-    exact (H x y HP HQ).
+#[program] Definition dslpOver {X Y} (pre : X -> Prop) (post : Y -> Prop)
+  : DSLPArr X Y :=
+  fun p r => forall s, ~ pre s /\ ~ post r -> p s.
+Next Obligation.
+  intros X Y pre post. split; [| split ].
+  - intros p q Hpq r H s Hs. exact (Hpq s (H s Hs)).
+  - intros r s _. exact I.
+  - intros I _ p r. split.
+    + intros H i s Hs. exact (H s Hs i).
+    + intros H s Hs i. exact (H i s Hs).
 Qed.
 
-(** That is stronger than the triple, which asks for SOME start point per
-    result.  The typing gives the triple as soon as the precondition (for
-    DSLP: its complement) is inhabited; the converse fails. *)
-Lemma aspUnder_typing_triple {X Y} (P : X -> Prop) (Q : Y -> Prop)
-  (R : X -> Y -> Prop) :
-  (exists x, P x) -> (forall x y, P x -> Q y -> R x y) ->
-  forall y, Q y -> getASPArr (relASP R) P y.
-Proof. intros [x HP] H y HQ. exists x. exact (conj HP (H x y HP HQ)). Qed.
-
-Lemma dslpOver_typing_triple {X Y} (P : X -> Prop) (Q : Y -> Prop)
-  (R : X -> Y -> Prop) :
-  (exists x, ~ P x) -> (forall x y, ~ P x -> ~ Q y -> R x y) ->
-  forall y, getDSLPArr (relDSLP R) P y -> Q y.
+(** A typing at these indices is the triple at more preconditions than
+    [pre]: for ASP, every result in [post] is accepted at every
+    precondition that meets [pre]; for DSLP, a result outside [post] is
+    accepted only at preconditions that contain the complement of [pre]. *)
+Lemma le_aspUnder {X Y} (w : ASPArr X Y) (pre : X -> Prop) (post : Y -> Prop) :
+  (forall p r, getASPArr (aspUnder pre post) p r -> getASPArr w p r)
+  <-> (forall p, (exists s, p s /\ pre s) -> forall r, post r -> getASPArr w p r).
 Proof.
-  intros [x HP] H y Hd. apply NNPP. intro HQ.
-  exact (HP (Hd x (H x y HP HQ))).
+  split.
+  - intros H p [s [Hp Hs]] r Hr. apply H. exists s. exact (conj Hp (conj Hs Hr)).
+  - intros H p r [s [Hp [Hs Hr]]]. exact (H p (ex_intro _ s (conj Hp Hs)) r Hr).
+Qed.
+
+Lemma dslpOver_le {X Y} (w : DSLPArr X Y) (pre : X -> Prop) (post : Y -> Prop) :
+  (forall p r, getDSLPArr w p r -> getDSLPArr (dslpOver pre post) p r)
+  <-> (forall r, ~ post r -> forall p, getDSLPArr w p r -> forall s, ~ pre s -> p s).
+Proof.
+  split.
+  - intros H r Hr p Hw s Hs. exact (H p r Hw s (conj Hs Hr)).
+  - intros H p r Hw s [Hs Hr]. exact (H r Hr p Hw s Hs).
+Qed.
+
+(** That is more than the triple, which is the case [p = pre].  The typing
+    gives the triple as soon as [pre] (for DSLP: its complement) is
+    inhabited; the converse fails. *)
+Lemma aspUnder_typing_triple {X Y} (w : ASPArr X Y)
+  (pre : X -> Prop) (post : Y -> Prop) :
+  (exists s, pre s) ->
+  (forall p r, getASPArr (aspUnder pre post) p r -> getASPArr w p r) ->
+  forall r, post r -> getASPArr w pre r.
+Proof.
+  intros [s Hs] H r Hr. apply H. exists s. exact (conj Hs (conj Hs Hr)).
+Qed.
+
+Lemma dslpOver_typing_triple {X Y} (w : DSLPArr X Y)
+  (pre : X -> Prop) (post : Y -> Prop) :
+  (exists s, ~ pre s) ->
+  (forall p r, getDSLPArr w p r -> getDSLPArr (dslpOver pre post) p r) ->
+  forall r, getDSLPArr w pre r -> post r.
+Proof.
+  intros [s Hs] H r Hw. apply NNPP. intro Hr. exact (Hs (H pre r Hw s (conj Hs Hr))).
 Qed.
 
 (** ** Without state the ASP [Under] triple is a typing
 
-    At the input [unit] there is one start point, so "some start point in
-    the precondition" and "every start point in the precondition" say the
-    same once the precondition holds.  This is all the statement uses: it
-    is about any ASP element at unit input, and it is what fails with
-    state. *)
+    At the input [unit] there is one start point, so a precondition that
+    meets [pre] contains it, and is no smaller than [pre].  This is all the
+    statement uses: it is about any ASP element at unit input, and it is
+    what fails with state. *)
 Lemma le_aspUnder_unit {Y} (w : ASPArr unit Y)
-  (P : unit -> Prop) (Q : Y -> Prop) :
-  P tt ->
-  ((forall y, Q y -> getASPArr w P y)
-   <-> (forall P' y, getASPArr (aspUnder P Q) P' y -> getASPArr w P' y)).
+  (pre : unit -> Prop) (post : Y -> Prop) :
+  pre tt ->
+  ((forall r, post r -> getASPArr w pre r)
+   <-> (forall p r, getASPArr (aspUnder pre post) p r -> getASPArr w p r)).
 Proof.
   intro Hp. split.
-  - intros H P' y [[] [HP' [_ HQ]]].
-    destruct (proj1 (get_aspRel w P y) (H y HQ)) as [[] [_ Hr]].
-    exact (proj2 (get_aspRel w P' y) (ex_intro _ tt (conj HP' Hr))).
-  - intros H y HQ. apply (H P y). exists tt. exact (conj Hp (conj Hp HQ)).
+  - intros H p r [[] [Hs [_ Hr]]].
+    refine (getASPArr_mono w pre p r _ (H r Hr)). intros [] _. exact Hs.
+  - intros H r Hr. apply (H pre r). exists tt. exact (conj Hp (conj Hp Hr)).
 Qed.
