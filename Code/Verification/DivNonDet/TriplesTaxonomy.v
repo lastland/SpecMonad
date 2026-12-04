@@ -133,7 +133,8 @@ Theorem PartCorr_galois_asp_over_pure {A} (d : divndNE A)
   PartCorr b d c <-> triple (@aspPure) d Over b c.
 Proof.
   rewrite triple_aspPure. cbn. split.
-  - intros H a [u [Hb Ha]]. exact (proj1 (galois_slice_dwlpPure d c) (H u Hb) a Ha).
+  - intros H a [u [o [Ho [Hb Hoa]]]]. subst o.
+    exact (proj1 (galois_slice_dwlpPure d c) (H u Hb) a Ho).
   - intros H u Hb. apply (proj2 (galois_slice_dwlpPure d c)).
-    intros a Ha. exact (H a (ex_intro _ u (conj Hb Ha))).
+    intros a Ha. exact (H a (ex_intro _ u (ex_intro _ (Some a) (conj Ha (conj Hb eq_refl))))).
 Qed.

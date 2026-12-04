@@ -14,6 +14,7 @@ From Incorrectness.WP Require Import
 
 From Incorrectness.PTMonadTaxonomy Require Import
   MonadTaxonomy.
+From Incorrectness.Lib.Arrow Require Import KleisliArrow.
 From Incorrectness.Verification.Generic Require Import Triple.
 From Incorrectness.Verification.Generic Require Import TripleTaxonomy.
 From Incorrectness.Verification.DivNonDet Require Import Computation.
@@ -85,8 +86,7 @@ Section DiagramExc.
   Context {S A : Type} (m : stdivexcndNE S A)
     (b : S -> Prop) (c : option (A * S) -> Prop).
 
-  Local Notation R :=
-    (fun (us : unit * S) (o : option (A * S)) => outStExc m (snd us) (Some o)).
+  Local Notation f := (toStateExcKleisli S m).
 
   (** ** WP implications *)
 
@@ -186,7 +186,7 @@ Section DiagramExc.
     triple (@aslpStExc S) m Over b c -> triple (@aspStExc S) m Over b c.
   Proof.
     intro H. apply (proj2 (triple_aspStExc m Over b c)).
-    exact (pt_holds_incl_over _ _ _ _ (asp_incl_aslp R)
+    exact (pt_holds_incl_over _ _ _ _ (asp_incl_aslp (aspArr f) (dslpArr f) (aslpArr f) (fun _ _ => iff_refl _))
              (proj1 (triple_aslpStExc m Over b c) H)).
   Qed.
 
@@ -194,7 +194,7 @@ Section DiagramExc.
     triple (@aslpStExc S) m Over b c -> triple (@dslpStExc S) m Over b c.
   Proof.
     intro H. apply (proj2 (triple_dslpStExc m Over b c)).
-    exact (pt_holds_incl_over _ _ _ _ (dslp_incl_aslp R)
+    exact (pt_holds_incl_over _ _ _ _ (dslp_incl_aslp (aspArr f) (dslpArr f) (aslpArr f) (fun _ _ => iff_refl _))
              (proj1 (triple_aslpStExc m Over b c) H)).
   Qed.
 
@@ -202,7 +202,7 @@ Section DiagramExc.
     triple (@aspStExc S) m Over b c -> triple (@dspStExc S) m Over b c.
   Proof.
     intro H. apply (proj2 (triple_dspStExc m Over b c)).
-    exact (pt_holds_incl_over _ _ _ _ (dsp_incl_asp R)
+    exact (pt_holds_incl_over _ _ _ _ (dsp_incl_asp (aspArr f) (dslpArr f) (dspArr f) (fun _ _ => iff_refl _))
              (proj1 (triple_aspStExc m Over b c) H)).
   Qed.
 
@@ -210,7 +210,7 @@ Section DiagramExc.
     triple (@dslpStExc S) m Over b c -> triple (@dspStExc S) m Over b c.
   Proof.
     intro H. apply (proj2 (triple_dspStExc m Over b c)).
-    exact (pt_holds_incl_over _ _ _ _ (dsp_incl_dslp R)
+    exact (pt_holds_incl_over _ _ _ _ (dsp_incl_dslp (aspArr f) (dslpArr f) (dspArr f) (fun _ _ => iff_refl _))
              (proj1 (triple_dslpStExc m Over b c) H)).
   Qed.
 
@@ -218,7 +218,7 @@ Section DiagramExc.
     DemIncorr b m c -> PartIncorr b m c.
   Proof.
     intro H. apply (proj2 (triple_dslpStExc m Under b c)).
-    exact (pt_holds_incl_under _ _ _ _ (dsp_incl_dslp R)
+    exact (pt_holds_incl_under _ _ _ _ (dsp_incl_dslp (aspArr f) (dslpArr f) (dspArr f) (fun _ _ => iff_refl _))
              (proj1 (triple_dspStExc m Under b c) H)).
   Qed.
 
@@ -226,7 +226,7 @@ Section DiagramExc.
     DemIncorr b m c -> IncorrLogic b m c.
   Proof.
     intro H. apply (proj2 (triple_aspStExc m Under b c)).
-    exact (pt_holds_incl_under _ _ _ _ (dsp_incl_asp R)
+    exact (pt_holds_incl_under _ _ _ _ (dsp_incl_asp (aspArr f) (dslpArr f) (dspArr f) (fun _ _ => iff_refl _))
              (proj1 (triple_dspStExc m Under b c) H)).
   Qed.
 
@@ -234,7 +234,7 @@ Section DiagramExc.
     PartIncorr b m c -> AngPartIncorr b m c.
   Proof.
     intro H. apply (proj2 (triple_aslpStExc m Under b c)).
-    exact (pt_holds_incl_under _ _ _ _ (dslp_incl_aslp R)
+    exact (pt_holds_incl_under _ _ _ _ (dslp_incl_aslp (aspArr f) (dslpArr f) (aslpArr f) (fun _ _ => iff_refl _))
              (proj1 (triple_dslpStExc m Under b c) H)).
   Qed.
 
@@ -242,7 +242,7 @@ Section DiagramExc.
     IncorrLogic b m c -> AngPartIncorr b m c.
   Proof.
     intro H. apply (proj2 (triple_aslpStExc m Under b c)).
-    exact (pt_holds_incl_under _ _ _ _ (asp_incl_aslp R)
+    exact (pt_holds_incl_under _ _ _ _ (asp_incl_aslp (aspArr f) (dslpArr f) (aslpArr f) (fun _ _ => iff_refl _))
              (proj1 (triple_aspStExc m Under b c) H)).
   Qed.
 
@@ -256,7 +256,8 @@ Section DiagramExc.
     etransitivity;
       [| symmetry;
          exact (triple_aslpStExc m Over (fun s => ~ b s) (fun r => ~ c r)) ].
-    exact (pt_holds_contra _ _ _ _ (dsp_contra_aslp R)).
+    exact (pt_holds_contra _ _ _ _ (dsp_contra_aslp (aspArr f) (dslpArr f) (dspArr f) (aslpArr f)
+               (fun _ _ => iff_refl _) (fun _ _ => iff_refl _) (aspArr_dslpArr_dual f))).
   Qed.
 
   Theorem PartIncorr_contra_asp_over_exc :
@@ -267,7 +268,7 @@ Section DiagramExc.
     etransitivity;
       [| symmetry;
          exact (triple_aspStExc m Over (fun s => ~ b s) (fun r => ~ c r)) ].
-    exact (pt_holds_contra _ _ _ _ (dslp_contra_asp R)).
+    exact (pt_holds_contra _ _ _ _ (dslp_contra_asp (aspArr f) (dslpArr f) (aspArr_dslpArr_dual f))).
   Qed.
 
   Theorem IncorrLogic_contra_dslp_over_exc :
@@ -278,7 +279,7 @@ Section DiagramExc.
     etransitivity;
       [| symmetry;
          exact (triple_dslpStExc m Over (fun s => ~ b s) (fun r => ~ c r)) ].
-    exact (pt_holds_contra _ _ _ _ (asp_contra_dslp R)).
+    exact (pt_holds_contra _ _ _ _ (asp_contra_dslp (aspArr f) (dslpArr f) (aspArr_dslpArr_dual f))).
   Qed.
 
   Theorem AngPartIncorr_contra_dsp_over_exc :
@@ -289,7 +290,8 @@ Section DiagramExc.
     etransitivity;
       [| symmetry;
          exact (triple_dspStExc m Over (fun s => ~ b s) (fun r => ~ c r)) ].
-    exact (pt_holds_contra _ _ _ _ (aslp_contra_dsp R)).
+    exact (pt_holds_contra _ _ _ _ (aslp_contra_dsp (aspArr f) (dslpArr f) (dspArr f) (aslpArr f)
+               (fun _ _ => iff_refl _) (fun _ _ => iff_refl _) (aspArr_dslpArr_dual f))).
   Qed.
 
   (** ** Galois connections *)

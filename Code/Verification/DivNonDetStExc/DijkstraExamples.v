@@ -1,18 +1,18 @@
 (** * Programs typed in the Dijkstra monads
 
-    The programs of [Examples.v], with state and exceptions.
+    The programs of [TriplesExamples.v], with state and exceptions.
 
     - One typed program for each of the eight WP Dijkstra monads, for ASP
       [Over] and for DSLP [Under].  Each is the triple proved in
-      [Examples.v], read as a typing.
+      [TriplesExamples.v], read as a typing.
 
     - ASP [Under] and DSLP [Over], where triple and typing differ.  A typing
-      at [aspUnder] says every start state in the precondition reaches every
-      result in the postcondition, which is more than the triple says:
-      [progA_Dasp_op] is such a typing.  And a triple need not be a typing:
-      [progloom_harder] satisfies the ASP [Under] triple for the raise from
-      a positive balance, since an even balance raises, but an odd one does
-      not, so it is not typed at [aspUnder]
+      at [aspUnder] says the [Under] triple holds for every precondition
+      that meets the precondition ([le_aspUnder]), which is more than the
+      triple says: [progA_Dasp_op] is such a typing.  And a triple need not
+      be a typing: [progloom_harder] satisfies the ASP [Under] triple for the
+      raise from a positive balance, since an even balance raises, but not
+      the one from the balance [1], so it is not typed at [aspUnder]
       ([progloom_harder_not_Dasp_op]).  The DSLP [Over] examples are the
       same two at the complements.  The stateless case is in
       [DivNonDet/Typings.v]. *)
@@ -116,22 +116,18 @@ Definition progEx_Ddslp_op :
 (** * ASP [Under]                                                     *)
 (* ================================================================= *)
 
-(** Typed, and saying more than the triple [progA_asp_under]: every start
-    state reaches [(tt, 42)]. *)
+(** Typed, and saying more than the triple [progA_asp_under]: [(tt, 42)]
+    is in the ASP reading of every satisfiable precondition, since every
+    start state reaches it. *)
 Lemma progA_asp_under_typing :
   ordASPStExc
     (aspUnder (fun _ : unit * nat => True)
        (fun r : option (unit * nat) => r = Some (tt, 42)))
     (aspStExc progA).
 Proof.
-  assert (H : forall (us : unit * nat) (r : option (unit * nat)),
-      True -> r = Some (tt, 42) -> outStExc progA (snd us) (Some r)).
-  { intros [[] s] r _ Hr. subst r.
-    apply (proj2 (progA_out s _)). left. reflexivity. }
-  intros P' y Hu.
-  destruct (proj2 (le_aspUnder _ _ (fun us r => outStExc progA (snd us) (Some r))) H
-              P' y Hu) as [us [Hp Ho]].
-  exists us, (Some y). exact (conj Ho (conj Hp eq_refl)).
+  intros P' y [us [Hp [_ Hy]]]. subst y.
+  exists us, (Some (Some (tt, 42))). split; [| exact (conj Hp eq_refl) ].
+  exact (proj2 (progA_out (snd us) (Some (Some (tt, 42)))) (or_introl eq_refl)).
 Qed.
 
 Definition progA_Dasp_op :
@@ -140,8 +136,10 @@ Definition progA_Dasp_op :
   exist _ progA progA_asp_under_typing.
 
 (** A triple that is not a typing.  [progloom_harder_asp_under]
-    ([Verification/Triples/Examples.v]) is the triple: the raise is reached from some
-    positive balance.  It is not reached from every positive balance. *)
+    ([TriplesExamples/Withdrawal.v]) is the triple: the raise is reached
+    from some positive balance.  The precondition [balance = 1] meets the
+    positive balances, but the raise is not in its ASP reading: it is not
+    reached from the balance [1]. *)
 Theorem progloom_harder_not_Dasp_op :
   ~ ordASPStExc
       (aspUnder (fun us : unit * nat => snd us > 0)
@@ -149,35 +147,31 @@ Theorem progloom_harder_not_Dasp_op :
       (aspStExc progloom_harder).
 Proof.
   intro H.
-  assert (Hr : outStExc progloom_harder 1 (Some None)).
-  { refine (proj1 (le_aspUnder (fun us : unit * nat => snd us > 0)
-                     (fun r : option (unit * nat) => r = None)
-                     (fun us r => outStExc progloom_harder (snd us) (Some r)))
-              _ (tt, 1) None (le_n 1) eq_refl).
-    intros P' y Hu. destruct (H P' y Hu) as [us [o [Ho [Hp Hoy]]]]. subst o.
-    exists us. exact (conj Hp Ho). }
-  destruct (proj1 (progloom_harder_out 1 _) Hr) as [n Hn].
-  cbn in Hn. discriminate Hn.
+  destruct (H (fun us : unit * nat => snd us = 1) None
+              (ex_intro _ (tt, 1) (conj eq_refl (conj (le_n 1) eq_refl))))
+    as [us [o [Ho [Hp Hoy]]]].
+  subst o. cbv beta in Hp.
+  destruct (proj1 (progloom_harder_out (snd us) (Some None)) Ho) as [n Hn].
+  rewrite Hp in Hn. cbn in Hn. discriminate Hn.
 Qed.
 
 (* ================================================================= *)
 (** * DSLP [Over]                                                     *)
 (* ================================================================= *)
 
-(** Typed, and saying more than the triple [progA_dslp_over]: every start
-    state other than [0] reaches [(tt, 42)]. *)
+(** Typed, and saying more than the triple [progA_dslp_over]: [(tt, 42)]
+    is outside the DSLP reading of every precondition that misses a
+    balance other than [0], since every start state reaches it. *)
 Lemma progA_dslp_over_typing :
   ordDSLPStExc (dslpStExc progA)
     (dslpOver (fun us : unit * nat => preEq0 (snd us))
        (fun r : option (unit * nat) => r <> Some (tt, 42))).
 Proof.
-  assert (H : forall (us : unit * nat) (r : option (unit * nat)),
-      ~ preEq0 (snd us) -> ~ r <> Some (tt, 42) -> outStExc progA (snd us) (Some r)).
-  { intros [[] s] r _ HQ. apply NNPP in HQ. subst r.
-    apply (proj2 (progA_out s _)). left. reflexivity. }
-  intros P' y Hd.
-  apply (proj2 (dslpOver_le _ _ (fun us r => outStExc progA (snd us) (Some r))) H).
-  intros us Ho. exact (Hd us (Some y) Ho eq_refl).
+  intros P' y Hd us [_ Hy].
+  apply NNPP in Hy. subst y.
+  exact (Hd us (Some (Some (tt, 42)))
+            (proj2 (progA_out (snd us) (Some (Some (tt, 42)))) (or_introl eq_refl))
+            eq_refl).
 Qed.
 
 Definition progA_Ddslp :
@@ -198,24 +192,22 @@ Proof.
   pose proof (Hd (tt, 2) (Some None) H2 eq_refl) as E2. cbn in E2. discriminate E2.
 Qed.
 
-(** But the raise is not reached from every balance other than [0]. *)
+(** But it is not a typing: the precondition [balance <> 1] misses a
+    balance other than [0], and the raise is in its DSLP reading, since it
+    is not reached from the balance [1]. *)
 Theorem progloom_harder_not_Ddslp :
   ~ ordDSLPStExc (dslpStExc progloom_harder)
       (dslpOver (fun us : unit * nat => snd us = 0)
          (fun r : option (unit * nat) => r <> None)).
 Proof.
   intro H.
-  assert (Hr : forall (us : unit * nat) (r : option (unit * nat)),
-                 ~ snd us = 0 -> ~ r <> None
-                 -> outStExc progloom_harder (snd us) (Some r)).
-  { refine (proj1 (dslpOver_le (fun us : unit * nat => snd us = 0)
-                     (fun r : option (unit * nat) => r <> None)
-                     (fun us r => outStExc progloom_harder (snd us) (Some r))) _).
-    intros P' y Hd. refine (H P' y _). intros us o Ho Hoy. subst o. exact (Hd us Ho). }
-  assert (Hr' : outStExc progloom_harder 1 (Some None)).
-  { apply (Hr (tt, 1)).
-    - intro E. cbn in E. discriminate E.
-    - intro Hn. exact (Hn eq_refl). }
-  destruct (proj1 (progloom_harder_out 1 _) Hr') as [n Hn].
-  cbn in Hn. discriminate Hn.
+  assert (Hd : getDSLPArr (dslpStExc progloom_harder)
+                 (fun us : unit * nat => snd us <> 1) None).
+  { intros us o Ho Hoy E. subst o.
+    destruct (proj1 (progloom_harder_out (snd us) (Some None)) Ho) as [n Hn].
+    rewrite E in Hn. cbn in Hn. discriminate Hn. }
+  refine (H (fun us : unit * nat => snd us <> 1) None Hd (tt, 1) _ eq_refl).
+  split.
+  - intro E. cbn in E. discriminate E.
+  - intro Hn. exact (Hn eq_refl).
 Qed.

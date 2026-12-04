@@ -21,7 +21,7 @@ Section IL2020RewritingRules.
       triple (@aspStExc S) m Under pre (fun r => post1 r \/ post2 r).
   Proof.
     intros A m pre post1 post2 H. rewrite triple_aspStExc. rewrite !triple_aspStExc in H.
-    exact (first_symmetry_rule_1 (fun (us : unit * S) o => outStExc m (snd us) (Some o)) (fun us => pre (snd us)) post1 post2 H).
+    exact (first_symmetry_rule_1 _ (fun us => pre (snd us)) post1 post2 H).
   Qed.
 
   Theorem first_symmetry_rule_2_aspStExc :
@@ -30,7 +30,7 @@ Section IL2020RewritingRules.
       (triple (@aspStExc S) m Under pre post1 /\ triple (@aspStExc S) m Under pre post2).
   Proof.
     intros A m pre post1 post2 H. rewrite triple_aspStExc in H. rewrite !triple_aspStExc.
-    exact (first_symmetry_rule_2 (fun (us : unit * S) o => outStExc m (snd us) (Some o)) (fun us => pre (snd us)) post1 post2 H).
+    exact (first_symmetry_rule_2 _ (fun us => pre (snd us)) post1 post2 H).
   Qed.
 
   Theorem first_symmetry_rule_aspStExc :
@@ -48,7 +48,7 @@ Section IL2020RewritingRules.
       triple (@aspStExc S) m Over pre (fun r => post1 r /\ post2 r).
   Proof.
     intros A m pre post1 post2 H. rewrite triple_aspStExc. rewrite !triple_aspStExc in H.
-    exact (second_symmetry_rule_1 (fun (us : unit * S) o => outStExc m (snd us) (Some o)) (fun us => pre (snd us)) post1 post2 H).
+    exact (second_symmetry_rule_1 _ (fun us => pre (snd us)) post1 post2 H).
   Qed.
 
   Theorem second_symmetry_rule_aspStExc_2 :
@@ -57,7 +57,7 @@ Section IL2020RewritingRules.
       (triple (@aspStExc S) m Over pre post1 /\ triple (@aspStExc S) m Over pre post2).
   Proof.
     intros A m pre post1 post2 H. rewrite triple_aspStExc in H. rewrite !triple_aspStExc.
-    exact (second_symmetry_rule_2 (fun (us : unit * S) o => outStExc m (snd us) (Some o)) (fun us => pre (snd us)) post1 post2 H).
+    exact (second_symmetry_rule_2 _ (fun us => pre (snd us)) post1 post2 H).
   Qed.
 
   Theorem second_symmetry_rule_aspStExc :
@@ -76,7 +76,7 @@ Section IL2020RewritingRules.
       triple (@aspStExc S) m Under pre' post'.
   Proof.
     intros A m pre pre' post post' [H [Hpre Hpost]]. rewrite triple_aspStExc in H |- *.
-    exact (first_imp_symmetry_rule (fun (us : unit * S) o => outStExc m (snd us) (Some o)) (fun us => pre (snd us)) (fun us => pre' (snd us)) post post'
+    exact (first_imp_symmetry_rule _ (fun us => pre (snd us)) (fun us => pre' (snd us)) post post'
              (conj H (conj (fun us => Hpre (snd us)) Hpost))).
   Qed.
 
@@ -87,7 +87,7 @@ Section IL2020RewritingRules.
       triple (@aspStExc S) m Over pre' post'.
   Proof.
     intros A m pre pre' post post' [H [Hpre Hpost]]. rewrite triple_aspStExc in H |- *.
-    exact (second_imp_symmetry_rule (fun (us : unit * S) o => outStExc m (snd us) (Some o)) (fun us => pre (snd us)) (fun us => pre' (snd us)) post post'
+    exact (second_imp_symmetry_rule _ (fun us => pre (snd us)) (fun us => pre' (snd us)) post post'
              (conj H (conj (fun us => Hpre (snd us)) Hpost))).
   Qed.
 
@@ -97,7 +97,7 @@ Section IL2020RewritingRules.
          (forall s, u s -> o s)) -> (forall r, u' r -> o' r).
   Proof.
     intros A m u u' o o' [Hinc [Hcor Himp]]. rewrite triple_aspStExc in Hinc, Hcor.
-    exact (principle_of_agreement (fun (us : unit * S) o => outStExc m (snd us) (Some o)) (fun us => u (snd us)) (fun us => o (snd us)) u' o'
+    exact (principle_of_agreement _ (fun us => u (snd us)) (fun us => o (snd us)) u' o'
              (conj Hinc (conj Hcor (fun us => Himp (snd us))))).
   Qed.
 

@@ -16,7 +16,7 @@ Theorem first_symmetry_rule_1_aspPure :
     triple (@aspPure) d Under pre (fun r => post1 r \/ post2 r).
 Proof.
   intros A d pre post1 post2 H. rewrite triple_aspPure. rewrite !triple_aspPure in H.
-  exact (first_symmetry_rule_1 (fun (_ : unit) a => unOptionT (getNE d) (Some a)) pre post1 post2 H).
+  exact (first_symmetry_rule_1 _ pre post1 post2 H).
 Qed.
 
 Theorem first_symmetry_rule_2_aspPure :
@@ -25,7 +25,7 @@ Theorem first_symmetry_rule_2_aspPure :
     (triple (@aspPure) d Under pre post1 /\ triple (@aspPure) d Under pre post2).
 Proof.
   intros A d pre post1 post2 H. rewrite triple_aspPure in H. rewrite !triple_aspPure.
-  exact (first_symmetry_rule_2 (fun (_ : unit) a => unOptionT (getNE d) (Some a)) pre post1 post2 H).
+  exact (first_symmetry_rule_2 _ pre post1 post2 H).
 Qed.
 
 Theorem first_symmetry_rule_aspPure :
@@ -43,7 +43,7 @@ Theorem second_symmetry_rule_aspPure_1 :
     triple (@aspPure) d Over pre (fun r => post1 r /\ post2 r).
 Proof.
   intros A d pre post1 post2 H. rewrite triple_aspPure. rewrite !triple_aspPure in H.
-  exact (second_symmetry_rule_1 (fun (_ : unit) a => unOptionT (getNE d) (Some a)) pre post1 post2 H).
+  exact (second_symmetry_rule_1 _ pre post1 post2 H).
 Qed.
 
 Theorem second_symmetry_rule_aspPure_2 :
@@ -52,7 +52,7 @@ Theorem second_symmetry_rule_aspPure_2 :
     (triple (@aspPure) d Over pre post1 /\ triple (@aspPure) d Over pre post2).
 Proof.
   intros A d pre post1 post2 H. rewrite triple_aspPure in H. rewrite !triple_aspPure.
-  exact (second_symmetry_rule_2 (fun (_ : unit) a => unOptionT (getNE d) (Some a)) pre post1 post2 H).
+  exact (second_symmetry_rule_2 _ pre post1 post2 H).
 Qed.
 
 Theorem second_symmetry_rule_aspPure :
@@ -71,7 +71,7 @@ Theorem first_imp_symmetry_rule_aspPure :
     triple (@aspPure) d Under pre' post'.
 Proof.
   intros A d pre pre' post post' [H [Hpre Hpost]]. rewrite triple_aspPure in H |- *.
-  exact (first_imp_symmetry_rule (fun (_ : unit) a => unOptionT (getNE d) (Some a)) pre pre' post post'
+  exact (first_imp_symmetry_rule _ pre pre' post post'
            (conj H (conj Hpre Hpost))).
 Qed.
 
@@ -82,7 +82,7 @@ Theorem second_imp_symmetry_rule_aspPure :
     triple (@aspPure) d Over pre' post'.
 Proof.
   intros A d pre pre' post post' [H [Hpre Hpost]]. rewrite triple_aspPure in H |- *.
-  exact (second_imp_symmetry_rule (fun (_ : unit) a => unOptionT (getNE d) (Some a)) pre pre' post post'
+  exact (second_imp_symmetry_rule _ pre pre' post post'
            (conj H (conj Hpre Hpost))).
 Qed.
 
@@ -92,7 +92,7 @@ Theorem principle_of_agreement_aspPure :
        (forall s, u s -> o s)) -> (forall r, u' r -> o' r).
 Proof.
   intros A d u u' o o' [Hinc [Hcor Himp]]. rewrite triple_aspPure in Hinc, Hcor.
-  exact (principle_of_agreement (fun (_ : unit) a => unOptionT (getNE d) (Some a)) u o u' o'
+  exact (principle_of_agreement _ u o u' o'
            (conj Hinc (conj Hcor Himp))).
 Qed.
 

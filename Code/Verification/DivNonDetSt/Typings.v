@@ -93,43 +93,6 @@ Lemma progOf_out {S A} (R : S -> A * S -> Prop) (s : S) (r : A * S) :
   outSt (progOf R) s (Some r) <-> R s r.
 Proof. reflexivity. Qed.
 
-(** The typings with state, as inclusions into the outcomes. *)
-Lemma aspSt_typing_op {S A} (w : ASPSt S A) (m : stdivndNE S A) :
-  ordASPSt w (aspSt m)
-  <-> (forall s r, aspRel w (tt, s) r -> outSt m s (Some r)).
-Proof.
-  transitivity (forall (P : unit * S -> Prop) (r : A * S),
-                  getASPArr w P r
-                  -> getASPArr (relASP (fun us r => outSt m (snd us) (Some r))) P r).
-  { split.
-    - intros H P r Hw. destruct (H P r Hw) as [us [o [Ho [Hp Hor]]]]. subst o.
-      exists us. exact (conj Hp Ho).
-    - intros H P r Hw. destruct (H P r Hw) as [us [Hp Ho]].
-      exists us, (Some r). exact (conj Ho (conj Hp eq_refl)). }
-  etransitivity;
-    [ exact (le_relASP w (fun us r => outSt m (snd us) (Some r))) |].
-  split.
-  - intros H s r Hw. exact (H (tt, s) r Hw).
-  - intros H [[] s] r Hw. exact (H s r Hw).
-Qed.
-
-Lemma dslpSt_typing {S A} (m : stdivndNE S A) (w : DSLPSt S A) :
-  ordDSLPSt (dslpSt m) w
-  <-> (forall s r, dslpRel w (tt, s) r -> outSt m s (Some r)).
-Proof.
-  transitivity (forall (P : unit * S -> Prop) (r : A * S),
-                  getDSLPArr (relDSLP (fun us r => outSt m (snd us) (Some r))) P r
-                  -> getDSLPArr w P r).
-  { split.
-    - intros H P r Hd. refine (H P r _). intros us o Ho Hor. subst o. exact (Hd us Ho).
-    - intros H P r Hd. refine (H P r _). intros us Ho. exact (Hd us (Some r) Ho eq_refl). }
-  etransitivity;
-    [ exact (relDSLP_le (fun us r => outSt m (snd us) (Some r)) w) |].
-  split.
-  - intros H s r Hw. exact (H (tt, s) r Hw).
-  - intros H [[] s] r Hw. exact (H s r Hw).
-Qed.
-
 (** The negative results hold at any state type with two distinct states
     and any inhabited result type, which is what the paper's lemma assumes.
     A result [r0] of [A * S] supplies the inhabitant. *)
@@ -145,12 +108,13 @@ Section NoIndex.
   Definition reachNothing : stdivndNE S A :=
     progOf (fun (_ : S) (_ : A * S) => False).
 
-  (** A typing is an inclusion of relations, so the computations typed by
-      one index are closed under intersection of their relations.  The ASP
-      [Under] triple is not: the first two computations satisfy it and the
-      third, whose relation is their intersection, does not.  So no index
-      has the triple as its typings.  This is a fact about the order of the
-      ASP monad, not about the Dijkstra construction. *)
+  (** An index typed by the first two computations is typed by the third:
+      split a precondition by start state, and an accepted part has its
+      start state at [s0] by the first bound and at [s1] by the second, so
+      the index accepts nothing.  The ASP [Under] triple is not closed that
+      way: the first two computations satisfy it and the third does not.
+      So no index has the triple as its typings.  This is a fact about the
+      order of the ASP monad, not about the Dijkstra construction. *)
   Theorem no_asp_under_index :
     ~ exists w : ASPSt S A,
         forall m : stdivndNE S A,
@@ -165,18 +129,25 @@ Section NoIndex.
     assert (H2 : ordASPSt w (aspSt reachFromS1)).
     { apply (proj2 (Hiff reachFromS1)). intros r Hr.
       exists (tt, s1), (Some r). exact (conj (conj eq_refl Hr) (conj I eq_refl)). }
-    pose proof (proj1 (aspSt_typing_op w reachFromS0) H1) as R1.
-    pose proof (proj1 (aspSt_typing_op w reachFromS1) H2) as R2.
     assert (H0 : ordASPSt w (aspSt reachNothing)).
-    { apply (proj2 (aspSt_typing_op w reachNothing)). intros s r Hw.
-      destruct (R1 s r Hw) as [E1 _]. destruct (R2 s r Hw) as [E2 _].
-      exact (Hne (eq_trans (eq_sym E1) E2)). }
+    { intros P r Hw. exfalso.
+      assert (Hj : getASPArr w (fun us => exists s : S, P us /\ snd us = s) r).
+      { revert Hw. apply getASPArr_mono. intros us Hp. exists (snd us). exact (conj Hp eq_refl). }
+      destruct (proj1 (getASPArr_exists w (fun (s : S) us => P us /\ snd us = s) r) Hj)
+        as [s Hs].
+      destruct (H1 _ r Hs) as [us [o [Ho [[_ E] Hor]]]]. subst o.
+      destruct (H2 _ r Hs) as [us' [o' [Ho' [[_ E'] Hor']]]]. subst o'.
+      destruct Ho as [E0 _]. destruct Ho' as [E1 _].
+      exact (Hne (eq_trans (eq_sym E0) (eq_trans E (eq_trans (eq_sym E') E1)))). }
     destruct (proj1 (Hiff reachNothing) H0 r0 eq_refl) as [[[] s] [o [Ho [_ Hor]]]].
     subst o. exact Ho.
   Qed.
 
   (** The same for the DSLP [Over] triple, at the complements: the result
-      [r0] must be reached from somewhere. *)
+      [r0] must be reached from somewhere.  An index above the first two
+      computations accepts every result at the start state [s0] and at the
+      start state [s1], so at their meet, which is empty: it accepts
+      everything, and is above the third. *)
   Theorem no_dslp_over_index :
     ~ exists w : DSLPSt S A,
         forall m : stdivndNE S A,
@@ -191,12 +162,17 @@ Section NoIndex.
     assert (H2 : ordDSLPSt (dslpSt reachFromS1) w).
     { apply (proj2 (Hiff reachFromS1)). intros r Hd E. subst r.
       exact (Hd (tt, s1) (Some r0) (conj eq_refl eq_refl) eq_refl). }
-    pose proof (proj1 (dslpSt_typing reachFromS0 w) H1) as R1.
-    pose proof (proj1 (dslpSt_typing reachFromS1 w) H2) as R2.
     assert (H0 : ordDSLPSt (dslpSt reachNothing) w).
-    { apply (proj2 (dslpSt_typing reachNothing w)). intros s r Hw.
-      destruct (R1 s r Hw) as [E1 _]. destruct (R2 s r Hw) as [E2 _].
-      exact (Hne (eq_trans (eq_sym E1) E2)). }
+    { intros P r _.
+      assert (Hm : getDSLPArr w
+                     (fun us => forall b : bool, if b then snd us = s0 else snd us = s1) r).
+      { apply (proj2 (getDSLPArr_forall w
+                        (fun (b : bool) us => if b then snd us = s0 else snd us = s1) r)).
+        intros [|].
+        - refine (H1 _ r _). intros us o Ho Hor. subst o. exact (proj1 Ho).
+        - refine (H2 _ r _). intros us o Ho Hor. subst o. exact (proj1 Ho). }
+      revert Hm. apply getDSLPArr_mono. intros us Hus. exfalso.
+      exact (Hne (eq_trans (eq_sym (Hus true)) (Hus false))). }
     refine (proj1 (Hiff reachNothing) H0 r0 _ eq_refl).
     intros us o Ho Hor. subst o. exact Ho.
   Qed.
