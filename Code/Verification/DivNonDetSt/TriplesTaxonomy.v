@@ -304,8 +304,9 @@ Section Diagram.
     intros s Q.
     etransitivity; [ exact (galois_slice_dwlpPure (runStateT m s) Q) |].
     split.
-    - intros H y Hy. exact (H y (proj1 (aspRel_ofRel _ (tt, s) y) Hy)).
-    - intros H a Ha. exact (H a (proj2 (aspRel_ofRel _ (tt, s) a) Ha)).
+    - intros H y [us [o [Ho [Hus Hy]]]]. subst us o. exact (H y Ho).
+    - intros H a Ha. apply H. exists (tt, s), (Some a).
+      exact (conj Ha (conj eq_refl eq_refl)).
   Qed.
 
   Theorem awp_over_galois_PartIncorr :
@@ -317,9 +318,10 @@ Section Diagram.
     intros s Q.
     etransitivity; [ exact (galois_awpPure_slice (runStateT m s) Q) |].
     split.
-    - intros [a [Ha Hq]]. exists a.
-      exact (conj (proj2 (dslpRel_ofRel _ (tt, s) a) Ha) Hq).
-    - intros [y [Hy Hq]]. exists y.
-      exact (conj (proj1 (dslpRel_ofRel _ (tt, s) y) Hy) Hq).
+    - intros [a [Ha Hq]]. exists a. split; [| exact Hq ].
+      intros P HP. exact (HP (tt, s) (Some a) Ha eq_refl).
+    - intros [y [Hy Hq]]. exists y. split; [| exact Hq ].
+      apply (Hy (fun us => sliceNE (runStateT m (snd us)) y)).
+      intros us o Ho Hoy. subst o. exact Ho.
   Qed.
 End Diagram.

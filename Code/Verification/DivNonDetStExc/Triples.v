@@ -111,28 +111,52 @@ Theorem triple_aspStExc {S A} (m : stdivexcndNE S A) (k : approxKind)
   triple (@aspStExc S) m k P Q
   <-> aspHolds (fun (us : unit * S) o => outStExc m (snd us) (Some o)) k
         (fun us => P (snd us)) Q.
-Proof. destruct k; reflexivity. Qed.
+Proof.
+  refine (pt_holds_forward_iff (getASPArr (aspStExc m)) _ k (fun us => P (snd us)) Q _).
+  intro r. split.
+  - intros [us [o [Ho [Hp Hor]]]]. subst o. exists us. exact (conj Hp Ho).
+  - intros [us [Hp Ho]]. exists us, (Some r). exact (conj Ho (conj Hp eq_refl)).
+Qed.
 
 Theorem triple_dslpStExc {S A} (m : stdivexcndNE S A) (k : approxKind)
   (P : S -> Prop) (Q : option (A * S) -> Prop) :
   triple (@dslpStExc S) m k P Q
   <-> dslpHolds (fun (us : unit * S) o => outStExc m (snd us) (Some o)) k
         (fun us => P (snd us)) Q.
-Proof. destruct k; reflexivity. Qed.
+Proof.
+  refine (pt_holds_forward_iff (getDSLPArr (dslpStExc m)) _ k (fun us => P (snd us)) Q _).
+  intro r. split.
+  - intros H us Ho. exact (H us (Some r) Ho eq_refl).
+  - intros H us o Ho Hor. subst o. exact (H us Ho).
+Qed.
 
 Theorem triple_dspStExc {S A} (m : stdivexcndNE S A) (k : approxKind)
   (P : S -> Prop) (Q : option (A * S) -> Prop) :
   triple (@dspStExc S) m k P Q
   <-> dspHolds (fun (us : unit * S) o => outStExc m (snd us) (Some o)) k
         (fun us => P (snd us)) Q.
-Proof. destruct k; reflexivity. Qed.
+Proof.
+  refine (pt_holds_forward_iff (getDSP (dspStExc m)) _ k (fun us => P (snd us)) Q _).
+  intro r. split; intros [Ha Hd]; split.
+  - destruct Ha as [us [o [Ho [Hp Hor]]]]. subst o. exists us. exact (conj Hp Ho).
+  - intros us Ho. exact (Hd us (Some r) Ho eq_refl).
+  - destruct Ha as [us [Hp Ho]]. exists us, (Some r). exact (conj Ho (conj Hp eq_refl)).
+  - intros us o Ho Hor. subst o. exact (Hd us Ho).
+Qed.
 
 Theorem triple_aslpStExc {S A} (m : stdivexcndNE S A) (k : approxKind)
   (P : S -> Prop) (Q : option (A * S) -> Prop) :
   triple (@aslpStExc S) m k P Q
   <-> aslpHolds (fun (us : unit * S) o => outStExc m (snd us) (Some o)) k
         (fun us => P (snd us)) Q.
-Proof. destruct k; reflexivity. Qed.
+Proof.
+  refine (pt_holds_forward_iff (getASLP (aslpStExc m)) _ k (fun us => P (snd us)) Q _).
+  intro r. split; (intros [Ha | Hd]; [ left | right ]).
+  - destruct Ha as [us [o [Ho [Hp Hor]]]]. subst o. exists us. exact (conj Hp Ho).
+  - intros us Ho. exact (Hd us (Some r) Ho eq_refl).
+  - destruct Ha as [us [Hp Ho]]. exists us, (Some r). exact (conj Ho (conj Hp eq_refl)).
+  - intros us o Ho Hor. subst o. exact (Hd us Ho).
+Qed.
 
 (* ================================================================= *)
 (** * The twenty-four readings, in terms of the outcomes              *)
@@ -169,8 +193,8 @@ Section Readings.
     <-> exists s, P s /\ outStExc m s (Some r).
   Proof.
     split.
-    - intros [[[] s] [Hp Hr]]. exists s. exact (conj Hp Hr).
-    - intros [s [Hp Hr]]. exists (tt, s). exact (conj Hp Hr).
+    - intros [[[] s] [o [Ho [Hp Hor]]]]. subst o. exists s. exact (conj Hp Ho).
+    - intros [s [Hp Hr]]. exists (tt, s), (Some r). exact (conj Hr (conj Hp eq_refl)).
   Qed.
 
   Lemma dslpStExc_read (m : stdivexcndNE S A) (P : S -> Prop) (r : option (A * S)) :
@@ -178,8 +202,8 @@ Section Readings.
     <-> forall s, outStExc m s (Some r) -> P s.
   Proof.
     split.
-    - intros H s Hr. exact (H (tt, s) Hr).
-    - intros H [[] s] Hr. exact (H s Hr).
+    - intros H s Hr. exact (H (tt, s) (Some r) Hr eq_refl).
+    - intros H [[] s] o Ho Hor. subst o. exact (H s Ho).
   Qed.
 
   Lemma dspStExc_read (m : stdivexcndNE S A) (P : S -> Prop) (r : option (A * S)) :
@@ -187,13 +211,9 @@ Section Readings.
     <-> (exists s, P s /\ outStExc m s (Some r))
         /\ (forall s, outStExc m s (Some r) -> P s).
   Proof.
-    split.
-    - intros [[[[] s] [Hp Hr]] H]. split.
-      + exists s. exact (conj Hp Hr).
-      + intros s' Hr'. exact (H (tt, s') Hr').
-    - intros [[s [Hp Hr]] H]. split.
-      + exists (tt, s). exact (conj Hp Hr).
-      + intros [[] s'] Hr'. exact (H s' Hr').
+    split; intros [Ha Hd].
+    - exact (conj (proj1 (aspStExc_read m P r) Ha) (proj1 (dslpStExc_read m P r) Hd)).
+    - exact (conj (proj2 (aspStExc_read m P r) Ha) (proj2 (dslpStExc_read m P r) Hd)).
   Qed.
 
   Lemma aslpStExc_read (m : stdivexcndNE S A) (P : S -> Prop) (r : option (A * S)) :
@@ -201,13 +221,11 @@ Section Readings.
     <-> (exists s, P s /\ outStExc m s (Some r))
         \/ (forall s, outStExc m s (Some r) -> P s).
   Proof.
-    split.
-    - intros [[[[] s] [Hp Hr]] | H].
-      + left. exists s. exact (conj Hp Hr).
-      + right. intros s' Hr'. exact (H (tt, s') Hr').
-    - intros [[s [Hp Hr]] | H].
-      + left. exists (tt, s). exact (conj Hp Hr).
-      + right. intros [[] s'] Hr'. exact (H s' Hr').
+    split; (intros [Ha | Hd]; [ left | right ]).
+    - exact (proj1 (aspStExc_read m P r) Ha).
+    - exact (proj1 (dslpStExc_read m P r) Hd).
+    - exact (proj2 (aspStExc_read m P r) Ha).
+    - exact (proj2 (dslpStExc_read m P r) Hd).
   Qed.
 End Readings.
 

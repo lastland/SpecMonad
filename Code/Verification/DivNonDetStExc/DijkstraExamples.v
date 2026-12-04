@@ -124,10 +124,14 @@ Lemma progA_asp_under_typing :
        (fun r : option (unit * nat) => r = Some (tt, 42)))
     (aspStExc progA).
 Proof.
-  refine (proj2 (le_aspUnder _ _
-                   (fun us r => outStExc progA (snd us) (Some r))) _).
-  intros [[] s] r _ Hr. subst r.
-  apply (proj2 (progA_out s _)). left. reflexivity.
+  assert (H : forall (us : unit * nat) (r : option (unit * nat)),
+      True -> r = Some (tt, 42) -> outStExc progA (snd us) (Some r)).
+  { intros [[] s] r _ Hr. subst r.
+    apply (proj2 (progA_out s _)). left. reflexivity. }
+  intros P' y Hu.
+  destruct (proj2 (le_aspUnder _ _ (fun us r => outStExc progA (snd us) (Some r))) H
+              P' y Hu) as [us [Hp Ho]].
+  exists us, (Some y). exact (conj Ho (conj Hp eq_refl)).
 Qed.
 
 Definition progA_Dasp_op :
@@ -145,10 +149,13 @@ Theorem progloom_harder_not_Dasp_op :
       (aspStExc progloom_harder).
 Proof.
   intro H.
-  pose proof (proj1 (le_aspUnder (fun us : unit * nat => snd us > 0)
-                       (fun r : option (unit * nat) => r = None)
-                       (fun us r => outStExc progloom_harder (snd us) (Some r)))
-                H (tt, 1) None (le_n 1) eq_refl) as Hr.
+  assert (Hr : outStExc progloom_harder 1 (Some None)).
+  { refine (proj1 (le_aspUnder (fun us : unit * nat => snd us > 0)
+                     (fun r : option (unit * nat) => r = None)
+                     (fun us r => outStExc progloom_harder (snd us) (Some r)))
+              _ (tt, 1) None (le_n 1) eq_refl).
+    intros P' y Hu. destruct (H P' y Hu) as [us [o [Ho [Hp Hoy]]]]. subst o.
+    exists us. exact (conj Hp Ho). }
   destruct (proj1 (progloom_harder_out 1 _) Hr) as [n Hn].
   cbn in Hn. discriminate Hn.
 Qed.
@@ -164,10 +171,13 @@ Lemma progA_dslp_over_typing :
     (dslpOver (fun us : unit * nat => preEq0 (snd us))
        (fun r : option (unit * nat) => r <> Some (tt, 42))).
 Proof.
-  refine (proj2 (dslpOver_le _ _
-                   (fun us r => outStExc progA (snd us) (Some r))) _).
-  intros [[] s] r _ HQ. apply NNPP in HQ. subst r.
-  apply (proj2 (progA_out s _)). left. reflexivity.
+  assert (H : forall (us : unit * nat) (r : option (unit * nat)),
+      ~ preEq0 (snd us) -> ~ r <> Some (tt, 42) -> outStExc progA (snd us) (Some r)).
+  { intros [[] s] r _ HQ. apply NNPP in HQ. subst r.
+    apply (proj2 (progA_out s _)). left. reflexivity. }
+  intros P' y Hd.
+  apply (proj2 (dslpOver_le _ _ (fun us r => outStExc progA (snd us) (Some r))) H).
+  intros us Ho. exact (Hd us (Some y) Ho eq_refl).
 Qed.
 
 Definition progA_Ddslp :
@@ -185,7 +195,7 @@ Proof.
   intros r Hd E. subst r.
   assert (H2 : outStExc progloom_harder 2 (Some None)).
   { apply (proj2 (progloom_harder_out 2 _)). exists 0. reflexivity. }
-  pose proof (Hd (tt, 2) H2) as E2. cbn in E2. discriminate E2.
+  pose proof (Hd (tt, 2) (Some None) H2 eq_refl) as E2. cbn in E2. discriminate E2.
 Qed.
 
 (** But the raise is not reached from every balance other than [0]. *)
@@ -195,12 +205,15 @@ Theorem progloom_harder_not_Ddslp :
          (fun r : option (unit * nat) => r <> None)).
 Proof.
   intro H.
-  pose proof (proj1 (dslpOver_le (fun us : unit * nat => snd us = 0)
-                       (fun r : option (unit * nat) => r <> None)
-                       (fun us r => outStExc progloom_harder (snd us) (Some r)))
-                H (tt, 1) None) as Hr.
+  assert (Hr : forall (us : unit * nat) (r : option (unit * nat)),
+                 ~ snd us = 0 -> ~ r <> None
+                 -> outStExc progloom_harder (snd us) (Some r)).
+  { refine (proj1 (dslpOver_le (fun us : unit * nat => snd us = 0)
+                     (fun r : option (unit * nat) => r <> None)
+                     (fun us r => outStExc progloom_harder (snd us) (Some r))) _).
+    intros P' y Hd. refine (H P' y _). intros us o Ho Hoy. subst o. exact (Hd us Ho). }
   assert (Hr' : outStExc progloom_harder 1 (Some None)).
-  { apply Hr.
+  { apply (Hr (tt, 1)).
     - intro E. cbn in E. discriminate E.
     - intro Hn. exact (Hn eq_refl). }
   destruct (proj1 (progloom_harder_out 1 _) Hr') as [n Hn].

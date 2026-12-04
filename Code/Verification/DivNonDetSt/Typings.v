@@ -98,6 +98,14 @@ Lemma aspSt_typing_op {S A} (w : ASPSt S A) (m : stdivndNE S A) :
   ordASPSt w (aspSt m)
   <-> (forall s r, aspRel w (tt, s) r -> outSt m s (Some r)).
 Proof.
+  transitivity (forall (P : unit * S -> Prop) (r : A * S),
+                  getASPArr w P r
+                  -> getASPArr (relASP (fun us r => outSt m (snd us) (Some r))) P r).
+  { split.
+    - intros H P r Hw. destruct (H P r Hw) as [us [o [Ho [Hp Hor]]]]. subst o.
+      exists us. exact (conj Hp Ho).
+    - intros H P r Hw. destruct (H P r Hw) as [us [Hp Ho]].
+      exists us, (Some r). exact (conj Ho (conj Hp eq_refl)). }
   etransitivity;
     [ exact (le_relASP w (fun us r => outSt m (snd us) (Some r))) |].
   split.
@@ -109,6 +117,12 @@ Lemma dslpSt_typing {S A} (m : stdivndNE S A) (w : DSLPSt S A) :
   ordDSLPSt (dslpSt m) w
   <-> (forall s r, dslpRel w (tt, s) r -> outSt m s (Some r)).
 Proof.
+  transitivity (forall (P : unit * S -> Prop) (r : A * S),
+                  getDSLPArr (relDSLP (fun us r => outSt m (snd us) (Some r))) P r
+                  -> getDSLPArr w P r).
+  { split.
+    - intros H P r Hd. refine (H P r _). intros us o Ho Hor. subst o. exact (Hd us Ho).
+    - intros H P r Hd. refine (H P r _). intros us Ho. exact (Hd us (Some r) Ho eq_refl). }
   etransitivity;
     [ exact (relDSLP_le (fun us r => outSt m (snd us) (Some r)) w) |].
   split.
@@ -147,18 +161,18 @@ Section NoIndex.
     intros [w Hiff].
     assert (H1 : ordASPSt w (aspSt reachFromS0)).
     { apply (proj2 (Hiff reachFromS0)). intros r Hr.
-      exists (tt, s0). split; [ exact I | exact (conj eq_refl Hr) ]. }
+      exists (tt, s0), (Some r). exact (conj (conj eq_refl Hr) (conj I eq_refl)). }
     assert (H2 : ordASPSt w (aspSt reachFromS1)).
     { apply (proj2 (Hiff reachFromS1)). intros r Hr.
-      exists (tt, s1). split; [ exact I | exact (conj eq_refl Hr) ]. }
+      exists (tt, s1), (Some r). exact (conj (conj eq_refl Hr) (conj I eq_refl)). }
     pose proof (proj1 (aspSt_typing_op w reachFromS0) H1) as R1.
     pose proof (proj1 (aspSt_typing_op w reachFromS1) H2) as R2.
     assert (H0 : ordASPSt w (aspSt reachNothing)).
     { apply (proj2 (aspSt_typing_op w reachNothing)). intros s r Hw.
       destruct (R1 s r Hw) as [E1 _]. destruct (R2 s r Hw) as [E2 _].
       exact (Hne (eq_trans (eq_sym E1) E2)). }
-    destruct (proj1 (Hiff reachNothing) H0 r0 eq_refl) as [[[] s] [_ Hr]].
-    exact Hr.
+    destruct (proj1 (Hiff reachNothing) H0 r0 eq_refl) as [[[] s] [o [Ho [_ Hor]]]].
+    subst o. exact Ho.
   Qed.
 
   (** The same for the DSLP [Over] triple, at the complements: the result
@@ -173,16 +187,17 @@ Section NoIndex.
     intros [w Hiff].
     assert (H1 : ordDSLPSt (dslpSt reachFromS0) w).
     { apply (proj2 (Hiff reachFromS0)). intros r Hd E. subst r.
-      exact (Hd (tt, s0) (conj eq_refl eq_refl)). }
+      exact (Hd (tt, s0) (Some r0) (conj eq_refl eq_refl) eq_refl). }
     assert (H2 : ordDSLPSt (dslpSt reachFromS1) w).
     { apply (proj2 (Hiff reachFromS1)). intros r Hd E. subst r.
-      exact (Hd (tt, s1) (conj eq_refl eq_refl)). }
+      exact (Hd (tt, s1) (Some r0) (conj eq_refl eq_refl) eq_refl). }
     pose proof (proj1 (dslpSt_typing reachFromS0 w) H1) as R1.
     pose proof (proj1 (dslpSt_typing reachFromS1 w) H2) as R2.
     assert (H0 : ordDSLPSt (dslpSt reachNothing) w).
     { apply (proj2 (dslpSt_typing reachNothing w)). intros s r Hw.
       destruct (R1 s r Hw) as [E1 _]. destruct (R2 s r Hw) as [E2 _].
       exact (Hne (eq_trans (eq_sym E1) E2)). }
-    exact (proj1 (Hiff reachNothing) H0 r0 (fun us Hr => Hr) eq_refl).
+    refine (proj1 (Hiff reachNothing) H0 r0 _ eq_refl).
+    intros us o Ho Hor. subst o. exact Ho.
   Qed.
 End NoIndex.

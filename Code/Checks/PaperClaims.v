@@ -103,8 +103,8 @@ Check ASLPMonad.MonadLawsE_ASLPStExc.
 Check Monad.TransformerLaws.MonadMorphism_optionT.
 Check ArrowMorphism.state_option_arrow_morphism.
 Check DivNonDetStExc.Morphisms.dwpStExc_morphism.
-Check DivNonDetStExc.Morphisms.aspStExc_morphism_rel.
-Check DivNonDetStExc.Morphisms.dspStExc_morphism_rel.
+Check DivNonDetStExc.Morphisms.aspStExc_morphism.
+Check DivNonDetStExc.Morphisms.dspStExc_morphism.
 
 (** Simple programs proved to satisfy correctness and
     incorrectness triples: the examples indexed in
