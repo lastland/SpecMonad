@@ -20,8 +20,6 @@ From Incorrectness.SP Require Import SPostArr.
 From Incorrectness.WP Require Import
   WPure.
 
-From Incorrectness.PTMonadTaxonomy Require Import
-  MonadTaxonomy.
 From Incorrectness.Lib.Arrow Require Import KleisliArrow.
 From Incorrectness.Verification.Generic Require Import Triple.
 From Incorrectness.Verification.Generic Require Import TripleTaxonomy.
@@ -302,30 +300,20 @@ Section Diagram.
   Theorem PartCorr_galois_asp_over :
     PartCorr b m c <-> triple (@aspSt S) m Over b c.
   Proof.
-    symmetry.
-    refine (proj2 (galois_asp_rel (aspSt m)
-                     (fun s Q => getWPure (runStateT (dwlpSt m) s) Q)) _ b c).
-    intros s Q.
-    etransitivity; [ exact (galois_slice_dwlpPure (runStateT m s) Q) |].
     split.
-    - intros H y [us [o [Ho [Hus Hy]]]]. subst us o. exact (H y Ho).
-    - intros H a Ha. apply H. exists (tt, s), (Some a).
-      exact (conj Ha (conj eq_refl eq_refl)).
+    - intros H y [us [o [Ho [Hb Hy]]]]. subst o.
+      exact (H (snd us) Hb (Some y) Ho).
+    - intros H s Hb [y|] Ho; [| exact I ].
+      refine (H y _). exists (tt, s), (Some y). exact (conj Ho (conj Hb eq_refl)).
   Qed.
 
   Theorem awp_over_galois_PartIncorr :
     triple (@awpSt S) m Over b c <-> PartIncorr b m c.
   Proof.
-    refine (proj2 (galois_dslp_rel
-                     (fun s Q => getWPure (runStateT (awpSt m) s) Q)
-                     (dslpSt m)) _ c b).
-    intros s Q.
-    etransitivity; [ exact (galois_awpPure_slice (runStateT m s) Q) |].
     split.
-    - intros [a [Ha Hq]]. exists a. split; [| exact Hq ].
-      intros P HP. exact (HP (tt, s) (Some a) Ha eq_refl).
-    - intros [y [Hy Hq]]. exists y. split; [| exact Hq ].
-      apply (Hy (fun us => sliceNE (runStateT m (snd us)) y)).
-      intros us o Ho Hoy. subst o. exact Ho.
+    - intros H y Hc us o Ho Hy. subst o.
+      exact (H (snd us) (ex_intro _ (Some y) (conj Ho Hc))).
+    - intros H s [[y|] [Ho Hc]]; [| destruct Hc ].
+      exact (H y Hc (tt, s) (Some y) Ho eq_refl).
   Qed.
 End Diagram.
