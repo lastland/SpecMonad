@@ -11,8 +11,9 @@
     [DivNonDetStExc/Triples.v].
 
     The SP judgements [aspHolds], [dslpHolds], [dspHolds], [aslpHolds] are
-    stated on a base arrow at arbitrary indices: the triple of an SP morphism
-    at every setting is one of them, re-indexed.  Monad morphisms are in
+    stated on an SP arrow at arbitrary indices: the triple of an SP morphism
+    at every setting is one of them, on the base reading of the
+    computation's Kleisli arrow.  Monad morphisms are in
     [Lib/Monad/OrderedMonad.v].
 
     The [Under] triple of each reading is a logic of Verscht and Kaminski's
@@ -40,9 +41,6 @@ From Coq Require Import Morphisms RelationClasses.
 From ExtLib Require Import Monad MonadState StateMonad OptionMonad.
 From Incorrectness.Lib.Monad Require Import
   OrderedMonad.
-
-From Incorrectness.Relational Require Import
-  Rel.
 
 (* ================================================================= *)
 (** * The general triple                                              *)
@@ -428,40 +426,21 @@ Proof.
   - intros [].
 Qed.
 
-(** The judgement on a base arrow, at arbitrary indices: [X] is what a
+(** The judgement on an SP arrow, at arbitrary indices: [X] is what a
     precondition is a predicate on, [Y] what a postcondition is. *)
 
-Definition aspHolds {X Y : Type} (R : Rel X Y) (k : approxKind)
+Definition aspHolds {X Y : Type} (w : ASPArr X Y) (k : approxKind)
   (P : X -> Prop) (Q : Y -> Prop) : Prop :=
-  pt_holds (Forward (getASPArr (@relASP X Y R))) k P Q.
+  pt_holds (Forward (getASPArr w)) k P Q.
 
-Definition dslpHolds {X Y : Type} (R : Rel X Y) (k : approxKind)
+Definition dslpHolds {X Y : Type} (w : DSLPArr X Y) (k : approxKind)
   (P : X -> Prop) (Q : Y -> Prop) : Prop :=
-  pt_holds (Forward (getDSLPArr (@relDSLP X Y R))) k P Q.
+  pt_holds (Forward (getDSLPArr w)) k P Q.
 
-Definition dspHolds {X Y : Type} (R : Rel X Y) (k : approxKind)
+Definition dspHolds {X Y : Type} (w : DSPArr X Y) (k : approxKind)
   (P : X -> Prop) (Q : Y -> Prop) : Prop :=
-  pt_holds (Forward (getDSP (@dspOfRelArr X Y R))) k P Q.
+  pt_holds (Forward (getDSP w)) k P Q.
 
-Definition aslpHolds {X Y : Type} (R : Rel X Y) (k : approxKind)
+Definition aslpHolds {X Y : Type} (w : ASLPArr X Y) (k : approxKind)
   (P : X -> Prop) (Q : Y -> Prop) : Prop :=
-  pt_holds (Forward (getASLP (@aslpOfRelArr X Y R))) k P Q.
-
-(** Each reading of a relation, spelled out. *)
-Lemma aspHolds_read {X Y : Type} (R : Rel X Y) (P : X -> Prop) (y : Y) :
-  getASPArr (relASP R) P y <-> exists x, P x /\ R x y.
-Proof. reflexivity. Qed.
-
-Lemma dslpHolds_read {X Y : Type} (R : Rel X Y) (P : X -> Prop) (y : Y) :
-  getDSLPArr (relDSLP R) P y <-> forall x, R x y -> P x.
-Proof. reflexivity. Qed.
-
-Lemma dspHolds_read {X Y : Type} (R : Rel X Y) (P : X -> Prop) (y : Y) :
-  getDSP (dspOfRelArr R) P y
-  <-> (exists x, P x /\ R x y) /\ (forall x, R x y -> P x).
-Proof. reflexivity. Qed.
-
-Lemma aslpHolds_read {X Y : Type} (R : Rel X Y) (P : X -> Prop) (y : Y) :
-  getASLP (aslpOfRelArr R) P y
-  <-> (exists x, P x /\ R x y) \/ (forall x, R x y -> P x).
-Proof. reflexivity. Qed.
+  pt_holds (Forward (getASLP w)) k P Q.
