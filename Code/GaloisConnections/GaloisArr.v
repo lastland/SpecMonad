@@ -5,27 +5,22 @@
     specification monads to binary arrows.  Each Galois connection is
     stated with the DM4all refinement orders:
 
-    - [Rel_le]: covariant inclusion on relations.
+    - [PredArr_le]: covariant inclusion on post-relations.
     - [PrePost_le]: Hoare order (strengthen pre, weaken post).
     - [WPArr_le]: DM4all refinement — reverse pointwise implication.
       [w1 ≤ w2] iff [w2 a Q → w1 a Q] for all [a], [Q].
     - [RelPrePost_le]: reverse pointwise implication on validators.
 
-    Four Galois connections are established:
+    Three Galois connections are established:
 
     1. [Galois_Rel_PrePost] — [α R := (True, R)], [γ pq := snd pq].
-       Embeds [Rel] as the full-pre fragment of [PrePostArr].
+       Embeds [PredArr] as the full-pre fragment of [PrePostArr].
 
-    2. [Galois_Rel_SPost] — [α R := asp R], [γ sp := asp_inv sp].
-       Relates relations to monotone SP transformers.  Recovering a
-       relation after [asp] gives it back; the opposite round trip is
-       not an identity on all monotone transformers.
-
-    3. [Galois_WP_PrePost] — demonic WP concretization paired with
+    2. [Galois_WP_PrePost] — demonic WP concretization paired with
        abstraction by [w a True] and the intersection of accepted
        postconditions.  Requires [MonotoneWP].
 
-    4. [Galois_RPP_WP] — relates [MonotoneWP] to [WFRelPrePost].
+    3. [Galois_RPP_WP] — relates [MonotoneWP] to [WFRelPrePost].
        The validator's well-formedness ensures that its projection [γ]
        lands in [MonotoneWP].
 
@@ -41,9 +36,7 @@
 From Coq Require Import Morphisms RelationClasses Relation_Definitions Classical_Prop.
 
 From Incorrectness.Lib Require Import Galois.
-From Incorrectness.Relational Require Import RelSPostArr Rel.
 From Incorrectness.GaloisConnections Require Import PrePostArr WPArr RelPrePostArr.
-From Incorrectness.PTMonadTaxonomy Require Import TransformerRelations.
 
 From Incorrectness.SP Require Import SPostArr.
 
@@ -99,25 +92,39 @@ Qed.
 (** ** [Galois_Rel_PrePost]: full-pre / forget-pre                    *)
 (* ================================================================= *)
 
-(** [α] equips a relation with the trivially-true (True) precondition;
-    [γ] forgets the precondition and keeps only the post-relation.
+(** [PredArr] is the binary counterpart of [Pred]: a post-relation
+    without a precondition, ordered by covariant inclusion. *)
+Definition PredArr (A B : Type) : Type := A -> B -> Prop.
+
+Definition PredArr_le {A B} (R1 R2 : PredArr A B) : Prop :=
+  forall a b, R1 a b -> R2 a b.
+
+#[global]
+Instance PredArr_le_PreOrder {A B} : PreOrder (@PredArr_le A B).
+Proof.
+  constructor; unfold PredArr_le; intros; auto.
+Qed.
+
+(** [α] equips a post-relation with the trivially-true (True)
+    precondition; [γ] forgets the precondition and keeps only the
+    post-relation.
 
     Under the Hoare order on [PrePostArr], [True] is the top of [fst]:
     [fst pq ⊆ True] holds for every [pq], so the pre check dissolves
     and the adjunction reduces to [R ⊆ snd pq], which is exactly
-    [Rel_le R (snd pq)]. *)
-Definition rel_to_pp {A B} (R : Rel A B) : PrePostArr A B :=
+    [PredArr_le R (snd pq)]. *)
+Definition pred_to_pp {A B} (R : PredArr A B) : PrePostArr A B :=
   (fun _ => True, R).
 
 (* Preconditions are discarded. *)
-Definition pp_to_rel {A B} (pq : PrePostArr A B) : Rel A B := snd pq.
+Definition pp_to_pred {A B} (pq : PrePostArr A B) : PredArr A B := snd pq.
 
-Lemma adjunction_Rel_PrePost {A B}
-  (R : Rel A B) (pq : PrePostArr A B) :
-  PrePost_le (rel_to_pp R) pq <-> Rel_le R (pp_to_rel pq).
+Lemma adjunction_Pred_PrePost {A B}
+  (R : PredArr A B) (pq : PrePostArr A B) :
+  PrePost_le (pred_to_pp R) pq <-> PredArr_le R (pp_to_pred pq).
 Proof.
   destruct pq as [P R'].
-  unfold PrePost_le, Rel_le, rel_to_pp, pp_to_rel; cbn.
+  unfold PrePost_le, PredArr_le, pred_to_pp, pp_to_pred; cbn.
   split.
   - intros [_ HR]. exact HR.
   - intros HR. split; [intros _ _; exact I | exact HR].
@@ -125,63 +132,11 @@ Qed.
 
 #[global]
 Instance Galois_Rel_PrePost
-  : Galois PrePostArr Rel (@PrePost_le) (@Rel_le) :=
+  : Galois PrePostArr PredArr (@PrePost_le) (@PredArr_le) :=
 {
-  galois_alpha := @rel_to_pp ;
-  galois_gamma := @pp_to_rel ;
-  galois_adjunction := @adjunction_Rel_PrePost
-}.
-
-(* ================================================================= *)
-(** ** [Galois_Rel_SPost]: strongest-postcondition embedding          *)
-(* ================================================================= *)
-
-(** [asp] sends a relation to its existential SP transformer; [asp_inv]
-    evaluates a transformer at singleton preconditions.  These maps form
-    the adjunction below, but not an isomorphism on [MonotoneSPost].
-    With unit input and output types, the constantly true transformer is
-    monotone, yet differs from every [asp R] at the empty precondition.
-
-    The forward adjunction direction is free; the backward direction
-    requires monotonicity of [sp] to lift from [sp (eq a)] to [sp pre]
-    when [pre a] holds. *)
-
-Lemma asp_sp_monotone {A B} (R : Rel A B) : sp_monotone (asp R).
-Proof.
-  unfold sp_monotone, asp. intros pre1 pre2 Hsub b [a [Hpre HR]].
-  exists a. split; [apply Hsub; exact Hpre | exact HR].
-Qed.
-
-#[program] Definition alpha_asp {A B} (R : Rel A B) : MonotoneSPost A B :=
-  asp R.
-Next Obligation. exact (asp_sp_monotone R). Qed.
-
-#[program] Definition gamma_asp_inv {A B} (sp : MonotoneSPost A B) : Rel A B :=
-  asp_inv sp.
-
-Lemma adjunction_Rel_SPost {A B}
-  (R : Rel A B) (sp : MonotoneSPost A B) :
-  MonotoneSPost_le (alpha_asp R) sp <->
-  Rel_le R (gamma_asp_inv sp).
-Proof.
-  unfold MonotoneSPost_le, alpha_asp, gamma_asp_inv,
-         SPost_le, Rel_le, asp_inv; cbn.
-  split.
-  - intros H a b HR.
-    apply H. unfold asp. exists a. split; [reflexivity | exact HR].
-  - intros H pre b [a [Hpre HR]].
-    apply (proj2_sig sp (fun a' => a = a') pre).
-    + intros a' Heq. rewrite <- Heq. exact Hpre.
-    + exact (H a b HR).
-Qed.
-
-#[global]
-Instance Galois_Rel_SPost
-  : Galois MonotoneSPost Rel (@MonotoneSPost_le) (@Rel_le) :=
-{
-  galois_alpha := @alpha_asp ;
-  galois_gamma := @gamma_asp_inv ;
-  galois_adjunction := @adjunction_Rel_SPost
+  galois_alpha := @pred_to_pp ;
+  galois_gamma := @pp_to_pred ;
+  galois_adjunction := @adjunction_Pred_PrePost
 }.
 
 (* ================================================================= *)
@@ -352,7 +307,7 @@ Proof.
   unfold sp_monotone, gamma_uni. intros Hmon.
   assert (Hincl : forall a : unit, (fun _ => False) a -> (fun _ => True) a).
   { intros a _. exact I. }
-  assert (Hbot : forall (R0 : Rel unit bool) (_ : True) (a : unit),
+  assert (Hbot : forall (R0 : unit -> bool -> Prop) (_ : True) (a : unit),
                    (fun _ => False) a -> R0 a false).
   { intros R0 _ a Habs. destruct Habs. }
   assert (Htop := Hmon (fun _ => False) (fun _ => True) Hincl false Hbot).
