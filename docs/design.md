@@ -289,18 +289,23 @@ are not. A map is named by its reading and its level: `dwpPure`, `dwpSt`,
   lifted morphism is the base triple at every start state
   (`triple_dwpSt`, `triple_dwpStExc`, and so on, in
   `Verification/DivNonDetSt/Triples.v`).
-- **SP.** A base arrow morphism out of `Rel` (`SP/SPostArrEquiv.v`) is
-  lifted by the arrow transformers and applied to the relation between start
-  states and terminating outcomes; `arrow_morphism_monad`
-  (`Lib/Arrow/ArrowMorphism.v`) makes it a monad morphism. The triple at every
+- **SP.** At the base, `aspArr` and `dslpArr`
+  (`Verification/DivNonDet/Morphisms.v`) are arrow morphisms out of the
+  Kleisli arrow of `divndNE` (`Lib/Arrow/KleisliArrow.v`), and `dspArr` and
+  `aslpArr` are their meet and join. A computation is read as the arrow from
+  `unit`, and `arrow_morphism_monad` (`Lib/Arrow/ArrowMorphism.v`) makes the
+  reading a monad morphism. Above the base, a base arrow morphism out of
+  `Rel` (`SP/SPostArrEquiv.v`) is lifted by the arrow transformers and
+  applied to the relation between start states and terminating outcomes;
+  `arrow_morphism_monad` again makes it a monad morphism. The triple at every
   level is one judgement on the base arrow, re-indexed (`triple_aspSt`, and so
   on, in `Verification/DivNonDetSt/Triples.v`). An SP triple at the state level is not a family of base triples, and
   at unit input the four SP readings are two.
 
-The lifted SP morphism theorems are closed, except that the DSP and ASLP ones
-use excluded middle. The same statements are also proved through
+The SP morphism theorems are closed, except that the DSP and ASLP ones use
+excluded middle. Above the base, the same statements are also proved through
 the relations denoted (`aspSt_morphism_rel`, and so on), and the
-`IsMonadMorphism` instances use those: triples through the ASP and DSLP
+`IsMonadMorphism` instances there use those: triples through the ASP and DSLP
 morphisms are closed, and those through DSP and ASLP use excluded middle. See
 the [Triples context](agents/context/Verification.md).
 

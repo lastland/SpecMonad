@@ -37,15 +37,18 @@ Parent: [Verification](../Verification.md). The base setting: `divndNE`.
 - [Morphisms.v](../../../../Code/Verification/DivNonDet/Morphisms.v): the eight readings, each
   defined once here. WP: `dwpPure`, `dwlpPure`, `awpPure`, `awlpPure :
   divndNE A -> WPure A`, from `demonicWP` / `angelicWP`; they land in
-  `WPure`, not in the WP variants. SP: `sliceNE` keeps the terminating
-  outcomes, `termRel` reads them as a relation, and `spPure F` applies a
-  base arrow morphism `F` out of `Rel` ([SP/SPostArrEquiv.v](../../../../Code/SP/SPostArrEquiv.v));
-  `aspPure` &c. are its four instances. Each SP morphism has two proofs:
-  `x_morphism` by the lifts, `x_morphism_rel` through the relations denoted
-  (closed for ASP and DSLP, excluded middle for DSP and ASLP); the
-  `IsMonadMorphism` instances use the `_rel` proofs. The reading of a
-  program is the reading of its denotation, `dwpPure ∘ₘₘ denote` &c., a
-  monad morphism by `IsMonadMorphism_comp`.
+  `WPure`, not in the WP variants. SP: `aspArr` and `dslpArr` read an arrow
+  of the Kleisli arrow of `divndNE` ([Lib/Arrow/KleisliArrow.v](../../../../Code/Lib/Arrow/KleisliArrow.v))
+  by its outcomes, `dspArr` and `aslpArr` are their meet and join; all four
+  are arrow morphisms (`aspArr_morphism` &c.), the DSP and ASLP ones through
+  their ASP component, which is faithful. `aspPure d` &c. read `d` as the
+  arrow `fun _ : unit => d`; they are monad morphisms by
+  `arrow_morphism_monad` (`unit_input_morphism`, since each reading depends
+  on the outcomes alone: `aspArr_outcomes` &c., `outcomes_bind_arrow`).
+  Closed for ASP and DSLP, excluded middle for DSP and ASLP.
+  `sliceNE` keeps the terminating outcomes, a monad morphism into `Pred`.
+  The reading of a program is the reading of its denotation,
+  `dwpPure ∘ₘₘ denote` &c., a monad morphism by `IsMonadMorphism_comp`.
 - [Triples.v](../../../../Code/Verification/DivNonDet/Triples.v): `SpecReading` of `WPure`, `ASP`,
   `DSLP`, `DSP`, `ASLP`; `triple_aspPure` &c., the SP triple at indices
   `(unit, A)`; and each reading in terms of the outcomes (`dwpPure_read`

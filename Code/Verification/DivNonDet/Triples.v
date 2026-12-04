@@ -53,33 +53,71 @@ From Incorrectness.Verification.DivNonDet Require Import Morphisms.
   spec_read := fun w : ASLP A => Forward (getASLP w)
 |}.
 
+(** Two forward transformers that agree at [P] have the same triples at
+    [P]. *)
+Local Lemma pt_holds_forward_iff {X Y} (t t' : (X -> Prop) -> Y -> Prop)
+  (k : approxKind) (P : X -> Prop) (Q : Y -> Prop) :
+  (forall y, t P y <-> t' P y) ->
+  pt_holds (Forward t) k P Q <-> pt_holds (Forward t') k P Q.
+Proof.
+  intro E. destruct k; split; intros H y Hy.
+  - exact (proj1 (E y) (H y Hy)).
+  - exact (proj2 (E y) (H y Hy)).
+  - exact (H y (proj2 (E y) Hy)).
+  - exact (H y (proj1 (E y) Hy)).
+Qed.
+
 (** One base arrow, three pairs of indices. *)
 Theorem triple_aspPure {A} (d : divndNE A) (k : approxKind)
   (P : unit -> Prop) (Q : A -> Prop) :
   triple (@aspPure) d k P Q
   <-> aspHolds (fun (_ : unit) a => unOptionT (getNE d) (Some a)) k P Q.
-Proof. destruct k; reflexivity. Qed.
+Proof.
+  refine (pt_holds_forward_iff (getASPArr (aspPure d)) _ k P Q _).
+  intro a. split.
+  - intros [u [o [Ho [Hp Hoa]]]]. subst o. exists u. exact (conj Hp Ho).
+  - intros [u [Hp Ho]]. exists u, (Some a). exact (conj Ho (conj Hp eq_refl)).
+Qed.
 
 (** One base arrow, three pairs of indices. *)
 Theorem triple_dslpPure {A} (d : divndNE A) (k : approxKind)
   (P : unit -> Prop) (Q : A -> Prop) :
   triple (@dslpPure) d k P Q
   <-> dslpHolds (fun (_ : unit) a => unOptionT (getNE d) (Some a)) k P Q.
-Proof. destruct k; reflexivity. Qed.
+Proof.
+  refine (pt_holds_forward_iff (getDSLPArr (dslpPure d)) _ k P Q _).
+  intro a. split.
+  - intros H u Ho. exact (H u (Some a) Ho eq_refl).
+  - intros H u o Ho Hoa. subst o. exact (H u Ho).
+Qed.
 
 (** One base arrow, three pairs of indices. *)
 Theorem triple_dspPure {A} (d : divndNE A) (k : approxKind)
   (P : unit -> Prop) (Q : A -> Prop) :
   triple (@dspPure) d k P Q
   <-> dspHolds (fun (_ : unit) a => unOptionT (getNE d) (Some a)) k P Q.
-Proof. destruct k; reflexivity. Qed.
+Proof.
+  refine (pt_holds_forward_iff (getDSP (dspPure d)) _ k P Q _).
+  intro a. split; intros [Ha Hd]; split.
+  - destruct Ha as [u [o [Ho [Hp Hoa]]]]. subst o. exists u. exact (conj Hp Ho).
+  - intros u Ho. exact (Hd u (Some a) Ho eq_refl).
+  - destruct Ha as [u [Hp Ho]]. exists u, (Some a). exact (conj Ho (conj Hp eq_refl)).
+  - intros u o Ho Hoa. subst o. exact (Hd u Ho).
+Qed.
 
 (** One base arrow, three pairs of indices. *)
 Theorem triple_aslpPure {A} (d : divndNE A) (k : approxKind)
   (P : unit -> Prop) (Q : A -> Prop) :
   triple (@aslpPure) d k P Q
   <-> aslpHolds (fun (_ : unit) a => unOptionT (getNE d) (Some a)) k P Q.
-Proof. destruct k; reflexivity. Qed.
+Proof.
+  refine (pt_holds_forward_iff (getASLP (aslpPure d)) _ k P Q _).
+  intro a. split; (intros [Ha | Hd]; [ left | right ]).
+  - destruct Ha as [u [o [Ho [Hp Hoa]]]]. subst o. exists u. exact (conj Hp Ho).
+  - intros u Ho. exact (Hd u (Some a) Ho eq_refl).
+  - destruct Ha as [u [Hp Ho]]. exists u, (Some a). exact (conj Ho (conj Hp eq_refl)).
+  - intros u o Ho Hoa. subst o. exact (Hd u Ho).
+Qed.
 
 (* ================================================================= *)
 (** * The eight readings, in terms of the outcomes                    *)
@@ -114,31 +152,37 @@ Section Readings.
   Lemma aspPure_read (d : divndNE A) (P : unit -> Prop) (a : A) :
     getASPArr (aspPure d) P a <-> P tt /\ unOptionT (getNE d) (Some a).
   Proof.
-    split; [ intros [[] H]; exact H | intro H; exists tt; exact H ].
+    split.
+    - intros [[] [o [Ho [Hp Hoa]]]]. subst o. exact (conj Hp Ho).
+    - intros [Hp Ho]. exists tt, (Some a). exact (conj Ho (conj Hp eq_refl)).
   Qed.
 
   Lemma dslpPure_read (d : divndNE A) (P : unit -> Prop) (a : A) :
     getDSLPArr (dslpPure d) P a <-> (unOptionT (getNE d) (Some a) -> P tt).
   Proof.
-    split; [ intros H Ho; exact (H tt Ho) | intros H [] Ho; exact (H Ho) ].
+    split.
+    - intros H Ho. exact (H tt (Some a) Ho eq_refl).
+    - intros H [] o Ho Hoa. subst o. exact (H Ho).
   Qed.
 
   Lemma dspPure_read (d : divndNE A) (P : unit -> Prop) (a : A) :
     getDSP (dspPure d) P a
     <-> (P tt /\ unOptionT (getNE d) (Some a)) /\ (unOptionT (getNE d) (Some a) -> P tt).
   Proof.
-    split.
-    - intros [[[] H] H']. exact (conj H (fun Ho => H' tt Ho)).
-    - intros [H H']. split; [ exists tt; exact H | intros [] Ho; exact (H' Ho) ].
+    split; intros [Ha Hd].
+    - exact (conj (proj1 (aspPure_read d P a) Ha) (proj1 (dslpPure_read d P a) Hd)).
+    - exact (conj (proj2 (aspPure_read d P a) Ha) (proj2 (dslpPure_read d P a) Hd)).
   Qed.
 
   Lemma aslpPure_read (d : divndNE A) (P : unit -> Prop) (a : A) :
     getASLP (aslpPure d) P a
     <-> (P tt /\ unOptionT (getNE d) (Some a)) \/ (unOptionT (getNE d) (Some a) -> P tt).
   Proof.
-    split.
-    - intros [[[] H] | H']; [ left; exact H | right; exact (fun Ho => H' tt Ho) ].
-    - intros [H | H']; [ left; exists tt; exact H | right; intros [] Ho; exact (H' Ho) ].
+    split; (intros [Ha | Hd]; [ left | right ]).
+    - exact (proj1 (aspPure_read d P a) Ha).
+    - exact (proj1 (dslpPure_read d P a) Hd).
+    - exact (proj2 (aspPure_read d P a) Ha).
+    - exact (proj2 (dslpPure_read d P a) Hd).
   Qed.
 End Readings.
 

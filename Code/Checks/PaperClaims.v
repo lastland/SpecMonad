@@ -769,18 +769,21 @@ Check DivNonDet.Morphisms.awlpPure_morphism.
 Check Monad.TransformerLaws.MonadMorphism_stateT.
 Check DivNonDetSt.Morphisms.wpSt_morphism.
 
-(** Arrow morphisms into the four base sp arrows,
-    lifted through state, and the sp monad morphisms they give. *)
-Check SPostArrEquiv.asp_from_rel_morphism.
-Check SPostArrEquiv.dslp_from_rel_morphism.
-Check SPostArrEquiv.dsp_from_rel_morphism.
-Check SPostArrEquiv.aslp_from_rel_morphism.
-Check DivNonDet.Morphisms.termRel_morphism.
+(** Arrow morphisms from the Kleisli arrow of NDiv into the four base sp
+    arrows, lifted through state, and the sp monad morphisms they give. *)
+Print DivNonDet.Morphisms.aspArr.
+Print DivNonDet.Morphisms.dslpArr.
+Print DivNonDet.Morphisms.dspArr.
+Print DivNonDet.Morphisms.aslpArr.
+Check DivNonDet.Morphisms.aspArr_morphism.
+Check DivNonDet.Morphisms.dslpArr_morphism.
+Check DivNonDet.Morphisms.dspArr_morphism.
+Check DivNonDet.Morphisms.aslpArr_morphism.
 Check DivNonDetSt.Morphisms.spSt_morphism.
-Check DivNonDet.Morphisms.aspPure_morphism_rel.
-Check DivNonDet.Morphisms.dslpPure_morphism_rel.
-Check DivNonDet.Morphisms.dspPure_morphism_rel.
-Check DivNonDet.Morphisms.aslpPure_morphism_rel.
+Check DivNonDet.Morphisms.aspPure_morphism.
+Check DivNonDet.Morphisms.dslpPure_morphism.
+Check DivNonDet.Morphisms.dspPure_morphism.
+Check DivNonDet.Morphisms.aslpPure_morphism.
 
 (** sp triples; each edge of Figure 1(b) relates the
     transformers ([_pt]), hence the triples (Section 4.1; examples:

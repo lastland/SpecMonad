@@ -301,10 +301,20 @@ Print Assumptions Triples.spec_holds_wpStExc.
 Print Assumptions Triples.triple_dwpSt.
 Print Assumptions Triples.triple_dwpStExc.
 
-(** The SP morphisms.  Obtained by lifting the base arrow morphism through
-    the arrow transformers, the morphism theorems above the base are closed,
-    except that the DSP and ASLP ones use excluded middle. *)
-Print Assumptions Morphisms.spPure_morphism.
+(** The SP morphisms.  The base arrow morphisms out of the Kleisli arrow, and
+    the monad morphisms they give at the input [unit], are closed, except
+    that the DSP and ASLP ones use excluded middle.  Above the base, the
+    morphism theorems lift a base arrow morphism out of [Rel] through the
+    arrow transformers; they are closed, except that the DSP and ASLP ones
+    use excluded middle. *)
+Print Assumptions Morphisms.aspArr_morphism.
+Print Assumptions Morphisms.dslpArr_morphism.
+Print Assumptions Morphisms.dspArr_morphism.
+Print Assumptions Morphisms.aslpArr_morphism.
+Print Assumptions Morphisms.aspPure_morphism.
+Print Assumptions Morphisms.dslpPure_morphism.
+Print Assumptions Morphisms.dspPure_morphism.
+Print Assumptions Morphisms.aslpPure_morphism.
 Print Assumptions Morphisms.spSt_morphism.
 Print Assumptions Morphisms.spStExc_morphism.
 Print Assumptions Morphisms.aspSt_morphism.
@@ -312,10 +322,10 @@ Print Assumptions Morphisms.dslpStExc_morphism.
 Print Assumptions Morphisms.dspSt_morphism.
 Print Assumptions Morphisms.aslpStExc_morphism.
 
-(** The same statements proved through the relations denoted: closed for ASP
-    and DSLP, excluded middle for DSP and ASLP.  The [IsMonadMorphism]
-    instances are built from these, so a triple carries no more than this. *)
-Print Assumptions Morphisms.spPure_morphism_rel.
+(** The same statements above the base, proved through the relations
+    denoted: closed for ASP and DSLP, excluded middle for DSP and ASLP.  The
+    [IsMonadMorphism] instances above the base are built from these, so a
+    triple carries no more than this. *)
 Print Assumptions Morphisms.spSt_morphism_rel.
 Print Assumptions Morphisms.spStExc_morphism_rel.
 Print Assumptions Morphisms.aspSt_morphism_rel.

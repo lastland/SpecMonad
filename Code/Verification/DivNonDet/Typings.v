@@ -111,7 +111,7 @@ Definition oneOrTwo : divndNE nat := orNE (retNE 1) (retNE 2).
 Theorem oneOrTwo_asp_under :
   triple (@aspPure) oneOrTwo Under (fun _ => True) (fun a => a = 1).
 Proof.
-  intros a Ha. subst a. exists tt. split; [ exact I |].
+  intros a Ha. subst a. exists tt, (Some 1). split; [| exact (conj I eq_refl) ].
   cbn. left. reflexivity.
 Qed.
 

@@ -5,9 +5,9 @@
       WP   a monad morphism [divndNE ~> WPure]: [dwpPure], [dwlpPure],
            [awpPure], [awlpPure];
 
-      SP   a base arrow morphism [F : Rel ~> arr] ([SP/SPostArrEquiv.v])
-           applied to the relation between the start point and the
-           terminating outcomes ([spPure F]): [aspPure], [dslpPure],
+      SP   an arrow morphism out of the Kleisli arrow of [divndNE]
+           ([aspArr], [dslpArr], [dspArr], [aslpArr]) applied to the
+           computation read as an arrow from [unit]: [aspPure], [dslpPure],
            [dspPure], [aslpPure].  An arrow morphism is a monad morphism at
            each fixed input ([arrow_morphism_monad]).
 
@@ -22,57 +22,26 @@
 From Coq Require Import Morphisms RelationClasses Classical_Prop.
 From ExtLib Require Import Monad MonadState StateMonad OptionMonad.
 From ITree Require Import Basics.Monad Core.ITreeDefinition Core.ITreeMonad.
+From ITree Require Basics.CategoryKleisli.
 From Incorrectness.Lib.Arrow Require Import
-  Arrow OptionArrowT StateArrowT RelArrowCoherence.
+  Arrow ArrowMonad ArrowMorphism ArrowLawReflection KleisliArrow RelArrowCoherence.
 From Incorrectness.Lib.Monad Require Import
   OrderedMonad.
 
 From Incorrectness.Relational Require Import
   Rel.
-From Incorrectness.SP Require Import
-  SPostArrEquiv.
 From Incorrectness.WP Require Import
   WPure WPVariants.
 From Incorrectness.SP Require Import
-  ASPMonad DSLPMonad DSPMonad ASLPMonad.
+  SPostArr DSPASLPArr ASPMonad DSLPMonad DSPMonad ASLPMonad.
 From Incorrectness.Relational Require PredMonad.
 From Incorrectness.Verification.DivNonDet Require Import Computation.
-
-#[local] Existing Instances SPostArr.RelArrow_ASPArr SPostArr.RelArrowChoice_ASPArr
-  SPostArr.RelArrowApply_ASPArr SPostArr.RelArrowEq_ASPArr
-  SPostArr.RelArrow_DSLPArr SPostArr.RelArrowChoice_DSLPArr
-  SPostArr.RelArrowApply_DSLPArr SPostArr.RelArrowEq_DSLPArr
-  DSPASLPArr.RelArrow_DSPArr DSPASLPArr.RelArrowChoice_DSPArr
-  DSPASLPArr.RelArrowApply_DSPArr DSPASLPArr.RelArrowEq_DSPArr
-  DSPASLPArr.RelArrow_ASLPArr DSPASLPArr.RelArrowChoice_ASLPArr
-  DSPASLPArr.RelArrowApply_ASLPArr DSPASLPArr.RelArrowEq_ASLPArr.
 
 Local Notation Pred := PredMonad.PredM.Pred.
 Local Notation Monad_Pred := PredMonad.PredM.Monad_Pred.
 Local Notation Eq1_Pred := PredMonad.PredM.Eq1_Pred.
 Local Notation Eq1Equivalence_Pred := PredMonad.PredMFacts.Eq1Equivalence_Pred.
 Local Notation MonadLawsE_Pred := PredMonad.PredMFacts.MonadLawsE_Pred.
-
-(** ** The terminating outcomes, as an element of the relation stack *)
-
-Local Notation OR := (optionArrT Rel).
-Local Notation Arrow_OR := (@Arrow_optionArrT Rel Arrow_Rel ArrowChoice_Rel).
-Local Notation Apply_OR :=
-  (@ArrowApply_optionArrT Rel Arrow_Rel ArrowChoice_Rel ArrowApply_Rel).
-Local Notation Eq_OR := (@ArrowEq_optionArrT Rel ArrowEq_Rel).
-
-Local Notation Monad_Rel0 := (@Monad_Arrow Rel Arrow_Rel ArrowApply_Rel unit).
-Local Notation Eq1_Rel0 := (@Eq1_Arrow Rel ArrowEq_Rel unit).
-Local Notation Monad_RelSt S :=
-  (@Monad_Arrow (stateArrT S Rel) (@Arrow_stateArrT S Rel Arrow_Rel)
-     (@ArrowApply_stateArrT S Rel Arrow_Rel ArrowApply_Rel) unit).
-Local Notation Eq1_RelSt S :=
-  (@Eq1_Arrow (stateArrT S Rel) (@ArrowEq_stateArrT S Rel ArrowEq_Rel) unit).
-Local Notation Monad_RelStExc S :=
-  (@Monad_Arrow (stateArrT S OR) (@Arrow_stateArrT S OR Arrow_OR)
-     (@ArrowApply_stateArrT S OR Arrow_OR Apply_OR) unit).
-Local Notation Eq1_RelStExc S :=
-  (@Eq1_Arrow (stateArrT S OR) (@ArrowEq_stateArrT S OR Eq_OR) unit).
 
 (* ================================================================= *)
 (** * WP: four base monad morphisms, lifted by the monad transformers *)
@@ -380,8 +349,305 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** * SP: four base arrow morphisms, lifted by the arrow transformers *)
+(** * SP: four base arrow morphisms out of the Kleisli arrow          *)
 (* ================================================================= *)
+
+(** An arrow of the Kleisli arrow of [divndNE] ([KleisliArrow.v]) maps an
+    input to a computation.  [aspArr f] accepts the output [a] at [pre]
+    when an input satisfying [pre] has the outcome [a]; [dslpArr f] when
+    every input with the outcome [a] satisfies [pre].  [dspArr f] is their
+    meet and [aslpArr f] their join. *)
+
+Local Obligation Tactic := idtac.
+
+Local Notation Kl := (CategoryKleisli.Kleisli divndNE).
+Local Notation Arrow_Kl := (@Arrow_Kleisli divndNE Monad__divndNE).
+Local Notation ArrowChoice_Kl := (@ArrowChoice_Kleisli divndNE Monad__divndNE).
+Local Notation ArrowApply_Kl := (@ArrowApply_Kleisli divndNE Monad__divndNE).
+Local Notation ArrowEq_Kl :=
+  (@ArrowEq_Kleisli divndNE Monad__divndNE Eq1__divndNE Eq1Equivalence__divndNE).
+
+#[program] Definition aspArr {B A} (f : Kl B A) : ASPArr B A :=
+  fun pre a => exists b o, unOptionT (getNE (f b)) o /\ pre b /\ o = Some a.
+Next Obligation.
+  intros B A f. split; [| split ].
+  - intros P Q HPQ a [b [o [Ho [Hp Ha]]]]. exists b, o. exact (conj Ho (conj (HPQ b Hp) Ha)).
+  - intros a [b [o [_ [[] _]]]].
+  - intros I _ p a. split.
+    + intros [b [o [Ho [[i Hi] Ha]]]]. exists i, b, o. exact (conj Ho (conj Hi Ha)).
+    + intros [i [b [o [Ho [Hi Ha]]]]]. exists b, o.
+      split; [ exact Ho | split; [ exists i; exact Hi | exact Ha ] ].
+Qed.
+
+#[program] Definition dslpArr {B A} (f : Kl B A) : DSLPArr B A :=
+  fun pre a => forall b o, unOptionT (getNE (f b)) o -> o = Some a -> pre b.
+Next Obligation.
+  intros B A f. split; [| split ].
+  - intros P Q HPQ a H b o Ho Ha. exact (HPQ b (H b o Ho Ha)).
+  - intros a b o _ _. exact I.
+  - intros I _ p a. split.
+    + intros H i b o Ho Ha. exact (H b o Ho Ha i).
+    + intros H b o Ho Ha i. exact (H i b o Ho Ha).
+Qed.
+
+(** The two are dual.  Classical. *)
+Lemma aspArr_dslpArr_dual {B A} (f : Kl B A) : DualArr (aspArr f) (dslpArr f).
+Proof.
+  intros P a. split.
+  - intros H [b [o [Ho [Hn Ha]]]]. exact (Hn (H b o Ho Ha)).
+  - intros H b o Ho Ha. apply NNPP. intro Hn.
+    exact (H (ex_intro _ b (ex_intro _ o (conj Ho (conj Hn Ha))))).
+Qed.
+
+#[program] Definition dspArr {B A} (f : Kl B A) : DSPArr B A :=
+  fun pre a => aspArr f pre a /\ dslpArr f pre a.
+Next Obligation. intros B A f. exact (dsp_meet_healthy _ _ (aspArr_dslpArr_dual f)). Qed.
+
+#[program] Definition aslpArr {B A} (f : Kl B A) : ASLPArr B A :=
+  fun pre a => aspArr f pre a \/ dslpArr f pre a.
+Next Obligation. intros B A f. exact (aslp_join_healthy _ _ (aspArr_dslpArr_dual f)). Qed.
+
+(** ** Arrow morphisms *)
+
+(** Each reading depends on the outcomes alone. *)
+
+Lemma aspArr_outcomes {B A} (f g : Kl B A) :
+  (forall b o, unOptionT (getNE (f b)) o <-> unOptionT (getNE (g b)) o) ->
+  ASPArr_eq (aspArr f) (aspArr g).
+Proof.
+  intros H P a.
+  split; intros [b [o [Ho Hr]]]; exists b, o; split; try exact Hr; apply (H b o); exact Ho.
+Qed.
+
+Lemma dslpArr_outcomes {B A} (f g : Kl B A) :
+  (forall b o, unOptionT (getNE (f b)) o <-> unOptionT (getNE (g b)) o) ->
+  DSLPArr_eq (dslpArr f) (dslpArr g).
+Proof.
+  intros H P a. split; intros Hd b o Ho; apply (Hd b o); apply (H b o); exact Ho.
+Qed.
+
+Lemma dspArr_outcomes {B A} (f g : Kl B A) :
+  (forall b o, unOptionT (getNE (f b)) o <-> unOptionT (getNE (g b)) o) ->
+  DSPArr_eq (dspArr f) (dspArr g).
+Proof.
+  intros H P a. change (aspArr f P a /\ dslpArr f P a <-> aspArr g P a /\ dslpArr g P a).
+  rewrite (aspArr_outcomes f g H P a), (dslpArr_outcomes f g H P a). reflexivity.
+Qed.
+
+Lemma aslpArr_outcomes {B A} (f g : Kl B A) :
+  (forall b o, unOptionT (getNE (f b)) o <-> unOptionT (getNE (g b)) o) ->
+  ASLPArr_eq (aslpArr f) (aslpArr g).
+Proof.
+  intros H P a. change (aspArr f P a \/ dslpArr f P a <-> aspArr g P a \/ dslpArr g P a).
+  rewrite (aspArr_outcomes f g H P a), (dslpArr_outcomes f g H P a). reflexivity.
+Qed.
+
+Theorem aspArr_morphism :
+  ArrowMorphism Arrow_Kl ArrowChoice_Kl ArrowApply_Kl ArrowEq_Kl
+    Arrow_ASPArr ArrowChoice_ASPArr ArrowApply_ASPArr ArrowEq_ASPArr (@aspArr).
+Proof.
+  constructor.
+  - intros B A f g H. apply aspArr_outcomes. intro b. exact (eq1_outcomes (f b) (g b) (H b)).
+  - intros B A h P a. split.
+    + intros [b [o [Ho [Hp Ha]]]]. subst o. cbn in Ho. injection Ho as Ho.
+      exists b. exact (conj Hp (eq_sym Ho)).
+    + intros [b [Hp Ha]]. exists b, (Some (h b)).
+      split; [ reflexivity | split; [ exact Hp | rewrite Ha; reflexivity ] ].
+  - intros B C A f g P a. split.
+    + intros [b [o [Ho [Hp Ha]]]].
+      destruct (proj1 (outcomes_bind (getNE (f b)) (fun c => getNE (g c)) o) Ho)
+        as [[c|] [Hoc Hk]].
+      * exists c, o. split; [ exact Hk | split; [| exact Ha ] ].
+        exists b, (Some c). exact (conj Hoc (conj Hp eq_refl)).
+      * congruence.
+    + intros [c [o [Ho [[b [oc [Hoc [Hp Hc]]]] Ha]]]]. subst oc. exists b, o.
+      split; [| exact (conj Hp Ha) ].
+      apply (proj2 (outcomes_bind (getNE (f b)) (fun c => getNE (g c)) o)).
+      exists (Some c). exact (conj Hoc Ho).
+  - intros B A C f P [a c]. split.
+    + intros [[b c'] [o [Ho [Hp Ha]]]].
+      destruct (proj1 (outcomes_bind (getNE (f b)) (fun a => retD (a, c')) o) Ho)
+        as [[a'|] [Hoa Hk]].
+      * subst o. cbn in Hk. injection Hk as Ha' Hc'. subst a' c'.
+        exists b, (Some a). exact (conj Hoa (conj Hp eq_refl)).
+      * congruence.
+    + intros [b [o [Ho [Hp Ha]]]]. subst o. exists (b, c), (Some (a, c)).
+      split; [| exact (conj Hp eq_refl) ].
+      apply (proj2 (outcomes_bind (getNE (f b)) (fun a => retD (a, c)) (Some (a, c)))).
+      exists (Some a). split; [ exact Ho | reflexivity ].
+  - intros B A C f P [a | c]; split.
+    + intros [[b | c] [o [Ho [Hp Ha]]]].
+      * destruct (proj1 (outcomes_bind (getNE (f b)) (fun a => retD (inl a)) o) Ho)
+          as [[a'|] [Hoa Hk]].
+        -- subst o. cbn in Hk. injection Hk as Ha'. subst a'.
+           exists b, (Some a). exact (conj Hoa (conj Hp eq_refl)).
+        -- congruence.
+      * cbn in Ho. congruence.
+    + intros [b [o [Ho [Hp Ha]]]]. subst o. exists (inl b), (Some (inl a)).
+      split; [| exact (conj Hp eq_refl) ].
+      apply (proj2 (outcomes_bind (getNE (f b)) (fun a => retD (inl a)) (Some (inl a)))).
+      exists (Some a). split; [ exact Ho | reflexivity ].
+    + intros [[b | c'] [o [Ho [Hp Ha]]]].
+      * destruct (proj1 (outcomes_bind (getNE (f b)) (fun a => retD (inl a)) o) Ho)
+          as [[a'|] [Hoa Hk]].
+        -- cbn in Hk. congruence.
+        -- congruence.
+      * subst o. cbn in Ho. injection Ho as Ho. subst c'. exact Hp.
+    + intro Hp. exists (inr c), (Some (inr c)). exact (conj eq_refl (conj Hp eq_refl)).
+  - intros B A P a. split.
+    + intros [[f b] [o [Ho [Hp Ha]]]]. exists (aspArr f), b. split.
+      * exists (f, b). exact (conj Hp eq_refl).
+      * exists b, o. exact (conj Ho (conj eq_refl Ha)).
+    + intros [g [b [[[f b'] [Hp Hfb]] Hg]]].
+      injection Hfb as Hfg Hb'. subst g b'.
+      destruct Hg as [b' [o [Ho [Hb Ha]]]]. subst b'.
+      exists (f, b), o. exact (conj Ho (conj Hp Ha)).
+Qed.
+
+Theorem dslpArr_morphism :
+  ArrowMorphism Arrow_Kl ArrowChoice_Kl ArrowApply_Kl ArrowEq_Kl
+    Arrow_DSLPArr ArrowChoice_DSLPArr ArrowApply_DSLPArr ArrowEq_DSLPArr (@dslpArr).
+Proof.
+  constructor.
+  - intros B A f g H. apply dslpArr_outcomes. intro b. exact (eq1_outcomes (f b) (g b) (H b)).
+  - intros B A h P a. split.
+    + intros H b Hb. exact (H b (Some (h b)) eq_refl (f_equal Some Hb)).
+    + intros H b o Ho Ha. subst o. cbn in Ho. injection Ho as Ho. exact (H b (eq_sym Ho)).
+  - intros B C A f g P a. split.
+    + intros H c oc Hoc Ha b o Ho Hc. subst o oc. apply (H b (Some a)); [| reflexivity ].
+      apply (proj2 (outcomes_bind (getNE (f b)) (fun c => getNE (g c)) (Some a))).
+      exists (Some c). exact (conj Ho Hoc).
+    + intros H b o Ho Ha.
+      destruct (proj1 (outcomes_bind (getNE (f b)) (fun c => getNE (g c)) o) Ho)
+        as [[c|] [Hoc Hk]].
+      * exact (H c o Hk Ha b (Some c) Hoc eq_refl).
+      * congruence.
+  - intros B A C f P [a c]. split.
+    + intros H b o Ho Ha. subst o. apply (H (b, c) (Some (a, c))); [| reflexivity ].
+      apply (proj2 (outcomes_bind (getNE (f b)) (fun a => retD (a, c)) (Some (a, c)))).
+      exists (Some a). split; [ exact Ho | reflexivity ].
+    + intros H [b c'] o Ho Ha.
+      destruct (proj1 (outcomes_bind (getNE (f b)) (fun a => retD (a, c')) o) Ho)
+        as [[a'|] [Hoa Hk]].
+      * subst o. cbn in Hk. injection Hk as Ha' Hc'. subst a' c'.
+        exact (H b (Some a) Hoa eq_refl).
+      * congruence.
+  - intros B A C f P [a | c]; split.
+    + intros H b o Ho Ha. subst o. apply (H (inl b) (Some (inl a))); [| reflexivity ].
+      apply (proj2 (outcomes_bind (getNE (f b)) (fun a => retD (inl a)) (Some (inl a)))).
+      exists (Some a). split; [ exact Ho | reflexivity ].
+    + intros H [b | c] o Ho Ha.
+      * destruct (proj1 (outcomes_bind (getNE (f b)) (fun a => retD (inl a)) o) Ho)
+          as [[a'|] [Hoa Hk]].
+        -- subst o. cbn in Hk. injection Hk as Ha'. subst a'.
+           exact (H b (Some a) Hoa eq_refl).
+        -- congruence.
+      * cbn in Ho. congruence.
+    + intro H. exact (H (inr c) (Some (inr c)) eq_refl eq_refl).
+    + intros H [b | c'] o Ho Ha.
+      * destruct (proj1 (outcomes_bind (getNE (f b)) (fun a => retD (inl a)) o) Ho)
+          as [[a'|] [Hoa Hk]].
+        -- cbn in Hk. congruence.
+        -- congruence.
+      * subst o. cbn in Ho. injection Ho as Ho. subst c'. exact H.
+  - intros B A P a. split.
+    + intros H g b Hg [f b'] Hfb. injection Hfb as Hf Hb. subst g b'.
+      apply (H (f, b) (Some a)); [| reflexivity ].
+      apply (Hg (fun x => unOptionT (getNE (f x)) (Some a))).
+      intros x o Ho Ha. subst o. exact Ho.
+    + intros H [f b] o Ho Ha. apply (H (dslpArr f) b); [| reflexivity ].
+      intros Q HQ. exact (HQ b o Ho Ha).
+Qed.
+
+(** The ASP component of [dspArr f], and of [aslpArr f], is [aspArr f], and
+    the ASP component determines the arrow ([aspOfDSP_faithful],
+    [aspOfASLP_faithful]).  Classical. *)
+
+Theorem dspArr_morphism :
+  ArrowMorphism Arrow_Kl ArrowChoice_Kl ArrowApply_Kl ArrowEq_Kl
+    Arrow_DSPArr ArrowChoice_DSPArr ArrowApply_DSPArr ArrowEq_DSPArr (@dspArr).
+Proof.
+  refine (@factor_ArrowMorphism Kl DSPArr ASPArr _ _ _ _ _ _ _ _ _ _ _ _
+            (@dspArr) (fun B A => @aspOfDSP B A) aspOfDSP_morphism aspOfDSP_faithful
+            _ ArrowLaws_ASPArr).
+  exact (@ArrowMorphism_ext Kl ASPArr _ _ _ _ _ _ _ _
+           (fun B A f => aspOfDSP (dspArr f)) (@aspArr)
+           (fun B A f => proj1 (dsp_components_unique (dspArr f) (aspArr f) (dslpArr f)
+                                  (aspArr_dslpArr_dual f) (fun P a => iff_refl _)))
+           aspArr_morphism ArrowLaws_ASPArr ArrowChoiceLaws_ASPArr ArrowApplyLaws_ASPArr).
+Qed.
+
+Theorem aslpArr_morphism :
+  ArrowMorphism Arrow_Kl ArrowChoice_Kl ArrowApply_Kl ArrowEq_Kl
+    Arrow_ASLPArr ArrowChoice_ASLPArr ArrowApply_ASLPArr ArrowEq_ASLPArr (@aslpArr).
+Proof.
+  refine (@factor_ArrowMorphism Kl ASLPArr ASPArr _ _ _ _ _ _ _ _ _ _ _ _
+            (@aslpArr) (fun B A => @aspOfASLP B A) aspOfASLP_morphism aspOfASLP_faithful
+            _ ArrowLaws_ASPArr).
+  exact (@ArrowMorphism_ext Kl ASPArr _ _ _ _ _ _ _ _
+           (fun B A f => aspOfASLP (aslpArr f)) (@aspArr)
+           (fun B A f => proj1 (aslp_components_unique (aslpArr f) (aspArr f) (dslpArr f)
+                                  (aspArr_dslpArr_dual f) (fun P a => iff_refl _)))
+           aspArr_morphism ArrowLaws_ASPArr ArrowChoiceLaws_ASPArr ArrowApplyLaws_ASPArr).
+Qed.
+
+(** ** At the input [unit]
+
+    A computation [d] is the arrow [fun _ : unit => d], and at the input
+    [unit] an arrow morphism is a monad morphism ([arrow_morphism_monad]).
+    The [bind] of [divndNE] and the [bind] of the arrow give computations
+    with the same outcomes ([outcomes_bind_arrow]), so a reading that
+    depends on the outcomes alone is a monad morphism out of [divndNE]. *)
+
+Lemma outcomes_bind_arrow {A B} (m : divndNE A) (k : A -> divndNE B) o :
+  unOptionT (getNE (@bind_arrow Kl Arrow_Kl ArrowApply_Kl unit A B
+                      (fun _ => m) (fun a _ => k a) tt)) o
+  <-> unOptionT (getNE (bind m k)) o.
+Proof.
+  cbn. split.
+  - intros [p [[q [-> [r [[oa [Ha Hr]] Hp]]]] Ho]].
+    destruct oa as [a|]; cbn in Hr; subst r; cbn in Hp.
+    + destruct Hp as [s [-> [t [[u [-> Ht]] Hp]]]]. cbn in Ht. subst t. cbn in Hp. subst p.
+      cbn in Ho. destruct Ho as [v [-> Ho]]. exists (Some a). exact (conj Ha Ho).
+    + subst p. exists None. exact (conj Ha Ho).
+  - intros [[a|] [Ha Ho]].
+    + exists (Some (a, tt)). split.
+      * exists (Some (tt, tt)). split; [ reflexivity |].
+        exists (Some (a, tt)). split; [ exists (Some a); exact (conj Ha eq_refl) |].
+        exists (Some (tt, a)). split; [ reflexivity |].
+        exists (Some (tt, a)). split; [ exists (Some tt); exact (conj eq_refl eq_refl) | reflexivity ].
+      * exists (Some (fun _ : unit => k a, tt)). exact (conj eq_refl Ho).
+    + exists None. split; [| exact Ho ].
+      exists (Some (tt, tt)). split; [ reflexivity |].
+      exists None. split; [ exists None; exact (conj Ha eq_refl) | reflexivity ].
+Qed.
+
+Section UnitInput.
+  Context {arr : Type -> Type -> Type}
+    {HA : Arrow arr} {HC : @ArrowChoice arr HA} {HX : @ArrowApply arr HA}
+    {HE : ArrowEq arr}.
+  Variable F : forall B A, Kl B A -> arr B A.
+  Hypothesis HF : ArrowMorphism Arrow_Kl ArrowChoice_Kl ArrowApply_Kl ArrowEq_Kl HA HC HX HE F.
+  Hypothesis HO : forall B A (f g : Kl B A),
+    (forall b o, unOptionT (getNE (f b)) o <-> unOptionT (getNE (g b)) o) ->
+    @arrow_eq arr HE B A (F B A f) (F B A g).
+  Hypothesis HL : @ArrowLaws arr HA HE.
+  Hypothesis HXL : @ArrowApplyLaws arr HA HX HE.
+
+  Theorem unit_input_morphism :
+    @MonadMorphism divndNE (arr unit) Monad__divndNE (@Monad_Arrow arr HA HX unit)
+      Eq1__divndNE (@Eq1_Arrow arr HE unit) (fun A d => F unit A (fun _ => d)).
+  Proof.
+    pose proof (@arrow_morphism_monad Kl arr _ _ _ _ _ _ _ _ F HF HL unit HXL) as HM.
+    constructor.
+    - intros A x y H. exact (mm_proper HM (fun _ => x) (fun _ => y) (fun _ => H)).
+    - intros A a. exact (mm_ret HM a).
+    - intros A B m k.
+      refine (@Equivalence_Transitive _ _ (@arrow_eq_equiv arr HE unit B) _ _ _ _
+                (mm_bind HM (fun _ => m) (fun a _ => k a))).
+      apply HO. intros [] o. symmetry. exact (outcomes_bind_arrow m k o).
+  Qed.
+End UnitInput.
 
 (** ** The terminating outcomes of a computation *)
 
@@ -410,11 +676,7 @@ Proof.
     + intros [a [Ho Hk]]. exists (Some a). exact (conj Ho Hk).
 Qed.
 
-(** ** A stack of [Pred] as a stack of the relation arrow
-
-    An element of a [Pred] stack is, at the input [unit], an element of the
-    corresponding stack of [Rel]: the relation between a start state and an
-    outcome.  [ret] and [bind] agree. *)
+(** ** [Rel] as a relational arrow, read as itself *)
 
 Definition RelArrow_Rel : @RelArrow Rel Arrow_Rel :=
   {| rel_reading := fun A B (f : Rel A B) => f ;
@@ -430,254 +692,69 @@ Lemma RelArrowApply_Rel
   : @RelArrowApply Rel Arrow_Rel ArrowApply_Rel RelArrow_Rel.
 Proof. constructor. intros A B f a b. reflexivity. Qed.
 
-Definition outcomes0 {A} (p : Pred A) : Rel unit A :=
-  fun _ a => p a.
-
-Theorem outcomes0_morphism :
-  @MonadMorphism Pred (Rel unit) Monad_Pred
-    (@Monad_Arrow Rel Arrow_Rel ArrowApply_Rel unit)
-    Eq1_Pred (@Eq1_Arrow Rel ArrowEq_Rel unit) (@outcomes0).
-Proof.
-  constructor.
-  - intros A p q H u a. exact (H a).
-  - intros A a u b. change (b = a <-> a = b). split; intro H; exact (eq_sym H).
-  - intros A B p k u b. symmetry.
-    exact (@rel_bind Rel Arrow_Rel ArrowApply_Rel RelArrow_Rel RelArrowApply_Rel
-             unit A B (outcomes0 p) (fun a => outcomes0 (k a)) u b).
-Qed.
-
-Definition termRel {A} (d : divndNE A) : Rel unit A :=
-  outcomes0 (sliceNE d).
-
-Theorem termRel_morphism :
-  @MonadMorphism divndNE (Rel unit) Monad__divndNE Monad_Rel0
-    Eq1__divndNE Eq1_Rel0 (@termRel).
-Proof.
-  exact (@MonadMorphism_comp divndNE Pred (Rel unit)
-           Monad__divndNE Monad_Pred Monad_Rel0
-           Eq1__divndNE Eq1_Pred Eq1_Rel0
-           (@Eq1Equivalence_Arrow Rel Arrow_Rel ArrowApply_Rel ArrowEq_Rel unit)
-           (@sliceNE) (@outcomes0) sliceNE_morphism outcomes0_morphism).
-Qed.
-
-(** ** The monad morphism a base arrow morphism gives, at the three levels *)
-
-Section SPMorphisms.
-  Context {arr : Type -> Type -> Type}
-    {HA : Arrow arr} {HC : @ArrowChoice arr HA} {HAA : @ArrowApply arr HA}
-    {HE : ArrowEq arr}.
-  Variable F : forall A B, Rel A B -> arr A B.
-
-  Local Notation OA := (optionArrT arr).
-  Local Notation Arrow_OA := (@Arrow_optionArrT arr HA HC).
-  Local Notation Apply_OA := (@ArrowApply_optionArrT arr HA HC HAA).
-  Local Notation Eq_OA := (@ArrowEq_optionArrT arr HE).
-
-  Local Notation Monad_arr0 := (@Monad_Arrow arr HA HAA unit).
-  Local Notation Eq1_arr0 := (@Eq1_Arrow arr HE unit).
-  Local Notation Monad_arrSt S :=
-    (@Monad_Arrow (stateArrT S arr) (@Arrow_stateArrT S arr HA)
-       (@ArrowApply_stateArrT S arr HA HAA) unit).
-  Local Notation Eq1_arrSt S :=
-    (@Eq1_Arrow (stateArrT S arr) (@ArrowEq_stateArrT S arr HE) unit).
-  Local Notation Monad_arrStExc S :=
-    (@Monad_Arrow (stateArrT S OA) (@Arrow_stateArrT S OA Arrow_OA)
-       (@ArrowApply_stateArrT S OA Arrow_OA Apply_OA) unit).
-  Local Notation Eq1_arrStExc S :=
-    (@Eq1_Arrow (stateArrT S OA) (@ArrowEq_stateArrT S OA Eq_OA) unit).
-
-  Definition spPure {A} (d : divndNE A) : arr unit A :=
-    F unit A (termRel d).
-
-  (** All three are [F] at one relation each: the arrow transformers change
-      the indices and nothing else. *)
-  Lemma spPure_unfold {A} (d : divndNE A) :
-    spPure d = F unit A (fun _ a => unOptionT (getNE d) (Some a)).
-  Proof. reflexivity. Qed.
-
-  (** *** Through the arrow-morphism lifting
-
-      [F] is a morphism of arrows; the arrow transformers lift it
-      ([state_arrow_morphism], [state_option_arrow_morphism]); an arrow
-      morphism is a monad morphism at the input [unit]
-      ([arrow_morphism_monad]). *)
-  Section ByLifting.
-    Hypothesis HF :
-      ArrowMorphism Arrow_Rel ArrowChoice_Rel ArrowApply_Rel ArrowEq_Rel
-        HA HC HAA HE F.
-    Hypothesis HL : @ArrowLaws arr HA HE.
-    Hypothesis HCL : @ArrowChoiceLaws arr HA HC HE.
-    Hypothesis HXL : @ArrowApplyLaws arr HA HAA HE.
-
-    Theorem spPure_morphism :
-      @MonadMorphism divndNE (arr unit) Monad__divndNE Monad_arr0
-        Eq1__divndNE Eq1_arr0 (fun A => @spPure A).
-    Proof.
-      exact (@MonadMorphism_comp divndNE (Rel unit) (arr unit)
-               Monad__divndNE Monad_Rel0 Monad_arr0
-               Eq1__divndNE Eq1_Rel0 Eq1_arr0
-               (@Eq1Equivalence_Arrow arr HA HAA HE unit)
-               (@termRel) (fun A => F unit A) termRel_morphism
-               (arrow_morphism_monad F HF HL unit HXL)).
-    Qed.
-  End ByLifting.
-
-  (** *** Through the relations denoted
-
-      When the arrow has relational semantics, its equality is equality of
-      the relations denoted, and [rel_reading] inverts [F], the same three
-      statements follow from [rel_pure], [rel_bind], [relS_bind],
-      [relE_pure] and [relE_bind] alone.  The arrow laws of the two stacks
-      are not used. *)
-  Section ByRelations.
-    Context {HR : @RelArrow arr HA} {HRC : @RelArrowChoice arr HA HC HR}
-      {HRA : @RelArrowApply arr HA HAA HR} {HRE : @RelArrowEq arr HA HE HR}.
-    Hypothesis HF : forall A B (R : Rel A B) a b,
-        @rel_reading arr HA HR A B (F A B R) a b <-> R a b.
-
-    Lemma ofRel_morphism :
-      @MonadMorphism (Rel unit) (arr unit) Monad_Rel0 Monad_arr0
-        Eq1_Rel0 Eq1_arr0 (fun A => F unit A).
-    Proof.
-      constructor.
-      - intros A x y H.
-        apply (proj2 (@rel_arrow_eq arr HA HE HR HRE unit A
-                        (F unit A x) (F unit A y))).
-        intros u a.
-        etransitivity; [ exact (HF unit A x u a) |].
-        etransitivity; [ exact (H u a) |].
-        symmetry. exact (HF unit A y u a).
-      - intros A a.
-        apply (proj2 (@rel_arrow_eq arr HA HE HR HRE unit A _ _)).
-        intros u b.
-        etransitivity; [ exact (HF unit A _ u b) |].
-        symmetry. exact (@rel_pure arr HA HR unit A (fun _ => a) u b).
-      - intros A B m k.
-        apply (proj2 (@rel_arrow_eq arr HA HE HR HRE unit B _ _)).
-        intros u b.
-        etransitivity; [ exact (HF unit B _ u b) |].
-        etransitivity;
-          [ exact (@rel_bind Rel Arrow_Rel ArrowApply_Rel RelArrow_Rel
-                     RelArrowApply_Rel unit A B m k u b) |].
-        etransitivity;
-          [| symmetry;
-             exact (@rel_bind arr HA HAA HR HRA unit A B (F unit A m)
-                      (fun a => F unit B (k a)) u b) ].
-        split; intros [a [H1 H2]]; exists a; split.
-        + exact (proj2 (HF unit A m u a) H1).
-        + exact (proj2 (HF unit B (k a) u b) H2).
-        + exact (proj1 (HF unit A m u a) H1).
-        + exact (proj1 (HF unit B (k a) u b) H2).
-    Qed.
-
-    Theorem spPure_morphism_rel :
-      @MonadMorphism divndNE (arr unit) Monad__divndNE Monad_arr0
-        Eq1__divndNE Eq1_arr0 (fun A => @spPure A).
-    Proof.
-      exact (@MonadMorphism_comp divndNE (Rel unit) (arr unit)
-               Monad__divndNE Monad_Rel0 Monad_arr0
-               Eq1__divndNE Eq1_Rel0 Eq1_arr0
-               (@Eq1Equivalence_Arrow arr HA HAA HE unit)
-               (@termRel) (fun A => F unit A) termRel_morphism ofRel_morphism).
-    Qed.
-  End ByRelations.
-End SPMorphisms.
-
 (* ================================================================= *)
-(** * The four SP readings at the three levels                        *)
+(** * The four SP readings                                            *)
 (* ================================================================= *)
 
 (** ** ASP *)
 
-Definition aspPure {A} (d : divndNE A) : ASP A := spPure (@relASP) d.
+Definition aspPure {A} (d : divndNE A) : ASP A := aspArr (fun _ : unit => d).
 
 Lemma aspPure_morphism :
   @MonadMorphism divndNE ASP Monad__divndNE Monad_ASP
     Eq1__divndNE Eq1_ASP (@aspPure).
 Proof.
-  exact (spPure_morphism (@relASP) asp_from_rel_morphism
-           ArrowLaws_PureASPostArr ArrowApplyLaws_PureASPostArr).
-Qed.
-
-(** The same three, through the relations denoted. *)
-Lemma aspPure_morphism_rel :
-  @MonadMorphism divndNE ASP Monad__divndNE Monad_ASP
-    Eq1__divndNE Eq1_ASP (@aspPure).
-Proof.
-  exact (spPure_morphism_rel (@relASP) (fun A B R a b => aspRel_ofRel R a b)).
+  exact (unit_input_morphism (@aspArr) aspArr_morphism (@aspArr_outcomes)
+           ArrowLaws_ASPArr ArrowApplyLaws_ASPArr).
 Qed.
 
 #[global] Instance IsMonadMorphism_aspPure : IsMonadMorphism (@aspPure) :=
-  @Build_IsMonadMorphism _ _ _ _ _ _ _ aspPure_morphism_rel.
+  @Build_IsMonadMorphism _ _ _ _ _ _ _ aspPure_morphism.
 
 (** ** DSLP *)
 
-Definition dslpPure {A} (d : divndNE A) : DSLP A := spPure (@relDSLP) d.
+Definition dslpPure {A} (d : divndNE A) : DSLP A := dslpArr (fun _ : unit => d).
 
 Lemma dslpPure_morphism :
   @MonadMorphism divndNE DSLP Monad__divndNE Monad_DSLP
     Eq1__divndNE Eq1_DSLP (@dslpPure).
 Proof.
-  exact (spPure_morphism (@relDSLP) dslp_from_rel_morphism
-           ArrowLaws_PureDSLPostArr ArrowApplyLaws_PureDSLPostArr).
-Qed.
-
-(** The same three, through the relations denoted. *)
-Lemma dslpPure_morphism_rel :
-  @MonadMorphism divndNE DSLP Monad__divndNE Monad_DSLP
-    Eq1__divndNE Eq1_DSLP (@dslpPure).
-Proof.
-  exact (spPure_morphism_rel (@relDSLP) (fun A B R a b => dslpRel_ofRel R a b)).
+  exact (unit_input_morphism (@dslpArr) dslpArr_morphism (@dslpArr_outcomes)
+           ArrowLaws_DSLPArr ArrowApplyLaws_DSLPArr).
 Qed.
 
 #[global] Instance IsMonadMorphism_dslpPure : IsMonadMorphism (@dslpPure) :=
-  @Build_IsMonadMorphism _ _ _ _ _ _ _ dslpPure_morphism_rel.
+  @Build_IsMonadMorphism _ _ _ _ _ _ _ dslpPure_morphism.
 
 (** ** DSP *)
 
-Definition dspPure {A} (d : divndNE A) : DSP A := spPure (@dspOfRelArr) d.
+Definition dspPure {A} (d : divndNE A) : DSP A := dspArr (fun _ : unit => d).
 
 Lemma dspPure_morphism :
   @MonadMorphism divndNE DSP Monad__divndNE Monad_DSP
     Eq1__divndNE Eq1_DSP (@dspPure).
 Proof.
-  exact (spPure_morphism (@dspOfRelArr) dsp_from_rel_morphism ArrowLaws_DSPArr
-           ArrowApplyLaws_DSPArr).
-Qed.
-
-(** The same three, through the relations denoted. *)
-Lemma dspPure_morphism_rel :
-  @MonadMorphism divndNE DSP Monad__divndNE Monad_DSP
-    Eq1__divndNE Eq1_DSP (@dspPure).
-Proof.
-  exact (spPure_morphism_rel (@dspOfRelArr) (fun A B R a b => dspRel_ofRelArr R a b)).
+  exact (unit_input_morphism (@dspArr) dspArr_morphism (@dspArr_outcomes)
+           ArrowLaws_DSPArr ArrowApplyLaws_DSPArr).
 Qed.
 
 #[global] Instance IsMonadMorphism_dspPure : IsMonadMorphism (@dspPure) :=
-  @Build_IsMonadMorphism _ _ _ _ _ _ _ dspPure_morphism_rel.
+  @Build_IsMonadMorphism _ _ _ _ _ _ _ dspPure_morphism.
 
 (** ** ASLP *)
 
-Definition aslpPure {A} (d : divndNE A) : ASLP A := spPure (@aslpOfRelArr) d.
+Definition aslpPure {A} (d : divndNE A) : ASLP A := aslpArr (fun _ : unit => d).
 
 Lemma aslpPure_morphism :
   @MonadMorphism divndNE ASLP Monad__divndNE Monad_ASLP
     Eq1__divndNE Eq1_ASLP (@aslpPure).
 Proof.
-  exact (spPure_morphism (@aslpOfRelArr) aslp_from_rel_morphism
+  exact (unit_input_morphism (@aslpArr) aslpArr_morphism (@aslpArr_outcomes)
            ArrowLaws_ASLPArr ArrowApplyLaws_ASLPArr).
 Qed.
 
-(** The same three, through the relations denoted. *)
-Lemma aslpPure_morphism_rel :
-  @MonadMorphism divndNE ASLP Monad__divndNE Monad_ASLP
-    Eq1__divndNE Eq1_ASLP (@aslpPure).
-Proof.
-  exact (spPure_morphism_rel (@aslpOfRelArr) (fun A B R a b => aslpRel_ofRelArr R a b)).
-Qed.
-
 #[global] Instance IsMonadMorphism_aslpPure : IsMonadMorphism (@aslpPure) :=
-  @Build_IsMonadMorphism _ _ _ _ _ _ _ aslpPure_morphism_rel.
+  @Build_IsMonadMorphism _ _ _ _ _ _ _ aslpPure_morphism.
 
 (* ================================================================= *)
 (** * The readings of programs                                        *)
