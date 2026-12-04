@@ -55,7 +55,7 @@ From Incorrectness.Verification.DivNonDet Require Import Morphisms.
 
 (** Two forward transformers that agree at [P] have the same triples at
     [P]. *)
-Local Lemma pt_holds_forward_iff {X Y} (t t' : (X -> Prop) -> Y -> Prop)
+Lemma pt_holds_forward_iff {X Y} (t t' : (X -> Prop) -> Y -> Prop)
   (k : approxKind) (P : X -> Prop) (Q : Y -> Prop) :
   (forall y, t P y <-> t' P y) ->
   pt_holds (Forward t) k P Q <-> pt_holds (Forward t') k P Q.
