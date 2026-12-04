@@ -6,7 +6,7 @@
     connections can co-exist for the same pair of types under different
     orderings.  In [GaloisConnections/GaloisArr.v] this flexibility is used to state
     connections involving local subtypes ([MonotoneWP],
-    [WFRelPrePost], [MonotoneSPost]) whose orders are lifted from
+    [WFRelPrePost]) whose orders are lifted from
     the global refinement orders on the raw types. *)
 
 From Coq Require Import Relation_Definitions Morphisms.

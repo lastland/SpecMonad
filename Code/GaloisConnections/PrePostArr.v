@@ -16,7 +16,7 @@
     [MonadLawsE]) are generic and are collected with their
     resolution checks in [Tests/ArrowMonadInstances.v].
 
-    Galois connections relating [PrePostArr] to [Rel] and monotone
+    Galois connections relating [PrePostArr] to [PredArr] and monotone
     [WPArr] values are collected in [GaloisArr.v]. *)
 
 From Coq Require Import RelationClasses.
@@ -49,7 +49,7 @@ Qed.
 
 (** Partial-correctness Hoare order: strengthen the precondition,
     weaken the post-relation.  [pq1 ≤ pq2] iff [fst pq2 ⊆ fst pq1]
-    and [snd pq1 ⊆ snd pq2].  Pairs with covariant [Rel_le] to make
+    and [snd pq1 ⊆ snd pq2].  Pairs with covariant [PredArr_le] to make
     [α R := (True, R)], [γ pq := snd pq] a Galois connection (see
     [GaloisArr.v]). *)
 Definition PrePost_le {A B} (pq1 pq2 : PrePostArr A B) : Prop :=

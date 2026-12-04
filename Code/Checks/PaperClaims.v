@@ -953,9 +953,6 @@ Check BaseGaloisConnections.pred_pp_adjunction.
 Check BaseGaloisConnections.wp_pp_under_adjunction.
 Check BaseGaloisConnections.wp_pp_over_adjunction.
 
-(** The [SPost] -- [Pred] edge of the diagram. *)
-Print GaloisArr.Galois_Rel_SPost.
-
 (** Monotone monad transformers preserve Galois connections. *)
 Check MonadRelation.MonadRelation_stateT.
 Check MonadRelation.MonadRelation_optionT.
