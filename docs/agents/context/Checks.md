@@ -80,9 +80,8 @@ code does not bring a regression lemma into the audit.
 
 [SPostArrInfrastructure.v](../../../Code/Tests/SPostArrInfrastructure.v)
 checks core, choice, and application laws for all four property-only flavours
-without importing the SP monad files. Its semantic regressions distinguish DSP
-composition from raw transformer composition and exercise non-unit
-state-over-option bind. These checks belong to the normal build and are
+without importing the SP monad files. Its semantic regression distinguishes DSP
+composition from raw transformer composition. These checks belong to the normal build and are
 excluded from the assumption reports.
 
 ## Build boundary and reading

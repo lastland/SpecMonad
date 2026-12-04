@@ -537,24 +537,24 @@ rejects it.
 
 `Tests/SPostArrInfrastructure.v` checks core, choice, and application
 laws for all four property-only flavours without importing the SP monad files.
-Its semantic regressions distinguish DSP composition from raw transformer
-composition and exercise binary state-over-option bind with a non-unit input.
+Its semantic regression distinguishes DSP composition from raw transformer
+composition.
 
 `Tests/ArrowMonadInstances.v` collects the concrete monad,
 `Eq1Equivalence`, and `MonadLawsE` dictionaries of the specification arrows
 together with their compact relational `ret`/`bind` descriptions and agreement
-facts. It checks the exact derived monad dictionary for `Rel`, the property-only
-ASP/DSLP carriers, and the other specification arrows, using their selected
+facts. It checks the exact derived monad dictionary for the property-only
+ASP/DSLP carriers and the other specification arrows, using their selected
 equalities. Base, option, state, and state-over-option checks include non-unit
-inputs. The relational checks serve both `asp` and `dslp` readings; the readings
-do not need separate monad dictionaries. Named concrete dictionaries are also
+inputs. Named concrete dictionaries are also
 checked against the generic dictionary, with automatic law resolution under
 their canonical equalities.
 `Tests/ArrowTransformerInstances.v` holds the transformer-stack
-resolution checks: the `optionRel` and relational state-over-option laws,
-the monad-view `progRelM` / `nditRelM` stacks, and the double-option
-application-law witnesses. Relational arrow-stack dictionaries resolve through
-the generic transformers. The file also checks the definition of
+checks: the option and state-over-option laws over the Kleisli arrow of
+`divndNE`, the monad-view state-over-option stacks over it, and the
+double-option application-law witnesses. The Kleisli dictionaries are
+definitions, not instances, so these checks apply the generic transformer laws
+explicitly. The file also checks the definition of
 property-only pointwise equality, automatic base core/choice/application law
 resolution, and semantic `app_ext` and bind-continuation congruence for both
 ASP and DSLP.
