@@ -25,7 +25,6 @@ From ITree Require Import Basics.Monad.
 From Incorrectness.Lib.Arrow Require Import Arrow OptionArrowT StateArrowT.
 From Incorrectness.Lib.Monad Require Import OrderedMonad.
 From Incorrectness.Lib.Arrow Require Import ArrowMonad ArrowMorphism.
-From Incorrectness.Relational Require Import RelSPostArr.
 From Incorrectness.SP Require Export SPostArr DSPASLPArr.
 From Incorrectness.SP Require Import ASPMonad DSLPMonad.
 
@@ -386,11 +385,11 @@ Proof.
       intros _. exists s1. exact eq_refl. }
     destruct (proj1 (getASLPSt_bind _ _ _ _) (proj1 (ordASLPSt_get _ _) H _ _ Hr))
       as [Ha | Hd].
-    + destruct (proj1 (getASPSt_bind_formula S _ _ _ _) Ha) as [[] Hk].
+    + destruct (proj1 (getASPSt_bind S _ _ _ _) Ha) as [[] Hk].
       destruct (proj1 (aspOfASLP_aslpEverywhere _ _ _ _) Hk) as [_ [s Hs]].
       destruct (proj1 (aspOfASLP_aslpFrom _ _ _ _) Hs) as [_ Hp].
       exact (Hne Hp).
-    + pose proof (proj1 (getDSLPSt_bind_formula S _ _ _ _) Hd tt) as Hk.
+    + pose proof (proj1 (getDSLPSt_bind S _ _ _ _) Hd tt) as Hk.
       pose proof (proj1 (dslpOfASLP_aslpEverywhere _ _ _ _) Hk eq_refl s0) as Hs.
       exact (Hne (proj1 (dslpOfASLP_aslpFrom _ _ _ _) Hs eq_refl)).
 Qed.
@@ -429,12 +428,12 @@ Proof.
       intros _. exists s1. exact eq_refl. }
     destruct (proj1 (getASLPStExc_bind _ _ _ _) (proj1 (ordASLPStExc_get _ _) H _ _ Hr))
       as [Ha | Hd].
-    + destruct (proj1 (getASPStExc_bind_formula S _ _ _ _) Ha) as [[[] Hk] | [E _]];
+    + destruct (proj1 (getASPStExc_bind S _ _ _ _) Ha) as [[[] Hk] | [E _]];
         [| discriminate E ].
       destruct (proj1 (aspOfASLP_aslpEverywhere _ _ _ _) Hk) as [_ [s Hs]].
       destruct (proj1 (aspOfASLP_aslpFrom _ _ _ _) Hs) as [_ Hp].
       exact (Hne Hp).
-    + pose proof (proj1 (proj1 (getDSLPStExc_bind_formula S _ _ _ _) Hd) tt) as Hk.
+    + pose proof (proj1 (proj1 (getDSLPStExc_bind S _ _ _ _) Hd) tt) as Hk.
       pose proof (proj1 (dslpOfASLP_aslpEverywhere _ _ _ _) Hk eq_refl s0) as Hs.
       exact (Hne (proj1 (dslpOfASLP_aslpFrom _ _ _ _) Hs eq_refl)).
 Qed.
@@ -639,42 +638,6 @@ Theorem OrderedMonad_ASLP : @OrderedMonad ASLP Monad_ASLP Eq1_ASLP (@ordASLP).
 Proof.
   exact (OrderedMonad_pullback (fun A => @aslp_to_dslp A) (@ordDSLP)
            aslp_to_dslp_morphism OrderedMonad_DSLP).
-Qed.
-
-(* ================================================================= *)
-(** ** Readings through relations                                    *)
-(* ================================================================= *)
-
-Definition aslpOfRelSt {S A} (R : S -> A * S -> Prop) : ASLPSt S A :=
-  aslpOfRelArr (fun (p : unit * S) r => R (snd p) r).
-Lemma getASLPSt_rel {S A} (w : ASLPSt S A) pre r :
-  getASLPSt w pre r <-> (exists s, pre s /\ aslpRel w (tt, s) r) \/ (forall s, aslpRel w (tt, s) r -> pre s).
-Proof.
-  unfold getASLPSt. rewrite aslpRel_spec. unfold aslpOf, aspOf, dslpOf. split.
-  - intros [[[[] s] [Hp Hr]] | Hall];
-      [ left; exists s; split; assumption | right; intros s' Hs'; exact (Hall (tt, s') Hs') ].
-  - intros [[s [Hp Hr]] | Hall];
-      [ left; exists (tt, s); split; assumption | right; intros [[] s'] Hs'; exact (Hall s' Hs') ].
-Qed.
-Lemma aslpRelSt_of {S A} (R : S -> A * S -> Prop) s r : aslpRel (aslpOfRelSt R) (tt, s) r <-> R s r.
-Proof. exact (aslpRel_ofRelArr (fun (p : unit * S) r => R (snd p) r) (tt, s) r). Qed.
-Lemma getASLPSt_of {S A} (R : S -> A * S -> Prop) pre r :
-  getASLPSt (aslpOfRelSt R) pre r <-> (exists s, pre s /\ R s r) \/ (forall s, R s r -> pre s).
-Proof. rewrite getASLPSt_rel. setoid_rewrite aslpRelSt_of. reflexivity. Qed.
-
-(** The two elements denote one relation. *)
-Lemma aslp_to_dslp_rel {A} (l : ASLP A) i a :
-  dslpRel (aslp_to_dslp l) i a <-> aslpRel l i a.
-Proof.
-  destruct i. destruct (proj2_sig l) as [Hm [Ht _]].
-  change ((forall P : unit -> Prop, getASLP l P a -> P tt)
-          <-> ~ getASLP l (fun _ => False) a /\ getASLP l (fun z => z = tt) a).
-  split.
-  - intro H. split.
-    + intro Hf. exact (H (fun _ => False) Hf).
-    + refine (Hm _ _ _ a (Ht a)). intros [] _. reflexivity.
-  - intros [Hn _] P HP. apply NNPP. intro Hp. apply Hn.
-    refine (Hm _ _ _ a HP). intros [] Hx. exact (Hp Hx).
 Qed.
 
 (* ================================================================= *)

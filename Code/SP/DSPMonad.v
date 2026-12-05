@@ -24,7 +24,6 @@ From ITree Require Import Basics.Monad.
 From Incorrectness.Lib.Arrow Require Import Arrow OptionArrowT StateArrowT.
 From Incorrectness.Lib.Monad Require Import OrderedMonad.
 From Incorrectness.Lib.Arrow Require Import ArrowMonad ArrowMorphism.
-From Incorrectness.Relational Require Import RelSPostArr.
 From Incorrectness.SP Require Export SPostArr DSPASLPArr.
 From Incorrectness.SP Require Import ASPMonad DSLPMonad.
 
@@ -365,10 +364,10 @@ Proof.
                              (fun _ => dspEverywhere (inhabits s0) (tt, s0)))
                    (fun s => s = s0) (tt, s0)).
     { apply (proj2 (getDSPSt_bind _ _ _ _)). split.
-      - apply (proj2 (getASPSt_bind_formula S _ _ _ _)). exists tt.
+      - apply (proj2 (getASPSt_bind S _ _ _ _)). exists tt.
         apply (proj2 (aspOfDSP_dspEverywhere _ _ _ _)). split; [ exact eq_refl |].
         exists s0. apply (proj2 (aspOfDSP_dspFrom _ _ _ _)). exact (conj eq_refl eq_refl).
-      - apply (proj2 (getDSLPSt_bind_formula S _ _ _ _)). intros [].
+      - apply (proj2 (getDSLPSt_bind S _ _ _ _)). intros [].
         apply (proj2 (dslpOfDSP_dspEverywhere _ _ _ _)). intros _ s.
         apply (proj2 (dslpOfDSP_dspFrom _ _ _ _)). intros _. exact eq_refl. }
     pose proof (proj1 (ordDSPSt_get _ _) H _ _ Hb) as Hr.
@@ -407,10 +406,10 @@ Proof.
                                 (fun _ => dspEverywhere (inhabits s0) (Some (tt, s0))))
                    (fun s => s = s0) (Some (tt, s0))).
     { apply (proj2 (getDSPStExc_bind _ _ _ _)). split.
-      - apply (proj2 (getASPStExc_bind_formula S _ _ _ _)). left. exists tt.
+      - apply (proj2 (getASPStExc_bind S _ _ _ _)). left. exists tt.
         apply (proj2 (aspOfDSP_dspEverywhere _ _ _ _)). split; [ exact eq_refl |].
         exists s0. apply (proj2 (aspOfDSP_dspFrom _ _ _ _)). exact (conj eq_refl eq_refl).
-      - apply (proj2 (getDSLPStExc_bind_formula S _ _ _ _)). split.
+      - apply (proj2 (getDSLPStExc_bind S _ _ _ _)). split.
         + intros []. apply (proj2 (dslpOfDSP_dspEverywhere _ _ _ _)). intros _ s.
           apply (proj2 (dslpOfDSP_dspFrom _ _ _ _)). intros _. exact eq_refl.
         + intro E. discriminate E. }
@@ -618,41 +617,6 @@ Theorem OrderedMonad_DSP : @OrderedMonad DSP Monad_DSP Eq1_DSP (@ordDSP).
 Proof.
   exact (OrderedMonad_pullback (fun A => @dsp_to_asp A) (@ordASP)
            dsp_to_asp_morphism OrderedMonad_ASP).
-Qed.
-
-(* ================================================================= *)
-(** ** Readings through relations                                    *)
-(* ================================================================= *)
-
-Definition dspOfRelSt {S A} (R : S -> A * S -> Prop) : DSPSt S A :=
-  dspOfRelArr (fun (p : unit * S) r => R (snd p) r).
-Lemma getDSPSt_rel {S A} (w : DSPSt S A) pre r :
-  getDSPSt w pre r <-> (exists s, pre s /\ dspRel w (tt, s) r) /\ (forall s, dspRel w (tt, s) r -> pre s).
-Proof.
-  unfold getDSPSt. rewrite dspRel_spec. unfold dspOf, aspOf, dslpOf. split.
-  - intros [[[[] s] [Hp Hr]] Hall].
-    split; [ exists s; split; assumption | intros s' Hs'; exact (Hall (tt, s') Hs') ].
-  - intros [[s [Hp Hr]] Hall].
-    split; [ exists (tt, s); split; assumption | intros [[] s'] Hs'; exact (Hall s' Hs') ].
-Qed.
-Lemma dspRelSt_of {S A} (R : S -> A * S -> Prop) s r : dspRel (dspOfRelSt R) (tt, s) r <-> R s r.
-Proof. exact (dspRel_ofRelArr (fun (p : unit * S) r => R (snd p) r) (tt, s) r). Qed.
-Lemma getDSPSt_of {S A} (R : S -> A * S -> Prop) pre r :
-  getDSPSt (dspOfRelSt R) pre r <-> (exists s, pre s /\ R s r) /\ (forall s, R s r -> pre s).
-Proof. rewrite getDSPSt_rel. setoid_rewrite dspRelSt_of. reflexivity. Qed.
-
-(** The two elements denote one relation. *)
-Lemma dsp_to_asp_rel {A} (d : DSP A) i a :
-  aspRel (dsp_to_asp d) i a <-> dspRel d i a.
-Proof.
-  destruct i. destruct (proj2_sig d) as [Hm [Hs _]].
-  change (getDSP d (fun x => x = tt) a
-          <-> getDSP d (fun _ => True) a /\ ~ getDSP d (fun z => z <> tt) a).
-  split.
-  - intro H. split.
-    + exact (Hm _ _ (fun _ _ => I) a H).
-    + intro H2. apply (Hs a). refine (Hm _ _ _ a H2). intros [] Hn. exact (Hn eq_refl).
-  - intros [H _]. refine (Hm _ _ _ a H). intros [] _. reflexivity.
 Qed.
 
 (* ================================================================= *)

@@ -141,7 +141,7 @@ From Incorrectness.WP Require Import
 From Incorrectness.SP Require Import
   ASPMonad DSLPMonad DSPMonad ASLPMonad.
 From Incorrectness.PTMonadTaxonomy Require Import SPStBindComparisons.
-From Incorrectness.Relational Require
+From Incorrectness.Lib.Monad Require
   PredMonad.
 From Incorrectness.SP Require
   RawSP.
@@ -1033,102 +1033,6 @@ Section ContraParts.
 End ContraParts.
 
 (* ================================================================= *)
-(** ** The contrapositive between SP flavours, at any indices        *)
-(* ================================================================= *)
-
-(** An ASP element and a DSLP element are contrapositive exactly when they
-    denote one relation, and so are a DSP element and an ASLP element, at
-    any indices.  Classical. *)
-
-Section ContraRelation.
-  Context {X Y : Type}.
-
-  Lemma contra_asp_dslp_rel (a : ASPArr X Y) (n : DSLPArr X Y) :
-    Contrapositive (aspMono a) (dslpMono n)
-    <-> (forall x y, aspRel a x y <-> dslpRel n x y).
-  Proof.
-    split.
-    - intros H x y.
-      exact (iff_trans (H (fun z => z = x) y) (iff_sym (dslpRel_probe n x y))).
-    - intros H P y. split.
-      + intros Ha Hn.
-        destruct (proj1 (get_aspRel a P y) Ha) as [x [Hp Hr]].
-        exact (proj1 (get_dslpRel n (fun z => ~ P z) y) Hn x (proj1 (H x y) Hr) Hp).
-      + intro Hn. refine (proj2 (get_aspRel a P y) _).
-        apply NNPP. intro Hex. apply Hn.
-        refine (proj2 (get_dslpRel n (fun z => ~ P z) y) _). intros x Hr Hp.
-        apply Hex. exists x. exact (conj Hp (proj2 (H x y) Hr)).
-  Qed.
-
-  Lemma contra_dsp_aslp_rel (d : DSPArr X Y) (l : ASLPArr X Y) :
-    Contrapositive (dspMono d) (aslpMono l)
-    <-> (forall x y, dspRel d x y <-> aslpRel l x y).
-  Proof.
-    assert (Hd : forall P y,
-               getDSP d P y
-               <-> (exists x, P x /\ dspRel d x y) /\ (forall x, dspRel d x y -> P x))
-      by (intros P y; exact (dspRel_spec d P y)).
-    assert (Hl : forall P y,
-               getASLP l P y
-               <-> (exists x, P x /\ aslpRel l x y) \/ (forall x, aslpRel l x y -> P x))
-      by (intros P y; exact (aslpRel_spec l P y)).
-    split.
-    - intros H x y.
-      assert (HR : forall P : X -> Prop,
-                 ((exists x', P x' /\ dspRel d x' y)
-                  /\ (forall x', dspRel d x' y -> P x'))
-                 <-> ~ ((exists x', ~ P x' /\ aslpRel l x' y)
-                        \/ (forall x', aslpRel l x' y -> ~ P x'))).
-      { intro P. etransitivity; [ symmetry; exact (Hd P y) |].
-        etransitivity; [ exact (H P y) |].
-        split; intros Hn Hx.
-        - exact (Hn (proj2 (Hl (fun x' => ~ P x') y) Hx)).
-        - exact (Hn (proj1 (Hl (fun x' => ~ P x') y) Hx)). }
-      split.
-      + intro Hdr.
-        assert (Hne : exists x0, aslpRel l x0 y).
-        { apply NNPP. intro Hno.
-          refine (proj1 (HR (fun _ => True)) _ _).
-          - split; [ exists x; exact (conj I Hdr) | intros; exact I ].
-          - right. intros x' Hx' _. exact (Hno (ex_intro _ x' Hx')). }
-        destruct Hne as [x0 Hx0].
-        apply NNPP. intro Hna.
-        destruct (proj2 (HR (fun x' => x' <> x))) as [_ Hall].
-        * intros [[x' [Hx' Hr']] | Hall'].
-          -- apply Hna. assert (Heq : x' = x) by (apply NNPP; exact Hx').
-             subst x'. exact Hr'.
-          -- apply Hna. assert (Heq : x0 = x) by (apply NNPP; exact (Hall' x0 Hx0)).
-             subst x0. exact Hx0.
-        * exact (Hall x Hdr eq_refl).
-      + intro Ha.
-        assert (Hne : exists x0, dspRel d x0 y).
-        { destruct (proj2 (HR (fun _ => True))) as [[x0 [_ Hx0]] _].
-          - intros [[x' [Hf _]] | Hall]; [ exact (Hf I) | exact (Hall x Ha I) ].
-          - exists x0. exact Hx0. }
-        destruct Hne as [x0 Hx0].
-        apply NNPP. intro Hnd.
-        refine (proj1 (HR (fun x' => x' <> x)) _ _).
-        * split.
-          -- exists x0. split; [ intro Heq; subst x0; exact (Hnd Hx0) | exact Hx0 ].
-          -- intros x' Hr' Heq. subst x'. exact (Hnd Hr').
-        * left. exists x. split; [ intro Hx; exact (Hx eq_refl) | exact Ha ].
-    - intros H P y. split.
-      + intros Hg Hn.
-        destruct (proj1 (Hd P y) Hg) as [[x [Hp Hr]] Hall].
-        destruct (proj1 (Hl (fun x' => ~ P x') y) Hn) as [[x' [Hn' Hr']] | Hall'].
-        * exact (Hn' (Hall x' (proj2 (H x' y) Hr'))).
-        * exact (Hall' x (proj1 (H x y) Hr) Hp).
-      + intro Hn. refine (proj2 (Hd P y) _). split.
-        * apply NNPP. intro Hex. apply Hn.
-          refine (proj2 (Hl (fun x' => ~ P x') y) _). right. intros x Hr Hp.
-          apply Hex. exists x. exact (conj Hp (proj2 (H x y) Hr)).
-        * intros x Hr. apply NNPP. intro Hp. apply Hn.
-          refine (proj2 (Hl (fun x' => ~ P x') y) _). left.
-          exists x. exact (conj Hp (proj1 (H x y) Hr)).
-  Qed.
-End ContraRelation.
-
-(* ================================================================= *)
 (** ** The Galois relations between [Pred] and [WPure]               *)
 (* ================================================================= *)
 
@@ -1798,8 +1702,8 @@ Section Flavours.
     - intros A B m n k k' Hm Hk P r.
       change (getASPStExc (bindASPStExc m k) P r
               <-> ~ getDSLPStExc (bindDSLPStExc n k') (fun s => ~ P s) r).
-      rewrite (getASPStExc_bind_formula S m k P r),
-              (getDSLPStExc_bind_formula S n k' (fun s => ~ P s) r).
+      rewrite (getASPStExc_bind S m k P r),
+              (getDSLPStExc_bind S n k' (fun s => ~ P s) r).
       assert (E : forall a,
                  getDSLPStExc (k' a) (fun s' => getDSLPStExc n (fun s => ~ P s) (Some (a, s'))) r
                  <-> getDSLPStExc (k' a) (fun s' => ~ getASPStExc m P (Some (a, s'))) r).
@@ -1890,63 +1794,6 @@ Section Flavours.
   (** *** Galois                                                      *)
   (* --------------------------------------------------------------- *)
 
-  (** An ASP element is left adjoint to a WP element exactly when, from
-      each start state, the WP element holds of the postconditions that
-      contain the results the ASP element relates to that state.  A DSLP
-      element is right adjoint to a WP element exactly when the WP element
-      holds of the postconditions that meet those results.  The result type
-      is arbitrary, so each statement serves with and without exceptions.
-      Neither needs excluded middle. *)
-  Lemma galois_asp_rel {Y} (m : ASPArr (unit * S) Y) (w : S -> (Y -> Prop) -> Prop) :
-    (forall (P : S -> Prop) (Q : Y -> Prop),
-        (forall y, getASPArr m (fun p => P (snd p)) y -> Q y) <-> (forall s, P s -> w s Q))
-    <-> (forall s Q, w s Q <-> (forall y, aspRel m (tt, s) y -> Q y)).
-  Proof.
-    assert (Hpt : forall s y, getASPArr m (fun p => snd p = s) y <-> aspRel m (tt, s) y).
-    { intros s y.
-      refine (getASPArr_ext_iff m (fun p => snd p = s) (fun x => x = (tt, s)) y _).
-      intros [[] s']. split; [ intro E; exact (f_equal (pair tt) E)
-                             | intro E; exact (f_equal snd E) ]. }
-    split.
-    - intros H s Q. split.
-      + intros Hw y Hr.
-        refine (proj2 (H (fun s' => s' = s) Q) _ y (proj2 (Hpt s y) Hr)).
-        intros s' E. subst s'. exact Hw.
-      + intro Hq. refine (proj1 (H (fun s' => s' = s) Q) _ s eq_refl).
-        intros y Hy. exact (Hq y (proj1 (Hpt s y) Hy)).
-    - intros H P Q. split.
-      + intros Hq s Hp. apply (proj2 (H s Q)). intros y Hr. apply Hq.
-        refine (proj2 (get_aspRel m (fun p => P (snd p)) y) _).
-        exists (tt, s). exact (conj Hp Hr).
-      + intros Hw y Hy.
-        destruct (proj1 (get_aspRel m (fun p => P (snd p)) y) Hy) as [[[] s] [Hp Hr]].
-        exact (proj1 (H s Q) (Hw s Hp) y Hr).
-  Qed.
-
-  Lemma galois_dslp_rel {Y} (w : S -> (Y -> Prop) -> Prop) (n : DSLPArr (unit * S) Y) :
-    (forall (Q : Y -> Prop) (P : S -> Prop),
-        (forall s, w s Q -> P s) <-> (forall y, Q y -> getDSLPArr n (fun p => P (snd p)) y))
-    <-> (forall s Q, w s Q <-> (exists y, dslpRel n (tt, s) y /\ Q y)).
-  Proof.
-    split.
-    - intros H s Q. split.
-      + revert s.
-        refine (proj2 (H Q (fun s => exists y, dslpRel n (tt, s) y /\ Q y)) _).
-        intros y Hq.
-        refine (proj2 (get_dslpRel n
-                         (fun p => exists y0, dslpRel n (tt, snd p) y0 /\ Q y0) y) _).
-        intros [[] s] Hr. exists y. exact (conj Hr Hq).
-      + intros [y [Hr Hq]].
-        exact (proj1 (get_dslpRel n (fun p => w (snd p) Q) y)
-                 (proj1 (H Q (fun s' => w s' Q)) (fun _ Hw => Hw) y Hq) (tt, s) Hr).
-    - intros H Q P. split.
-      + intros Hw y Hq.
-        refine (proj2 (get_dslpRel n (fun p => P (snd p)) y) _). intros [[] s] Hr.
-        apply Hw. apply (proj2 (H s Q)). exists y. exact (conj Hr Hq).
-      + intros Hn s Hw. destruct (proj1 (H s Q) Hw) as [y [Hr Hq]].
-        exact (proj1 (get_dslpRel n (fun p => P (snd p)) y) (Hn y Hq) (tt, s) Hr).
-  Qed.
-
   (** [GaloisSPWP] relates the angelic structure of [SPStMon S] to [WSt S],
       and [GaloisWPSP] relates [WSt S] to the demonic structure
       ([MonadRelation_GaloisSPWP], [MonadRelation_GaloisWPSP]).  The
@@ -2018,9 +1865,9 @@ Section Flavours.
         apply (proj1 (Gm P _)). intros [[a s'] |] Hm.
         * revert s' Hm.
           apply (proj1 (Gk a (fun s' => getASPStExc m P (Some (a, s'))) Q)).
-          intros r Hr. apply H. apply (proj2 (getASPStExc_bind_formula S m k P r)).
+          intros r Hr. apply H. apply (proj2 (getASPStExc_bind S m k P r)).
           left. exists a. exact Hr.
-        * apply H. apply (proj2 (getASPStExc_bind_formula S m k P None)).
+        * apply H. apply (proj2 (getASPStExc_bind S m k P None)).
           right. exact (conj eq_refl Hm).
       + intros H r Hr.
         assert (Hm : forall o, getASPStExc m P o
@@ -2029,7 +1876,7 @@ Section Flavours.
                           | Some (a, s') => toWPure (unOptionT (runStateT (k' a) s')) Q
                           end).
         { apply (proj2 (Gm P _)). intros s Hp. exact (proj1 (Hw s) (H s Hp)). }
-        destruct (proj1 (getASPStExc_bind_formula S m k P r) Hr) as [[a Ha] | [-> Hn]].
+        destruct (proj1 (getASPStExc_bind S m k P r) Hr) as [[a Ha] | [-> Hn]].
         * refine (proj2 (Gk a (fun s' => getASPStExc m P (Some (a, s'))) Q) _ r Ha).
           intros s' Hs'. exact (Hm (Some (a, s')) Hs').
         * exact (Hm None Hn).
@@ -2063,7 +1910,7 @@ Section Flavours.
                                | Some (a, s') => toWPure (unOptionT (runStateT (k' a) s')) Q
                                end -> getDSLPStExc n P o).
         { apply (proj1 (Gw _ P)). intros s Hs. exact (H s (proj2 (Hw s) Hs)). }
-        intros r Hq. apply (proj2 (getDSLPStExc_bind_formula S n k P r)). split.
+        intros r Hq. apply (proj2 (getDSLPStExc_bind S n k P r)). split.
         * intro a. revert r Hq.
           apply (proj1 (Gk a Q (fun s' => getDSLPStExc n P (Some (a, s'))))).
           intros s' Hs'. exact (Hn (Some (a, s')) Hs').
@@ -2072,8 +1919,8 @@ Section Flavours.
         apply (proj2 (Gw _ P)). intros [[a s'] |] Ho.
         * revert s' Ho.
           apply (proj2 (Gk a Q (fun s' => getDSLPStExc n P (Some (a, s'))))).
-          intros r Hq. exact (proj1 (proj1 (getDSLPStExc_bind_formula S n k P r) (H r Hq)) a).
-        * exact (proj2 (proj1 (getDSLPStExc_bind_formula S n k P None) (H None Ho)) eq_refl).
+          intros r Hq. exact (proj1 (proj1 (getDSLPStExc_bind S n k P r) (H r Hq)) a).
+        * exact (proj2 (proj1 (getDSLPStExc_bind S n k P None) (H None Ho)) eq_refl).
   Qed.
 
   (* --------------------------------------------------------------- *)

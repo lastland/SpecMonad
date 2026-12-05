@@ -273,7 +273,7 @@ Section Readings.
 
   (** (dem-st): the continuation's precondition is the postcondition [m]
       produces at [a], as a predicate on the intermediate state. *)
-  Lemma getDSLPSt_bind_formula {A B} (m : DSLPSt S A) (k : A -> DSLPSt S B) pre r :
+  Lemma getDSLPSt_bind {A B} (m : DSLPSt S A) (k : A -> DSLPSt S B) pre r :
     getDSLPSt (bindDSLPSt S m k) pre r
     <-> forall a, getDSLPSt (k a) (fun s' => getDSLPSt m pre (a, s')) r.
   Proof.
@@ -354,7 +354,7 @@ Section Readings.
 
   (** The analogue of (dem-st) with exceptions: the continuation runs on
       every normal outcome of [m], and an exception of [m] is passed on. *)
-  Lemma getDSLPStExc_bind_formula {A B} (m : DSLPStExc S A) (k : A -> DSLPStExc S B) pre r :
+  Lemma getDSLPStExc_bind {A B} (m : DSLPStExc S A) (k : A -> DSLPStExc S B) pre r :
     getDSLPStExc (bindDSLPStExc S m k) pre r <->
     (forall a, getDSLPStExc (k a) (fun s' => getDSLPStExc m pre (Some (a, s'))) r)
     /\ (r = None -> getDSLPStExc m pre None).
@@ -467,11 +467,11 @@ Section OrderedStacks.
     - intro A. exact (ordDSLPSt_PreOrder S).
     - intros A m1 m2 H P r. unfold eq1, Eq1_DSLPSt, DSLPArr_eq in H. apply H.
     - intros A B m1 m2 Hm k1 k2 Hk. apply ordDSLPSt_get. intros pre r H.
-      apply (proj2 (getDSLPSt_bind_formula S m2 k2 pre r)). intro a.
+      apply (proj2 (getDSLPSt_bind S m2 k2 pre r)). intro a.
       apply (proj1 (ordDSLPSt_get S _ _) (Hk a)).
       apply (getDSLPSt_mono S (k1 a) (fun s' => getDSLPSt m1 pre (a, s'))).
       + intro s'. exact (proj1 (ordDSLPSt_get S _ _) Hm pre (a, s')).
-      + exact (proj1 (getDSLPSt_bind_formula S m1 k1 pre r) H a).
+      + exact (proj1 (getDSLPSt_bind S m1 k1 pre r) H a).
   Qed.
 
   #[global] Instance OrderedMonad_DSLPStExc
@@ -481,8 +481,8 @@ Section OrderedStacks.
     - intro A. exact (ordDSLPStExc_PreOrder S).
     - intros A m1 m2 H P o. unfold eq1, Eq1_DSLPStExc, DSLPArr_eq in H. apply H.
     - intros A B m1 m2 Hm k1 k2 Hk. apply ordDSLPStExc_get. intros pre r H.
-      destruct (proj1 (getDSLPStExc_bind_formula S m1 k1 pre r) H) as [H1 H2].
-      apply (proj2 (getDSLPStExc_bind_formula S m2 k2 pre r)). split.
+      destruct (proj1 (getDSLPStExc_bind S m1 k1 pre r) H) as [H1 H2].
+      apply (proj2 (getDSLPStExc_bind S m2 k2 pre r)). split.
       + intro a. apply (proj1 (ordDSLPStExc_get S _ _) (Hk a)).
         apply (getDSLPStExc_mono S (k1 a) (fun s' => getDSLPStExc m1 pre (Some (a, s')))).
         * intro s'. exact (proj1 (ordDSLPStExc_get S _ _) Hm pre (Some (a, s'))).
@@ -490,60 +490,6 @@ Section OrderedStacks.
       + intro E. exact (proj1 (ordDSLPStExc_get S _ _) Hm pre None (H2 E)).
   Qed.
 End OrderedStacks.
-
-(* ================================================================= *)
-(** ** Readings through relations                                    *)
-(* ================================================================= *)
-
-Section RelationalReadings.
-  Variable S : Type.
-
-  Lemma dslpRel_retDSLP {A} (x : A) i a : dslpRel (retDSLP x) i a <-> x = a.
-  Proof. apply dslpRel_pure. Qed.
-
-  Lemma dslpRel_bindDSLP {A B} (m : DSLP A) (k : A -> DSLP B) i b :
-    dslpRel (bindDSLP m k) i b <-> exists a, dslpRel m i a /\ dslpRel (k a) i b.
-  Proof. apply dslpRel_bind. Qed.
-
-  Definition dslpOfRelSt {A} (R : S -> A * S -> Prop) : DSLPSt S A :=
-    ofRelDSLPArr (fun p r => R (snd p) r).
-
-  (** The relation at a single initial state. *)
-  Definition dslpRelSt {A} (w : DSLPSt S A) (s : S) (r : A * S) : Prop :=
-    dslpRel w (tt, s) r.
-
-  Lemma getDSLPSt_rel {A} (w : DSLPSt S A) pre r :
-    getDSLPSt w pre r <-> (forall s, dslpRelSt w s r -> pre s).
-  Proof.
-    unfold getDSLPSt, dslpRelSt. rewrite get_dslpRel. split.
-    - intros H s Hr. exact (H (tt, s) Hr).
-    - intros H [[] s] Hr. exact (H s Hr).
-  Qed.
-
-  Lemma getDSLPSt_of {A} (R : S -> A * S -> Prop) pre r :
-    getDSLPSt (dslpOfRelSt R) pre r <-> (forall s, R s r -> pre s).
-  Proof.
-    unfold getDSLPSt, dslpOfRelSt, ofRelDSLPArr. cbn. split.
-    - intros H s HR. exact (H (tt, s) HR).
-    - intros H [[] s] HR. exact (H s HR).
-  Qed.
-
-  Lemma getDSLPSt_bind {A B} (m : DSLPSt S A) (k : A -> DSLPSt S B) pre r :
-    getDSLPSt (bindDSLPSt m k) pre r <->
-    (forall a s', dslpRelSt (k a) s' r -> getDSLPSt m pre (a, s')).
-  Proof.
-    rewrite getDSLPSt_rel. setoid_rewrite getDSLPSt_rel.
-    unfold dslpRelSt, bindDSLPSt. split.
-    - intros H a s' Hk s Hm.
-      apply H. apply (proj2 (dslpRelS_bind S m k tt s r)). exists a, s'. auto.
-    - intros H s Hr.
-      destruct (proj1 (dslpRelS_bind S m k tt s r) Hr) as [a [s' [Hm Hk]]].
-      exact (H a s' Hk s Hm).
-  Qed.
-End RelationalReadings.
-
-Arguments dslpOfRelSt {S} {A}.
-Arguments dslpRelSt {S} {A}.
 
 (* ================================================================= *)
 (** * The directly defined monad [DSLPSP]                             *)
@@ -929,7 +875,7 @@ Section DSLPStateMonadIso.
       + intros H s. apply getDSLPStateT_ret. intro E. exact (H s (eq_sym E)).
     - intros A B m k. apply eq1_DSLPSt_get. intros pre r.
       rewrite toArrowDSLPState_formula.
-      cbn [bind Monad_DSLPSt]. rewrite getDSLPSt_bind_formula. split.
+      cbn [bind Monad_DSLPSt]. rewrite getDSLPSt_bind. split.
       + intros H a. apply toArrowDSLPState_formula. intro s'.
         exact (proj2 (getDSLPArr_forall (runStateT (k a) s')
                         (fun s (_ : unit) => getDSLP (runStateT m s) (pre s) (a, s')) r)
@@ -955,7 +901,7 @@ Section DSLPStateMonadIso.
       + intros H t E Ht. subst t. exact (H (eq_sym E)).
     - intros A B g k. apply eq1_DSLPStateT_get. intros s p r.
       rewrite fromArrowDSLPState_formula, getDSLPStateT_bind.
-      cbn [bind Monad_DSLPSt]. rewrite getDSLPSt_bind_formula. split.
+      cbn [bind Monad_DSLPSt]. rewrite getDSLPSt_bind. split.
       + intros H a s'. apply (proj2 (fromArrowDSLPState_formula (k a) s' _ r)).
         apply (getDSLPSt_mono S (k a) (fun s'' => getDSLPSt g (fun t => t = s -> p) (a, s''))).
         * intros t Hq E. subst t. exact Hq.
