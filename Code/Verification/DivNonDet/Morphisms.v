@@ -32,7 +32,7 @@ From Incorrectness.WP Require Import
   WPure WPVariants.
 From Incorrectness.SP Require Import
   SPostArr DSPASLPArr ASPMonad DSLPMonad DSPMonad ASLPMonad.
-From Incorrectness.Relational Require PredMonad.
+From Incorrectness.Lib.Monad Require PredMonad.
 From Incorrectness.Verification.DivNonDet Require Import Computation.
 
 Local Notation Pred := PredMonad.PredM.Pred.

@@ -32,7 +32,7 @@ Import MonadNotation.
 Open Scope monad_scope.
 
 From ExtLib Require Import MonadState StateMonad.
-From Incorrectness.Relational Require Import PredMonad.
+From Incorrectness.Lib.Monad Require Import PredMonad.
 From Incorrectness.WP Require Import WPure.
 
 (** * Monotone base SP transformers

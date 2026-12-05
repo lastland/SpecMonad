@@ -21,7 +21,7 @@
     [wp_pp_over_adjunction] is the only classical one. *)
 
 From Coq Require Import RelationClasses Classical_Prop.
-From Incorrectness.Relational Require Import
+From Incorrectness.Lib.Monad Require Import
   PredMonad.
 From Incorrectness.GaloisConnections Require Import
   PrePostMonad.

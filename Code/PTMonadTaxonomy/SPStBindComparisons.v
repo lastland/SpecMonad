@@ -25,7 +25,7 @@ Section ASPStMonotoneBind.
     proj1_sig (SPStMonotone.AngelicMonotone.bindP
       (asSPStMon m) (fun a => asSPStMon (k a))) pre r.
   Proof.
-    rewrite getASPSt_bind_formula.
+    rewrite getASPSt_bind.
     change (proj1_sig (SPStMonotone.AngelicMonotone.bindP
               (asSPStMon m) (fun a => asSPStMon (k a))) pre r)
       with (exists a si, getASPSt m pre (a, si) /\ getASPSt (k a) (fun s' => s' = si) r).
@@ -60,7 +60,7 @@ Section ASPStExcMonotoneBind.
     proj1_sig (SPStMonotone.AngelicMonotone.bindP
       (successASPStExc m) (fun a => successASPStExc (k a))) pre r.
   Proof.
-    rewrite getASPStExc_bind_formula.
+    rewrite getASPStExc_bind.
     change (proj1_sig (SPStMonotone.AngelicMonotone.bindP
               (successASPStExc m) (fun a => successASPStExc (k a))) pre r)
       with (exists a si, getASPStExc m pre (Some (a, si))
@@ -104,7 +104,7 @@ Section DSLPStMonotoneBind.
     getDSLPSt (bindDSLPSt m k) pre r <->
     bindDSLPSt_demonic_formula m k pre r.
   Proof.
-    rewrite getDSLPSt_bind_formula.
+    rewrite getDSLPSt_bind.
     unfold bindDSLPSt_demonic_formula. split.
     - intros H a s' Htest. exact (Htest _ (H a)).
     - intros H a.

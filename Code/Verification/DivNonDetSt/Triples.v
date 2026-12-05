@@ -235,7 +235,7 @@ Lemma aspSt_bind_read {S A B} (m : stdivndNE S A) (f : A -> stdivndNE S B)
 Proof.
   etransitivity;
     [ exact (proj1 (eq1_ASPSt_get S _ _) (mm_bind (aspSt_morphism S) m f) P r) |].
-  exact (getASPSt_bind_formula S (aspSt m) (fun a => aspSt (f a)) P r).
+  exact (getASPSt_bind S (aspSt m) (fun a => aspSt (f a)) P r).
 Qed.
 
 Lemma dslpSt_bind_read {S A B} (m : stdivndNE S A) (f : A -> stdivndNE S B)
@@ -245,7 +245,7 @@ Lemma dslpSt_bind_read {S A B} (m : stdivndNE S A) (f : A -> stdivndNE S B)
 Proof.
   etransitivity;
     [ exact (proj1 (eq1_DSLPSt_get S _ _) (mm_bind (dslpSt_morphism S) m f) P r) |].
-  exact (getDSLPSt_bind_formula S (dslpSt m) (fun a => dslpSt (f a)) P r).
+  exact (getDSLPSt_bind S (dslpSt m) (fun a => dslpSt (f a)) P r).
 Qed.
 
 Theorem triple_aspSt_seq_under {S A B} (Hinh : inhabited A)

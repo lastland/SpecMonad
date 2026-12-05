@@ -10,12 +10,7 @@
     so all four laws hold with no extensionality axioms (see
     [PredMonad.v]).
 
-    Wrapped in a module to keep the unary [Pred] distinct from the BINARY
-    relation arrow [Rel A B = A -> B -> Prop] in [Relational/Rel.v]
-    (formerly [PredArr]); the two are different type constructors and a
-    top-level clash would be silent.
-    Write [PredM.Pred] here, or [Import PredM] in a file that does not use
-    the arrow. *)
+    Wrapped in a module: write [PredM.Pred] here, or [Import PredM]. *)
 
 From ExtLib Require Import Monad.
 From ITree Require Import Basics.Monad.

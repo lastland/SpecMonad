@@ -305,7 +305,7 @@ Module CanonicalSP.
   Example mixed_update_failure r :
     getASPStExc (asp_mixed_bind update fail) (eq 3) r <-> r = None.
   Proof.
-    unfold asp_mixed_bind. rewrite getASPStExc_bind_formula. split.
+    unfold asp_mixed_bind. rewrite getASPStExc_bind. split.
     - intros [[a [p [_ Hr]]] | [Hr _]]; [ symmetry; exact Hr | exact Hr ].
     - intros ->. left. exists 3, (tt, 4). split; [| reflexivity ].
       exists (tt, 3). split; reflexivity.

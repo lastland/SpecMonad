@@ -1,9 +1,7 @@
 (** * Arrow typeclasses and laws.
 
     We define Hughes-style [Arrow], [ArrowChoice], [ArrowApply], and
-    [ArrowLoop] typeclasses with their laws.  The canonical relational
-    instance [Rel A B := A -> B -> Prop] and its law instances live in
-    [Relational/Rel.v]. *)
+    [ArrowLoop] typeclasses with their laws. *)
 
 From Coq Require Import Morphisms FunctionalExtensionality RelationPairs.
 

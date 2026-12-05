@@ -20,7 +20,7 @@
     Monotonicity lets the proof replace a precondition by an equivalent one.
 
     Wrapped in [SPM] to distinguish this unary presentation from the binary
-    arrows in [SP/SPostArr.v] and [Relational/RelSPostArr.v].
+    arrows in [SP/SPostArr.v].
     [RawSP.v] defines the unrestricted [SPPure] carrier. *)
 
 From ITree Require Import Basics.Monad.
