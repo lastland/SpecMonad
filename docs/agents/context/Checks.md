@@ -19,28 +19,18 @@ The selected reports cover:
   and the option/state core, choice, and application law packages. The helpers
   obtain pure congruence from their core laws or take a fixed-arrow application
   equation explicitly. `lift_pure_proper` retains its separate source congruence
-  premise without target laws. The audit also reports the shared relational
-  core laws and equality-reflection transport, PrePost/RelPrePost/WP core laws.
+  premise without target laws. The audit also reports the PrePost/RelPrePost/WP
+  core laws.
 - The outcome laws of
   [Computation.v](../../../Code/Verification/DivNonDet/Computation.v): bind on
   `divnd`, absorption of divergence, and bind on the two stacks.
-- Shared structural equations in
-  [RelArrowCoherence.v](../../../Code/Lib/Arrow/RelArrowCoherence.v), concrete property-only
-  SP law packages in [SPostArr.v](../../../Code/SP/SPostArr.v) and
-  [DSPASLPArr.v](../../../Code/SP/DSPASLPArr.v), and the existing
-  relational laws in [Rel.v](../../../Code/Relational/Rel.v). All four relational SP
-  readings reuse those `Rel` laws, rather than contributing duplicate packages.
-- Constructive canonical ASP/DSLP normal forms and all four canonical SP law
-  packages in [SPostArr.v](../../../Code/SP/SPostArr.v) and
-  [DSPASLPArr.v](../../../Code/SP/DSPASLPArr.v). DSP/ASLP law
-  packages use excluded middle.
-- `rel_state_option_bind` in
-  [RelArrowCoherence.v](../../../Code/Lib/Arrow/RelArrowCoherence.v).
-- Canonical ASP/DSLP fixed-input, state, option, and state-option relation
-  readings in [SPostArr.v](../../../Code/SP/SPostArr.v). These wrappers
-  specialize `rel_bind`, `relS_bind`, `relO_*`, and `relE_*` from
-  [RelArrowCoherence.v](../../../Code/Lib/Arrow/RelArrowCoherence.v) through the existing
-  `RelArrow` / `RelArrowChoice` / `RelArrowApply` dictionaries.
+- Concrete property-only SP law packages in
+  [SPostArr.v](../../../Code/SP/SPostArr.v), and the generic arrow morphisms of
+  [ArrowMorphism.v](../../../Code/Lib/Arrow/ArrowMorphism.v): inverse morphisms and the
+  option/state lifts.
+- All four canonical SP law packages in [SPostArr.v](../../../Code/SP/SPostArr.v) and
+  [DSPASLPArr.v](../../../Code/SP/DSPASLPArr.v). The ASP/DSLP ones are
+  constructive; the DSP/ASLP ones use excluded middle.
 - DSP and ASLP under their pointwise orders, in
   [DSPMonad.v](../../../Code/SP/DSPMonad.v) and
   [ASLPMonad.v](../../../Code/SP/ASLPMonad.v): failure of the ordered
@@ -98,13 +88,6 @@ of [Makefile](../../../Code/Makefile) for execution membership. Consult the curr
 for theorem dependencies rather than inferring them from imports. The target
 reports assumptions; it does not compare them against an allowlist.
 
-For direct-Rel equivalence results in
-[SPostArrEquiv.v](../../../Code/SP/SPostArrEquiv.v), the public round trips,
-morphisms, and operation-preservation results use the selected pointwise
-equalities. The direct-Rel morphisms do not use Leibniz bridges. Loop-obstruction
-transport in the same module has a separate local source-carrier equality step,
-justified by property-only extensionality because arbitrary `ArrowLoop`
-operations lack congruence; public obstruction statements remain semantic.
 Use the audit source and its current output to determine which declarations
 are reported and what assumptions they use.
 

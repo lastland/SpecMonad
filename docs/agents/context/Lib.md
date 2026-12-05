@@ -36,9 +36,10 @@ state application laws reuse it rather than proving a private copy.
 [ArrowMorphism.v](../../../Code/Lib/Arrow/ArrowMorphism.v) packages proper operation-preserving maps;
 `arrow_morphism_monad` turns one into a monad morphism between the
 arrow-derived monads at any fixed input.
-[RelArrowCoherence.v](../../../Code/Lib/Arrow/RelArrowCoherence.v) derives application equations and
-bind semantics from faithful relational presentations; it does not add
-well-formedness fields to concrete carriers. Loop has its own laws; neither
+[ArrowLawReflection.v](../../../Code/Lib/Arrow/ArrowLawReflection.v) reflects the core, choice, and
+application law packages along a faithful arrow morphism into a lawful arrow;
+[KleisliArrow.v](../../../Code/Lib/Arrow/KleisliArrow.v) gives the Kleisli arrow of a monad with
+its laws. Loop has its own laws; neither
 transformer supplies loop lifting. `ArrowT` alone asserts no preservation laws.
 
 `ArrowTLaw` asserts lift properness and preservation of pure, composition,
@@ -73,26 +74,7 @@ source congruence hypotheses for search.
     including the core `pure_proper` field.
   - `state_option_arrow_morphism` requires all three destination law packages.
 
-  `ArrowEq_leibniz` remains an ordinary definition for independent consumers;
-  direct-Rel equivalences do not use it.
-- [RelArrowCoherence.v](../../../Code/Lib/Arrow/RelArrowCoherence.v) separates relational operation
-  contracts (`RelArrow`, `RelArrowChoice`, `RelArrowApply`) from `RelArrowEq`,
-  which identifies the chosen `arrow_eq` with pointwise relation equivalence.
-  The shared `rel_arrow_laws`, `rel_arrow_choice_laws`, and
-  `rel_arrow_apply_laws` instances supply complete law packages, including
-  `Proper` fields and `app_ext`. Core laws need neither choice nor application;
-  choice laws need no application. Property-only SP arrows instantiate these
-  contracts with recovered relations. The relational carrier reuses its
-  existing laws in [Rel.v](../../../Code/Relational/Rel.v).
-  Relational-only `rel_<equation>_iff` lemmas and state-over-option formulas,
-  including `rel_state_option_bind_fields`, do not require faithfulness.
-  The exact-equality `rel_<equation>_fields` helpers and `RelArrowPresentation`
-  wrappers remain independent APIs. `rel_arrow_laws_leibniz` and
-  `rel_arrow_choice_laws_leibniz` transport semantic laws when equivalence
-  reflects into ordinary equality. These
-  helpers do not change the carrier's selected equality, and the direct-Rel
-  morphisms do not use them. Transformer laws remain in the generic
-  option/state modules.
+  `ArrowEq_leibniz` remains an ordinary definition for independent consumers.
 
 [Galois.v](../../../Code/Lib/Galois.v) relates two ordered binary carriers via alpha/gamma,
 preorders, and the adjunction. [OrderedMonad.v](../../../Code/Lib/Monad/OrderedMonad.v) concerns unary
@@ -118,11 +100,11 @@ over such a map is not here: it is in
 [MonadRelation.v](../../../Code/Lib/Monad/MonadRelation.v) states DM4All's monadic relation for any two
 monads: a family of relations that holds at `ret` and is preserved by `bind`.
 The order of an ordered monad is one. A monadic relation lifts pointwise
-through `stateT` and `optionT`. For two arrows with relational
-semantics, inclusion or equality of the denoted relations is one between the
-arrow-derived monads at the base, `stateArrT`, and `stateArrT`-over-`optionArrT`
-stacks. The reading is always the base arrow's: no transformed arrow gets a
-`RelArrow` instance. Pass every dictionary explicitly in this file.
+through `stateT` and `optionT`. Pass every dictionary explicitly in this file.
+
+[PredMonad.v](../../../Code/Lib/Monad/PredMonad.v) is the predicate monad `Pred A = A -> Prop`
+(DM4All's `PredOM`), wrapped in the module `PredM`, with its order `Pred_le`
+and the state and state-over-option stacks `PredSt` and `PredStExc`.
 
 [TransformerLaws.v](../../../Code/Lib/Monad/TransformerLaws.v) proves `Eq1`-generic option and
 state transformer laws from base `MonadLawsE` assumptions. It names no
@@ -142,13 +124,10 @@ excluded middle). The base computation's `denote` is built on it.
 ## Boundaries and tests
 
 Start with `Arrow.v`, then `ArrowApplyFacts.v` and `ArrowMonad.v`, or the
-transformer context relevant to the task. The concrete relational carrier is
-`Rel A B := A -> B -> Prop` in
-[Rel.v](../../../Code/Relational/Rel.v), not a definition in `Arrow.v`.
+transformer context relevant to the task.
 
 Read [option](Lib/Arrow/OptionArrowT.md) or [state](Lib/Arrow/StateArrowT.md)
 contexts after the base contract. Keep explicit dictionaries in recursive
 transformer stacks. [Generic tests](Tests.md) check arrow monads;
 [concrete tests](Tests.md#concrete-arrow-instance-checks) check carrier instances.
-Lib imports no specification carrier. The relational carrier
-belongs to Relational/; use its defining module for exact names.
+Lib imports no specification carrier.

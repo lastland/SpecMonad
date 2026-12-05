@@ -12,11 +12,11 @@ The directories under `Code/` follow the paper and form layers
 ([layers.txt](../../../Code/scripts/layers.txt), checked by `make layers` and CI):
 
 - Lib supplies generic arrows, transformers, morphisms, arrow monads, ordered
-  monads and monadic relations; it names no specification carrier.
+  monads, monadic relations and the predicate monad `Pred`; it names no other
+  specification carrier.
 - `Verification/` groups everything that involves the computation monad, by
   setting: Base (`divndNE`), State and StateExc (its two lifts, siblings),
-  and Generic (the same at every setting). Relational owns relations, their
-  four SP readings and `Pred`: proof infrastructure that SP builds on.
+  and Generic (the same at every setting).
 - WP and SP own the specification monads, their properties and orders. The
   SP arrows (`SPostArr.v`, `DSPASLPArr.v`) never import the SP monad files.
 - PTMonadTaxonomy states implication, contrapositive and Galois connection on bare
@@ -42,7 +42,6 @@ and the opt-in audits.
 | [Lib](Lib.md) | background | Generic arrow and monad contracts |
 | [OptionArrowT](Lib/Arrow/OptionArrowT.md) | — | Option-arrow operations and laws |
 | [StateArrowT](Lib/Arrow/StateArrowT.md) | — | State-arrow operations and laws |
-| [Relational](Relational.md) | — | Relations, SP readings, `Pred` |
 | [WP](WP.md) | §2, §3.6 | WP monads and variants |
 | [SP](SP.md) | §3.1-3.5 | SP arrows and monads |
 | [PTMonadTaxonomy](PTMonadTaxonomy.md) | §4 | Implication, contrapositive, Galois; Figure 1 |

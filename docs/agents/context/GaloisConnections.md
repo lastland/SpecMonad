@@ -18,7 +18,7 @@ specification monads).
   one the paper's artifact list attributes to a nonexistent
   `NewGaloisConnections.v`), `WPure -| RelPrePost`, `SPost -| PrePost`
   (an impredicative intersection), `SPost -| RelPrePost`, with unit and
-  counit. `Pred` is in [Relational/PredMonad.v](../../../Code/Relational/PredMonad.v),
+  counit. `Pred` is in [Lib/Monad/PredMonad.v](../../../Code/Lib/Monad/PredMonad.v),
   `SPost` in [SP/SPostMonad.v](../../../Code/SP/SPostMonad.v).
 
 The Galois relation between `Pred` and `WPure` is a monadic relation,

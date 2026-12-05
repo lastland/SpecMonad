@@ -12,7 +12,7 @@ The organising principle is a dependency boundary:
 > **Specification carriers do not depend on concrete computation monads.**
 > Monad morphisms connect the two sides by interpreting computation outcomes.
 
-`WP/`, `SP/` and `Relational/` use specification types, generic
+`WP/` and `SP/` use specification types, generic
 infrastructure (`Lib/`) and library definitions. The computation side is one
 base monad, `divndNE`, and its transformer stacks, under `Verification/`,
 which is split by setting: `DivNonDet/` (`divndNE`), `DivNonDetSt/` and `DivNonDetStExc/` (its
@@ -77,12 +77,12 @@ type `(X -> Prop) -> Y -> Prop`. The raw type alone does not justify the
 sequencing laws: `SPostMonad.v` contains a counterexample to associativity for
 the weaker stateful extension of `SPost` (`SPostStExc`) and its proposed bind.
 
-| Monad | Healthiness, besides monotone | Reading of a relation `R` |
-|---|---|---|
-| ASP | strict, disjunctive | `∃x ∈ pre, R x y` (angelic) |
-| DSLP | terminating, conjunctive | `∀x, R x y → pre x` (demonic, liberal) |
-| DSP | strict, conjunctive | `R⁻¹(y) ≠ ∅ ∧ R⁻¹(y) ⊆ pre` |
-| ASLP | terminating, disjunctive | `R⁻¹(y) = ∅ ∨ pre ∩ R⁻¹(y) ≠ ∅` |
+| Monad | Healthiness, besides monotone |
+|---|---|
+| ASP (angelic) | strict, disjunctive |
+| DSLP (demonic, liberal) | terminating, conjunctive |
+| DSP (demonic) | strict, conjunctive |
+| ASLP (angelic, liberal) | terminating, disjunctive |
 
 The carriers are the binary arrows `ASPArr`, `DSLPArr`, `DSPArr`, `ASLPArr` of
 `SP/SPostArr.v` (§8) and their state and state-over-option stacks. One
@@ -96,11 +96,8 @@ file per monad fixes the arrow's input to `unit`:
 | `ASLPMonad.v` | `ASLP` | `ASLPSt S` | `ASLPStExc S` |
 
 Each monad takes `ret`, `bind` and its laws from `Lib/Arrow/ArrowMonad.v`, and
-comes with a runner on state preconditions (`getASPSt`, `getDSPStExc`, …), a
-constructor from a relation (`aspOfRelSt`, `dspOfRelSt`, …) and the
-pointwise order on readings (`ordASP`, `ordASPSt`, `ordASPStExc`, …). An
-element is determined by the relation it denotes; the relation of a DSP or
-ASLP element is recovered classically.
+comes with a runner on state preconditions (`getASPSt`, `getDSPStExc`, …) and
+the pointwise order on readings (`ordASP`, `ordASPSt`, `ordASPStExc`, …).
 
 ### Which of them are specification monads
 
@@ -114,9 +111,9 @@ ASLP element is recovered classically.
 The order is always the monad's own pointwise order. The four failures are at
 Boolean state, and in the first argument of `bind` alone: one command returns
 only from `false`, another preserves both states, and their common
-continuation resets the state to `false`. A DSP or ASLP assertion bounds the
-relation it denotes from both sides, so enlarging the first argument can
-shrink what `bind` asserts. The monad laws still hold.
+continuation resets the state to `false`. A DSP or ASLP assertion is bounded
+from both sides, by its ASP and its DSLP component, so enlarging the first
+argument can shrink what `bind` asserts. The monad laws still hold.
 
 No other bind repairs this. `dsp_arbitrary_bind_impossible` and
 `aslp_arbitrary_bind_impossible` take an arbitrary
@@ -322,7 +319,7 @@ postcondition on results:
 |---|---|---|
 | WP implications | 8 | inclusions between the four base readings of one `divndNE` element, lifted start state by start state |
 | WP contrapositives | 4 | the same, with excluded middle |
-| SP implications | 8 | the four elements of one relation, at arbitrary indices |
+| SP implications | 8 | one dual ASP/DSLP pair, the base readings of the computation's Kleisli arrow, at arbitrary indices |
 | SP contrapositives | 4 | the same, with excluded middle |
 | Galois (`b ⊆ dwlp(c)` iff `asp(b) ⊆ c`; `awp(c) ⊆ b` iff `c ⊆ dslp(b)`) | 2 | the base Galois relations between the terminating outcomes and a WP reading |
 
@@ -343,7 +340,7 @@ the particular theorem, not inferred from a file's imports or this summary.
 
 | file | module | carrier | DM4all name |
 |---|---|---|---|
-| `Relational/PredMonad.v` | `PredM` | `Pred A = A -> Prop` | `PredOM` |
+| `Lib/Monad/PredMonad.v` | `PredM` | `Pred A = A -> Prop` | `PredOM` |
 | `GaloisConnections/PrePostMonad.v` | `PPM` | `PrePost A = Prop * (A -> Prop)` | `PPSpecMonad` |
 | `SP/SPostMonad.v` | `SPM` | `SPost A = { f : forall p, A -> Over p \| sp_mono f }` | `ForwardPredTransformer` |
 | `WP/WPure.v` | — | `WPure A = { f : (A -> Prop) -> Prop \| wpure_mono f }` | `WPure` |
@@ -429,9 +426,9 @@ presentations**:
 
 | family | monad (unary carrier) | arrow (binary carrier) |
 |---|---|---|
-| `Pred` / `Rel` | `Relational/PredMonad.v` — `Pred A = A -> Prop` | `Relational/Rel.v` — `Rel A B = A -> B -> Prop` |
+| `Pred` / `PredArr` | `Lib/Monad/PredMonad.v` — `Pred A = A -> Prop` | `GaloisConnections/GaloisArr.v` — `PredArr A B = A -> B -> Prop`, carrier and order only |
 | `PrePost` | `GaloisConnections/PrePostMonad.v` — `PrePost A = Prop * (A -> Prop)` | `GaloisConnections/PrePostArr.v` |
-| `SPost` | `SP/SPostMonad.v` — `SPost A` over `Over p` | `SP/SPostArr.v` — property-only `ASPArr`, `DSLPArr`, `DSPArr`, `ASLPArr`; `Relational/RelSPostArr.v` — four SP readings of the existing `Rel` carrier |
+| `SPost` | `SP/SPostMonad.v` — `SPost A` over `Over p` | `SP/SPostArr.v` — property-only `ASPArr`, `DSLPArr`; `SP/DSPASLPArr.v` — `DSPArr`, `ASLPArr` |
 | `RelPrePost` | `GaloisConnections/RelPrePostMonad.v` — over `Assuming p` | `GaloisConnections/RelPrePostArr.v` |
 | `WPure` / `WP` | `WP/WPure.v` | `GaloisConnections/WPArr.v` |
 
@@ -445,16 +442,10 @@ The four public flavour monads instead consume the binary implementation in
 `SP/SPostArr.v`, fixing the input and adding unary runners, orders, and
 monad-specific results. `SPostArr.v` owns the raw `SPArrT` and the ASP and
 DSLP carriers; `DSPASLPArr.v` the DSP and ASLP ones. Together they hold the
-operations, normal forms, recovered relations, laws, binary stacks, and
-arrow-level conversions. No monad file and nothing in `Relational/RelMonads.v`
-is a dependency of these implementations. The SP dependency direction is
-`Lib/` and `Relational/` → `SPostArr` → `DSPASLPArr` → the monad files →
+operations, laws, binary stacks, and arrow-level conversions. No monad file is
+a dependency of these implementations. The SP dependency direction is
+`Lib/` → `SPostArr` → `DSPASLPArr` → the monad files →
 `PTMonadTaxonomy/` → `Verification/`.
-
-`Rel.v` separately owns the relation carrier, stacks, and congruence;
-`RelSPostArr.v` owns their four SP readings and supporting facts.
-`RelMonads.v` retains only unary relational monads, their return/bind facts,
-and orders.
 
 General arrow infrastructure lives in `Code/Lib/Arrow/`. `ArrowMonad.v` defines
 the generic return/bind operations for `arr I` and proves their monad laws;
@@ -462,26 +453,8 @@ the generic return/bind operations for `arr I` and proves their monad laws;
 extensionality lemmas used by the monad and option-transformer proofs.
 `ArrowMorphism.v` packages maps that respect the selected source and destination
 equalities, proves operation preservation, and lifts the maps through option/state.
-
-`RelArrowCoherence.v` derives complete core, choice, and application law
-packages from relational operation contracts and `RelArrowEq`, which connects
-the chosen arrow equivalence to pointwise relation equivalence. Its
-relational-only helpers do not require equality reflection.
-
-Its `rel_bind` / `relS_bind` normalize base and state bind. The `relO_comp`,
-`relO_pure`, and `relO_first` lemmas handle option arrows; `relE_comp`,
-`relE_pure`, `relE_first`, `relE_app`, and `relE_bind` handle state-over-option
-arrows. These formulas use the existing `RelArrow`, `RelArrowChoice`, and
-`RelArrowApply` dictionaries, without arrow-law premises or equality reflection.
-Bind keeps the fixed input, threads the intermediate state, and propagates
-`None` without a final state. The canonical relation-reading wrappers in
-`SPostArr.v` specialize this shared normalization.
-
-The retained `rel_state_option_pure` / `rel_state_option_bind` and
-`ASP_rel_presentation` / `DSLP_rel_presentation` also expose the bundled
-exact-equality interface for independent consumers; the direct-Rel equivalences
-below do not use it. Concrete proofs retain the assumptions used to establish
-their relational readings.
+`ArrowLawReflection.v` reflects the core, choice, and application law packages
+along a faithful arrow morphism into a lawful arrow.
 
 ### Arrow-derived monad laws
 
@@ -567,47 +540,6 @@ dictionaries and avoid competing recursive option/state search paths.
 cross-API application and bind, pure/state clients, runner identity, and a state
 update followed by propagated failure.
 
-### Relational SP readings
-
-[`Relational/RelSPostArr.v`](../Code/Relational/RelSPostArr.v) computes four SP readings of the
-existing `Rel A B := A -> B -> Prop` carrier. **An arrow value is a relation**,
-not a pair of a relation and a transformer or a new wrapper:
-
-```text
-asp    R P b = exists a, P a /\ R a b
-dslp   R P b = forall a, R a b -> P a
-dspOf  R P b = asp R P b /\ dslp R P b
-aslpOf R P b = asp R P b \/ dslp R P b
-```
-
-`aspOf` / `dslpOf` are transparent aliases of `asp` / `dslp`. The module also
-owns the readings' healthiness, recovery, inclusion, and operation facts.
-
-ASP asks for some predecessor in the precondition; DSLP requires every
-predecessor to satisfy it. At an unreachable output, ASP is false and DSLP is
-vacuously true. This also holds when the input type is empty. Determinism alone
-does not identify the readings: for the constant function `bool -> unit` and
-precondition `eq true`, ASP holds at `tt`, but DSLP fails because `false` is
-also a predecessor.
-
-All four readings use `Arrow_Rel`, `ArrowChoice_Rel`, `ArrowApply_Rel`, and their
-existing laws in [`Rel.v`](../Code/Relational/Rel.v). The selected equality remains
-`Rel_eq`, namely `forall a b, R a b <-> R' a b`. The same `optionRel` and
-`progRelArr` stacks serve all four readings; choosing a reading changes the
-predicate transformer, not the relation, its operations, or its law packages.
-
-`RelSPostArr.v` also retains `asp_inv` / `dslp_inv` and their recovery facts.
-The reverse transformer round trips concern transformers in the image of the
-respective reading, not arbitrary raw transformers. `dsp_asp_dslp` and
-`aslp_asp_dslp` characterize the DSP and ASLP readings as the conjunction and
-disjunction of ASP and DSLP over the same relation.
-
-These results follow Lena Verscht and Benjamin Lucien Kaminski,
-[*A Taxonomy of Hoare-Like Logics: Towards a Holistic View using Predicate
-Transformers and Kleene Algebras with Top and Tests*](https://doi.org/10.1145/3704896),
-POPL 2025. The article's Definitions 3.5 and 3.6 give the DSP and ASLP readings;
-its §3.2.4 gives the conjunction/disjunction identities.
-
 ### Property-only SP arrows
 
 `SP/PredicateTransformerProperties.v` defines `StrictArr`,
@@ -621,7 +553,7 @@ termination supplies empty-meet preservation. Here, termination means **top
 preservation**, with its operational interpretation determined by the direction
 of the transformer.
 
-`SP/SPostArr.v` implements all four canonical carriers over
+`SP/SPostArr.v` and `SP/DSPASLPArr.v` implement the four canonical carriers over
 `SPArrT A B := (A -> Prop) -> B -> Prop`. Each stores only a transformer and
 healthiness proofs, including explicit monotonicity:
 
@@ -632,7 +564,7 @@ healthiness proofs, including explicit monotonicity:
 | `DSPArr` | strict and conjunctive |
 | `ASLPArr` | top-preserving and disjunctive |
 
-The same module retains the ASP/DSLP compatibility aliases:
+`SPostArr.v` retains the ASP/DSLP compatibility aliases:
 
 ```coq
 PureASPostArr A B := ASPArr A B.
@@ -644,15 +576,17 @@ The binary compatibility accessors are `SPostArr.getASP` and
 `DSLPMonad.getDSLP`. `arrASP` / `arrDSLP` alias `pureASP` / `pureDSLP`;
 `arrASP_spec` / `arrDSLP_spec` expose their direct and universal images.
 ASP/DSLP composition forwards the precondition:
-`comp f g P = g (f P)`. Application satisfies these normal-form equivalences:
+`comp f g P = g (f P)`. Application satisfies these equivalences
+(`appASP_spec`, `appDSLP_spec`):
 
 ```text
 appASP  P b <-> exists f, getASP  f (fun a => P (f,a)) b
 appDSLP P b <-> forall f, getDSLP f (fun a => P (f,a)) b
 ```
 
-DSP/ASLP sequencing instead recovers each argument's relation, composes its
-ASP/DSLP readings, and recombines the results by conjunction/disjunction.
+DSP/ASLP sequencing instead composes the ASP and DSLP components of its
+arguments (`aspOfDSP`, `dslpOfDSP`, …) and recombines the results by
+conjunction/disjunction.
 In particular, DSP composition is **not** raw forward transformer composition.
 
 Canonical operation names such as `compASP` and `appASP` belong to `SPostArr`.
@@ -672,122 +606,27 @@ Property-only `arrow_eq f g` means pointwise transformer iff:
 Composition, first, choice, application, and arrow-derived bind respect this
 equivalence, including pointwise-equivalent continuations.
 
-`SPostArr.v` groups the recovered relations `ASP_rel` / `DSLP_rel` with
-`relASP` / `relDSLP`, their round trips, and normal-form rewrite consequences.
-Their operation-preservation facts use the existing operators in `Rel.v`.
-The canonical `aspRel` probes `fun x => x = a`, while `ASP_rel` probes `eq a`
-(`fun x => a = x`). These singleton predicates are logically equivalent, not
-definitionally equal; the proofs use predicate-iff bridges. The canonical and
-compatibility DSLP recovered relations are definitionally identical.
-All four canonical SP carriers instantiate the shared `RelArrow`,
-`RelArrowChoice`, `RelArrowApply`, and `RelArrowEq` contracts in
-`Lib/Arrow/RelArrowCoherence.v`. Those contracts supply their complete
-core/choice/application law packages under pointwise transformer iff.
-The ASP/DSLP normal forms and base law packages are constructive; exact bundled
-equality remains available separately with extensionality. The separate
-`dslpRel_probe` complement characterization is classical, as are DSP/ASLP recovery
-and law packages. The relational carrier reuses its existing laws in `Rel.v`.
-The generic transformers preserve both sets of laws algebraically.
+The ASP and DSLP law packages are proved directly from the carrier conditions
+and are constructive. The DSP and ASLP ones are reflected along the faithful
+ASP component (`aspOfDSP_faithful`, `aspOfASLP_faithful`) and use excluded
+middle. The generic transformers preserve the laws algebraically. Exact
+bundled equality remains available separately with extensionality
+(`PureASPostArr_eq`, `PureDSLPostArr_eq`).
 
-
-`SPostArr.v` ends by separating the four classes on one relation,
-`trueFromBoth : SPureArr bool bool`, whose output `true` is reached from both
-inputs and whose output `false` from none. Its DSP reading is neither
-top-preserving nor disjunctive (`dspOf_not_terminating`,
-`dspOf_not_disjunctive`), its ASLP reading neither strict nor conjunctive
-(`aslpOf_not_strict`, `aslpOf_not_conjunctive`), and its DSLP reading is not
-disjunctive (`dslpOf_not_disjunctive`). So the DSP and the ASLP reading are
-the transformer of no ASP arrow and of no DSLP arrow, and the DSLP reading of
-no ASP arrow: `no_ASPArr_for_dsp`, `no_DSLPArr_for_dsp`, `no_ASPArr_for_aslp`,
-`no_DSLPArr_for_aslp`, `no_ASPArr_for_dslp`. These say the readings are not
-additive or multiplicative; they do not concern the DSP and ASLP monads or
-their sequencing.
-
-### Equivalence with `Rel`
-
-[`SPostArrEquiv.v`](../Code/SP/SPostArrEquiv.v) relates property-only ASP and DSLP
-directly to `Rel`, using the existing maps in `SPostArr.v`:
-
-| Property-only carrier | Map to `Rel` | Map from `Rel` | Packaged morphisms (to / from) |
-|---|---|---|---|
-| `PureASPostArr` | `ASP_rel` | `relASP` | `asp_to_rel_morphism` / `asp_from_rel_morphism` |
-| `PureDSLPostArr` | `DSLP_rel` | `relDSLP` | `dslp_to_rel_morphism` / `dslp_from_rel_morphism` |
-
-The round-trip theorems are `asp_from_to` / `asp_to_from` and
-`dslp_from_to` / `dslp_to_from`. They use the selected `arrow_eq` on the
-property-only side and `Rel_eq` on the relational side. For example,
-`asp_from_to` states `arrow_eq (relASP (ASP_rel f)) f`, while `asp_to_from`
-states `Rel_eq (ASP_rel (relASP R)) R`.
-
-Each conversion preserves its SP reading:
-`asp (ASP_rel f) P b <-> getASP f P b`, and likewise for DSLP. In the other
-direction, `getASP (relASP R)` computes `asp R`, while `getDSLP (relDSLP R)`
-computes `dslp R`. This equivalence does not identify ASP with DSLP.
-
-The existing `ArrowMorphism` record takes explicit source and destination
-`ArrowEq` dictionaries. Its `morphism_proper` field requires the map to respect
-those equalities. Its five operation fields preserve pure, composition, first,
-choice (`left`), and application under the destination `arrow_eq`.
-`morphism_app` converts the arrow stored in the application's input as well as
-the application itself. `SPostArrEquiv.v` uses the module aliases
-`PropertySP := SPostArr` and `RelSP := RelSPostArr`.
-
-The public option and state-over-option maps reuse the generic lifts in
-`Lib/Arrow/ArrowMorphism.v`:
-
-| Layer and reading | Map to the `Rel` stack | Map from the `Rel` stack |
-|---|---|---|
-| Option ASP | `option_asp_to_rel` | `option_asp_from_rel` |
-| Option DSLP | `option_dslp_to_rel` | `option_dslp_from_rel` |
-| State-over-option ASP | `state_option_asp_to_rel` | `state_option_asp_from_rel` |
-| State-over-option DSLP | `state_option_dslp_to_rel` | `state_option_dslp_from_rel` |
-
-Each map's morphism theorem appends `_morphism`. Lifted round-trip names keep
-the same pattern, such as `option_asp_from_to` / `option_asp_to_from` and
-`state_option_asp_from_to` / `state_option_asp_to_from`, with DSLP counterparts.
-All public lifted round trips and operation-preservation results use the
-corresponding selected `arrow_eq`.
-
-The option maps use `option_arrow_map`, and their morphism theorems use
-`option_arrow_morphism`. The state-over-option maps apply `state_arrow_map`
-to those option maps; their morphism theorems use the combined
-`state_option_arrow_morphism`. For state-only lifts, apply `state_arrow_map`
-and `state_arrow_morphism` directly.
-
-Inverse and lift proofs use the existing core/choice/application laws under
-the selected equality dictionaries. Inverse application uses `app_ext`; state
-lifting uses the core `pure_proper` field. See the
-[Lib contract](agents/context/Lib.md#contracts)
-for each generic theorem's law requirements. The direct-Rel equivalences do
-not reflect `Rel_eq` into ordinary equality or use Leibniz law dictionaries.
-
-`ArrowEq_leibniz` and the property-only `ArrowLaws_*_leibniz` /
-`ArrowChoiceLaws_*_leibniz` helpers remain independent APIs, not prerequisites
-for these equivalences. `PureASPostArr_eq` / `PureDSLPostArr_eq` also remain
-available to recover equality of bundled property-only arrows where needed.
-Consult the [assumption audit](agents/context/Checks.md) for selected theorem
-dependencies.
+`DSPASLPArr.v` ends by separating the classes with one transformer per flavour
+on `bool`, whose output `true` is reached from both inputs and whose output
+`false` from none (`dspTrueFromBoth`, `aslpTrueFromBoth`, `dslpTrueFromBoth`).
+The DSP one is neither top-preserving nor disjunctive (`dsp_not_terminating`,
+`dsp_not_disjunctive`), the ASLP one neither strict nor conjunctive
+(`aslp_not_strict`, `aslp_not_conjunctive`), and the DSLP one is not
+disjunctive (`dslp_not_disjunctive`). So the DSP and the ASLP one are the
+transformer of no ASP arrow and of no DSLP arrow, and the DSLP one of no ASP
+arrow: `no_ASPArr_for_dsp`, `no_DSLPArr_for_dsp`, `no_ASPArr_for_aslp`,
+`no_DSLPArr_for_aslp`, `no_ASPArr_for_dslp`. They do not concern the DSP and
+ASLP monads or their sequencing.
 
 Checked clients live in `Tests/SPostArrExamples.v`; monad and
 transformer instantiation checks live in `Tests/` too.
-
-`Relational/OptionLoop.v` proves that `optionRel` cannot satisfy unrestricted
-`ArrowLoop` left tightening: empty feedback makes failure propagation conflict
-with the empty relation. `SPostArrEquiv.v` transports this obstruction through
-the direct-Rel option maps to property-only ASP and DSLP.
-`optionASP_no_left_tightening` / `optionDSLP_no_left_tightening` and their
-`optionASP_no_lawful_ArrowLoop` / `optionDSLP_no_lawful_ArrowLoop` corollaries
-use the selected pointwise equalities. They concern the existing option
-operations with feedback ranging over all types, including `Empty_set`, not
-every possible feedback design.
-
-The local transport helper still needs one exact source-carrier substitution:
-an arbitrary `ArrowLoop` has no congruence field for replacing a loop body by
-an equivalent arrow. Existing property-only extensionality justifies equality
-of those source arrows from equivalence of their recovered relations, allowing
-substitution under the loop. The projection's round-trip and operation facts,
-and the public obstruction statements, remain semantic. This local step does
-not convert `Rel_eq` into equality of relation values.
 
 ## 9. Examples, rewriting rules, Dijkstra monads
 
@@ -907,10 +746,10 @@ stacks:
 | base monad | `Class_Type` (one underscore) | `Monad_WPure`, `MonadLawsE_WPure`, `Monad_Pred` |
 | transformer stack | `Class__Type` (two underscores) | `Monad__WStExc`, `MonadState__WSt` |
 
-The SP monads `ASPMonad.v` / `DSLPMonad.v` / `DSPMonad.v` / `ASLPMonad.v`, and
-`Relational/RelMonads.v`, use **one underscore at every layer**: for example, `Monad_ASP`,
-`Monad_ASPSt`, `Monad_ASPStExc`, `Eq1_ASPSt`, `MonadLawsE_ASPStExc`, and
-`Monad_SPStExc`. The monad-law class used here is `MonadLawsE` (the ITree
+The SP monads `ASPMonad.v` / `DSLPMonad.v` / `DSPMonad.v` / `ASLPMonad.v`
+use **one underscore at every layer**: for example, `Monad_ASP`,
+`Monad_ASPSt`, `Monad_ASPStExc`, `Eq1_ASPSt`, and `MonadLawsE_ASPStExc`.
+The monad-law class used here is `MonadLawsE` (the ITree
 class), not `MonadLaws`.
 
 `SP/RawSP.v` names its raw carriers by outcome: `SPPure`,

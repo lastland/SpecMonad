@@ -127,9 +127,8 @@ predicates to initial-state predicates. Here `(A -> Prop) -> B -> Prop` is used
 forward: `A` indexes initial states and `B` indexes results. The same preservation
 algebra applies, with an interpretation determined by this orientation.[^bw]
 
-For a relation `R : A -> B -> Prop` (the existing `Rel A B` carrier),
-[`RelSPostArr.v`](../Code/Relational/RelSPostArr.v) computes two readings. Neither reading adds a
-carrier or stores a transformer:
+A relation `R : A -> B -> Prop` has two readings as a forward transformer, the
+angelic and the demonic liberal one:
 
 ```text
 asp  R P b = exists a, P a /\ R a b
@@ -149,8 +148,8 @@ refinement-calculus terminology, rather than a runtime termination guarantee.
 
 Hino et al. characterize existential and universal backward transformers
 `wp◇(R)` and `wp□(R)` by full join and meet preservation (Theorems 1.1 and 2.5).
-Applied to `Rᵒᵖ b a := R a b`, their formulas give this project's `asp R` and
-`dslp R`, respectively. This connects the forward use to the same algebra.[^hino]
+Applied to `Rᵒᵖ b a := R a b`, their formulas give `asp R` and `dslp R`
+above, respectively. This connects the forward use to the same algebra.[^hino]
 
 ## Sources and verification limits
 

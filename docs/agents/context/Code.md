@@ -14,10 +14,8 @@ the layers listed in [scripts/layers.txt](../../../Code/scripts/layers.txt), che
 `make layers`.
 
 - [Lib](Lib.md): generic arrow laws, transformers, morphisms,
-  fixed-input monads, ordered monads, monadic relations, transformer laws.
-  No specification carrier.
-- [Relational](Relational.md): relations, their SP readings, `Pred`;
-  proof infrastructure below SP.
+  fixed-input monads, ordered monads, monadic relations, transformer laws,
+  the predicate monad `Pred`. No other specification carrier.
 - [WP](WP.md) and [SP](SP.md): the specification monads
   (paper §2-3).
 - [PTMonadTaxonomy](PTMonadTaxonomy.md): the relations of the taxonomy (§4).
