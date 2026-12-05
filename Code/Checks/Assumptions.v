@@ -2,13 +2,9 @@
     Do not import test or regression modules or report test or regression
     declarations, including regression lemmas colocated with production code. *)
 From Incorrectness.Lib.Arrow Require Import
-  Arrow ArrowApplyFacts ArrowMonad OptionArrowT StateArrowT RelArrowCoherence.
+  Arrow ArrowApplyFacts ArrowMonad OptionArrowT StateArrowT.
 From Incorrectness.SP Require Import
   SPostArr DSPASLPArr.
-From Incorrectness.Relational Require Import
-  RelSPostArr Rel.
-From Incorrectness.SP Require Import
-  SPostArrEquiv.
 From Incorrectness.PTMonadTaxonomy Require Import
   TransformerRelations.
 From Incorrectness.GaloisConnections Require Import
@@ -37,8 +33,6 @@ Print Assumptions ArrowApplyLaws_optionArrT.
 Print Assumptions ArrowLaws_stateArrT.
 Print Assumptions ArrowChoiceLaws_stateArrT.
 Print Assumptions ArrowApplyLaws_stateArrT.
-Print Assumptions RelArrowCoherence.rel_arrow_laws.
-Print Assumptions RelArrowCoherence.rel_arrow_laws_leibniz.
 Print Assumptions PrePostArr.ArrowLaws_PrePost.
 Print Assumptions RelPrePostArr.ArrowLaws_RelPrePost.
 Print Assumptions WPArr.ArrowLaws_WPArr.
@@ -51,65 +45,20 @@ Print Assumptions Computation.diverge_absorbing.
 Print Assumptions Computation.outSt_bind.
 Print Assumptions Computation.outStExc_bind.
 
-(** Shared structural equations: each uses only its explicit relational
-    hypotheses, including faithfulness, with no global axioms. *)
-Print Assumptions RelArrowCoherence.rel_comp_id_l_fields.
-Print Assumptions RelArrowCoherence.rel_comp_id_r_fields.
-Print Assumptions RelArrowCoherence.rel_comp_assoc_fields.
-Print Assumptions RelArrowCoherence.rel_pure_comp_fields.
-Print Assumptions RelArrowCoherence.rel_first_pure_fields.
-Print Assumptions RelArrowCoherence.rel_first_comp_fields.
-Print Assumptions RelArrowCoherence.rel_first_fst_fields.
-Print Assumptions RelArrowCoherence.rel_first_assoc_fields.
-Print Assumptions RelArrowCoherence.rel_first_natural_fields.
-Print Assumptions RelArrowCoherence.rel_left_pure_fields.
-Print Assumptions RelArrowCoherence.rel_left_comp_fields.
-Print Assumptions RelArrowCoherence.rel_left_inl_fields.
-Print Assumptions RelArrowCoherence.rel_left_assoc_fields.
-Print Assumptions RelArrowCoherence.rel_left_inr_fields.
-Print Assumptions RelArrowCoherence.rel_left_natural_fields.
-Print Assumptions RelArrowCoherence.rel_first_left_dist_fields.
-
-(** Concrete law packages for property-only SP arrows and the shared
-    relational carrier. *)
+(** Concrete law packages for property-only SP arrows. *)
 Print Assumptions SPostArr.ArrowLaws_PureASPostArr.
 Print Assumptions SPostArr.ArrowChoiceLaws_PureASPostArr.
 Print Assumptions SPostArr.ArrowApplyLaws_PureASPostArr.
 Print Assumptions SPostArr.ArrowLaws_PureDSLPostArr.
 Print Assumptions SPostArr.ArrowChoiceLaws_PureDSLPostArr.
 Print Assumptions SPostArr.ArrowApplyLaws_PureDSLPostArr.
-Print Assumptions Rel.ArrowLaws_Rel.
-Print Assumptions Rel.ArrowChoiceLaws_Rel.
-Print Assumptions Rel.ArrowApplyLaws_Rel.
 
-(** Direct-Rel round trips and semantic morphisms, including higher-order
-    application and state-over-option lifts. *)
+(** Arrow morphisms: the inverse of an invertible one, and the lifts
+    through [optionArrT], [stateArrT], and [stateArrT] over [optionArrT]. *)
 Print Assumptions ArrowMorphism.inverse_morphism.
 Print Assumptions ArrowMorphism.option_arrow_morphism.
 Print Assumptions ArrowMorphism.state_arrow_morphism.
 Print Assumptions ArrowMorphism.state_option_arrow_morphism.
-Print Assumptions SPostArrEquiv.asp_from_to.
-Print Assumptions SPostArrEquiv.asp_to_from.
-Print Assumptions SPostArrEquiv.dslp_from_to.
-Print Assumptions SPostArrEquiv.dslp_to_from.
-Print Assumptions SPostArrEquiv.option_asp_to_from.
-Print Assumptions SPostArrEquiv.option_dslp_to_from.
-Print Assumptions SPostArrEquiv.state_option_asp_to_from.
-Print Assumptions SPostArrEquiv.state_option_dslp_to_from.
-Print Assumptions SPostArrEquiv.asp_to_rel_morphism.
-Print Assumptions SPostArrEquiv.asp_from_rel_morphism.
-Print Assumptions SPostArrEquiv.dslp_to_rel_morphism.
-Print Assumptions SPostArrEquiv.dslp_from_rel_morphism.
-Print Assumptions SPostArrEquiv.state_option_asp_to_rel_morphism.
-Print Assumptions SPostArrEquiv.state_option_asp_from_rel_morphism.
-Print Assumptions SPostArrEquiv.state_option_dslp_to_rel_morphism.
-Print Assumptions SPostArrEquiv.state_option_dslp_from_rel_morphism.
-Print Assumptions SPostArrEquiv.optionASP_no_lawful_ArrowLoop.
-Print Assumptions SPostArrEquiv.optionDSLP_no_lawful_ArrowLoop.
-
-(** Generic coherence: axiom-free. *)
-Print Assumptions RelArrowCoherence.rel_state_option_bind_fields.
-Print Assumptions RelArrowCoherence.rel_state_option_bind.
 
 (** The adjunction is axiom-free.  The second WP/PrePost adjunction uses
     excluded middle. *)
@@ -179,10 +128,8 @@ Print Assumptions DSLPMonad.dslp_to_dm4all_dem_order.
 
 
 (** Canonical carriers share law dictionaries with their compatibility names.
-    ASP/DSLP normal forms and base laws are constructive; the DSP/ASLP laws
+    ASP/DSLP base laws are constructive; the DSP/ASLP laws
     use excluded middle. Cross-API test clients remain outside this audit. *)
-Print Assumptions SPostArr.ASP_normal_form.
-Print Assumptions SPostArr.DSLP_normal_form.
 Print Assumptions SPostArr.ArrowLaws_ASPArr.
 Print Assumptions SPostArr.ArrowChoiceLaws_ASPArr.
 Print Assumptions SPostArr.ArrowApplyLaws_ASPArr.
@@ -199,31 +146,8 @@ Print Assumptions DSPASLPArr.ArrowApplyLaws_ASLPArr.
 (** The stateful ASP and DSLP binds agree with the formulas (ang-st) and
     (dem-st) the paper displays.  Constructive: disjunctivity resp.
     conjunctivity is a carrier condition, not a classical consequence. *)
-Print Assumptions ASPMonad.getASPSt_bind_formula.
-Print Assumptions DSLPMonad.getDSLPSt_bind_formula.
-
-(** Canonical relation readings specialize the generic normalization facts
-    through existing RelArrow/RelArrowChoice/RelArrowApply dictionaries.
-    These semantic wrappers are constructive. *)
-Print Assumptions SPostArr.aspRel_bind.
-Print Assumptions SPostArr.aspRelS_bind.
-Print Assumptions SPostArr.aspRelO_comp.
-Print Assumptions SPostArr.aspRelO_first.
-Print Assumptions SPostArr.aspRelE_first.
-Print Assumptions SPostArr.aspRelE_app.
-Print Assumptions SPostArr.aspRelE_bind.
-Print Assumptions SPostArr.dslpRel_bind.
-Print Assumptions SPostArr.dslpRelS_bind.
-Print Assumptions SPostArr.dslpRelO_comp.
-Print Assumptions SPostArr.dslpRelO_first.
-Print Assumptions SPostArr.dslpRelE_first.
-Print Assumptions SPostArr.dslpRelE_app.
-Print Assumptions SPostArr.dslpRelE_bind.
-
-(** Generic base/state bind normalization uses only the semantic dictionaries
-    and is closed under the global context. *)
-Print Assumptions RelArrowCoherence.rel_bind.
-Print Assumptions RelArrowCoherence.relS_bind.
+Print Assumptions ASPMonad.getASPSt_bind.
+Print Assumptions DSLPMonad.getDSLPSt_bind.
 
 (** * Triples
 
@@ -272,15 +196,6 @@ Print Assumptions OrderedMonad.MonadMorphism_of_laws.
 Print Assumptions TransformerLaws.MonadMorphism_optionT.
 Print Assumptions TransformerLaws.MonadMorphism_stateT.
 Print Assumptions ArrowMorphism.arrow_morphism_monad.
-
-(** Base arrow morphisms.  The generic reading is closed; the DSP and ASLP
-    instances use excluded middle, as their carriers do. *)
-Print Assumptions SPostArrEquiv.rel_reading_morphism.
-Print Assumptions SPostArrEquiv.rel_section_morphism.
-Print Assumptions SPostArrEquiv.dsp_to_rel_morphism.
-Print Assumptions SPostArrEquiv.dsp_from_rel_morphism.
-Print Assumptions SPostArrEquiv.aslp_to_rel_morphism.
-Print Assumptions SPostArrEquiv.aslp_from_rel_morphism.
 
 (** The WP morphisms out of [divndNE] at the three levels, and the lifting
     of their triples: closed. *)
@@ -341,8 +256,8 @@ Print Assumptions Triples.triple_aslpStExc.
     the morphism law at [bind] and monotonicity as premises, as are the two
     refutations showing the inhabitation condition of the join [Under] and
     meet [Over] rules is necessary.  Each instance carries only what its
-    morphism law carries, and the four base wp morphisms and the two
-    relational sp morphism theorems are themselves closed, so no
+    morphism law carries, and the four base wp morphisms and the asp and
+    dslp base morphisms are themselves closed, so no
     composition rule needs an axiom -- not even the two whose
     counterexamples are classical, since those live on the dsp and aslp
     side, which has no rule. *)
@@ -468,7 +383,7 @@ Print Assumptions InCorrectnessPrinciples.second_imp_symmetry_rule_dwlp.
 Print Assumptions InCorrectnessPrinciples.principle_of_agreement_dwlp.
 Print Assumptions InCorrectnessPrinciples.principle_of_denial_dwlp.
 
-(** The same rules for any relation, without state, and with state and
+(** The same rules for any ASP transformer, without state, and with state and
     exceptions; the triple-level Galois edge without state. *)
 From Incorrectness.Verification.Generic Require InCorrectnessPrinciples.
 From Incorrectness.Verification.DivNonDet Require InCorrectnessPrinciples TriplesTaxonomy.
@@ -674,7 +589,8 @@ Print Assumptions ResetEven.m_DM.
     empty index has to be separated from the rest, because [WPVariants]
     guards the conjunctive and disjunctive clauses and carries the empty
     case apart as termination resp. strictness.  The sp half needs no
-    axiom, having a relational reading to pass through. *)
+    axiom: the ASP and DSLP carrier conditions hold at every index type,
+    the empty one included ([getASPArr_exists], [getDSLPArr_forall]). *)
 From Incorrectness.PTMonadTaxonomy Require MonotoneSPSt.
 
 (** Monotone sps are not a lawful monad: left unit one way and its

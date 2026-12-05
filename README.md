@@ -51,14 +51,11 @@ What is formalised:
   arrow-derived return, bind, and monad laws. Pure, state, and state/option
   stacks are provided.
 
-- **Canonical property-only SP arrows**, with shared relational law proofs.
+- **Canonical property-only SP arrows**, with direct law proofs.
   `PureASPostArr` / `PureDSLPostArr` are compatibility aliases for the public
   `ASPArr` / `DSLPArr`; their operations and dictionaries are shared. ASP/DSLP
-  have lawful option/state stacks,
-  full application coherence, and operation-preserving equivalences to the
-  existing `Rel` carrier under the selected pointwise equalities.
-  [`RelSPostArr.v`](Code/Relational/RelSPostArr.v)
-  computes the two readings of a relation, reusing `Rel`'s laws and stacks. See
+  have lawful option/state stacks and
+  full application coherence. See
   [`SPostArr.v`](Code/SP/SPostArr.v) and the checked
   [examples](Code/Tests/SPostArrExamples.v).
 

@@ -18,8 +18,7 @@ make check      # assumption audit (Checks/Assumptions.v) and the claims index
 
 | Directory | Paper | Contents |
 |---|---|---|
-| [Lib/](Lib) | background | arrows with application and choice, the option/state arrow transformers, arrow morphisms, the monad of an arrow at a fixed input; ordered monads, monad morphisms and their composition (`∘ₘₘ`), monadic relations, monad-transformer laws; facts about the paths of interaction trees (`ITreeFacts.v`) |
-| [Relational/](Relational) | infrastructure; `Pred` (§6) | proof infrastructure: relations as arrows, the four SP readings of a relation, the predicate monad `Pred` |
+| [Lib/](Lib) | background; `Pred` (§6) | arrows with application and choice, the option/state arrow transformers, arrow morphisms, the monad of an arrow at a fixed input; ordered monads, monad morphisms and their composition (`∘ₘₘ`), monadic relations, monad-transformer laws, the predicate monad `Pred`; facts about the paths of interaction trees (`ITreeFacts.v`) |
 | [WP/](WP) | §2, §3.5 | `WPure` and its stacks; the WP variants AWP, DWLP, DWP, AWLP |
 | [SP/](SP) | §3.1–3.4 | `SPost` and why its stateful extension fails; the SP arrows ASP, DSLP, DSP, ASLP; the four SP monads |
 | [PTMonadTaxonomy/](PTMonadTaxonomy) | §1, §4, §6 | the taxonomy of predicate transformer (PT) monads: implication, contrapositive and Galois connection on bare transformers, then as monadic relations between the monads (Figure 1) |
@@ -39,16 +38,20 @@ flowchart RL
     Verification_DivNonDetSt[DivNonDetSt]
     Verification_DivNonDetStExc[DivNonDetStExc]
     Verification_Generic[Generic]
+    Verification_PrePost[PrePost]
   end
-  GaloisConnections[GaloisConnections] -->|1| PTMonadTaxonomy[PTMonadTaxonomy]
+  GaloisConnections[GaloisConnections] -->|2| SP[SP]
+  GaloisConnections[GaloisConnections] -->|2| WP[WP]
   PTMonadTaxonomy[PTMonadTaxonomy] -->|21| SP[SP]
   PTMonadTaxonomy[PTMonadTaxonomy] -->|5| WP[WP]
-  Relational[Relational] -->|16| Lib[Lib]
-  SP[SP] -->|11| Relational[Relational]
+  SP[SP] -->|38| Lib[Lib]
   Tests[Tests] -->|2| GaloisConnections[GaloisConnections]
-  Verification_DivNonDet -->|9| Verification_Generic
-  Verification_DivNonDetSt -->|13| Verification_DivNonDet
-  Verification_DivNonDetStExc -->|12| Verification_DivNonDet
-  Verification_Generic -->|3| PTMonadTaxonomy[PTMonadTaxonomy]
+  Tests[Tests] -->|1| Verification_DivNonDet
+  Verification_DivNonDet -->|11| Verification_Generic
+  Verification_DivNonDetSt -->|15| Verification_DivNonDet
+  Verification_DivNonDetStExc -->|13| Verification_DivNonDet
+  Verification_Generic -->|2| PTMonadTaxonomy[PTMonadTaxonomy]
+  Verification_PrePost -->|2| GaloisConnections[GaloisConnections]
+  Verification_PrePost -->|4| Verification_DivNonDetSt
   WP[WP] -->|4| Lib[Lib]
 ```

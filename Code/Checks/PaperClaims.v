@@ -7,20 +7,18 @@
     Assumptions are reported by [Checks/Assumptions.v]. *)
 
 From Incorrectness.Lib.Monad Require
-  OrderedMonad MonadRelation TransformerLaws.
+  OrderedMonad MonadRelation TransformerLaws PredMonad.
 From Incorrectness.Lib.Arrow Require
   Arrow ArrowMonad ArrowMorphism.
 From Incorrectness.Lib.Arrow.StateArrowT Require
   Core ArrowApplyLaws ArrowChoiceLaws.
 From Incorrectness.Lib.Arrow.OptionArrowT Require
   Core ArrowLaws ArrowApplyLaws ArrowChoiceLaws.
-From Incorrectness.Relational Require
-  PredMonad RelSPostArr.
 From Incorrectness.WP Require
   WPure WPVariants.
 From Incorrectness.SP Require
   RawSP SPostMonad StatefulSPostCounterexample PredicateTransformerProperties
-  SPostArr DSPASLPArr SPostArrEquiv ASPMonad DSLPMonad DSPMonad ASLPMonad
+  SPostArr DSPASLPArr ASPMonad DSLPMonad DSPMonad ASLPMonad
   LawCounterexamples.
 From Incorrectness.PTMonadTaxonomy Require
   TransformerRelations MonotoneSPSt SPStBindComparisons MonadTaxonomy.
@@ -225,13 +223,6 @@ Check StatefulSPostCounterexample.FailingBind.SPostStExc_bind_bind_fails.
 Check StatefulSPostCounterexample.St.FailingBind.SPostSt_bind_bind_fails.
 Check StatefulSPostCounterexample.Dem.FailingBind.SPostDem_bind_bind_fails.
 
-(** Each class is exactly the transformers of programs under
-    its interpretation (at the arrow level). *)
-Check SPostArr.asp_join_iff.
-Check SPostArr.dslp_meet_iff.
-Check DSPASLPArr.dsp_hom_iff.
-Check DSPASLPArr.aslp_hom_iff.
-
 (** Keeping the (ang) [ret] and [bind] on the conjunctive,
     terminating carrier does not give DSLP: the [ret] already leaves that
     carrier, which settles it without looking at [bind].  Stated for
@@ -358,9 +349,9 @@ Check StateArrowT.ArrowApplyLaws.ArrowApplyLaws_stateArrT.
 (** The unfolded stateful [ret]/[bind] of ASP and DSLP, [bind] in the
     displayed form of (ang-st) resp. (dem-st). *)
 Check ASPMonad.getASPSt_ret.
-Check ASPMonad.getASPSt_bind_formula.
+Check ASPMonad.getASPSt_bind.
 Check DSLPMonad.getDSLPSt_ret.
-Check DSLPMonad.getDSLPSt_bind_formula.
+Check DSLPMonad.getDSLPSt_bind.
 
 (* ================================================================= *)
 (** ** Section 3.4, Monads vs. arrows                                *)
@@ -757,8 +748,6 @@ Check DivNonDetSt.Triples.aspSt_read.
 Check DivNonDetSt.Triples.dslpSt_read.
 Check DivNonDetSt.Triples.dspSt_read.
 Check DivNonDetSt.Triples.aslpSt_read.
-Print RelSPostArr.dspOf.
-Print RelSPostArr.aslpOf.
 
 (** The base wp morphisms, lifted by [stateT] to the stateful
     ones. *)
@@ -983,7 +972,6 @@ Check MonotoneSPSt.SPStMonotone.AngelicMonotone.WSt2pred_monotone.
 Check MonotoneSPSt.SPStMonotone.AngelicMonotone.pred2WSt_Wst2pred_adj.
 Check MonotoneSPSt.SPStMonotone.AngelicMonotone.WSt2pred_bind_counterexample.
 Check MonadTaxonomy.galois_asp_dwlp_order.
-Check SPostArrEquiv.asp_to_rel_morphism.
 
 (** The demonic side: [ξ] (monotone into [Pred^op]), [ζ],
     [ξ'], [ζ']; [ξ' ⊣ ξ], [ζ ⊣ ζ'], and [ζ'] does not preserve WP's
@@ -1018,7 +1006,6 @@ Check MonotoneSPSt.SPStMonotone.DemonicMonotone.fPtP_unit_inv.
 Check MonotoneSPSt.SPStMonotone.DemonicMonotone.Radj_lim.
 Check MonotoneSPSt.SPStMonotone.DemonicMonotone.Radj_colim.
 Check MonadTaxonomy.galois_awp_dslp_order.
-Check SPostArrEquiv.dslp_to_rel_morphism.
 
 (** The nuclei of the four adjunctions, and the two chains they give.
     (1) every stateful predicate is a fixed point of both round trips

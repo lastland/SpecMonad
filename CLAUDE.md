@@ -19,7 +19,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - **`arr_pure_ext` inside `comp_proper` blocks**: Creates unresolvable evars. Pre-assert the equality with `assert (H := ...)` outside the block, then use `exact H` inside.
   - `#[export]` is not supported for `Instance` inside `Section` — use `#[global]`.
   - **Ltac hygiene**: Don't define Ltac if unused or used only once (inline instead). For repeated `unfold` lists within a file, use `Create HintDb db` + `#[local] Hint Unfold ... : db` + `autounfold with db`.
-  - **CoqHammer in proof bodies**: Always use `sauto limit: 200` (not bare `sauto`) — bare `sauto` loops on typeclass-heavy goals. Works well for propositional tails after manual preprocessing (`unfold`/`cbn`/`destruct`). Keep manual proofs for witness construction (pair/sum `exists`), `rewrite` with `IsASP_rewrite`/`IsDSLP_rewrite`, `Proper_bind` setoid reasoning, and typeclass-derived `reflexivity`/`transitivity`. No global limit option exists — limits are per-tactic only.
+  - **CoqHammer in proof bodies**: Always use `sauto limit: 200` (not bare `sauto`) — bare `sauto` loops on typeclass-heavy goals. Works well for propositional tails after manual preprocessing (`unfold`/`cbn`/`destruct`). Keep manual proofs for witness construction (pair/sum `exists`), `Proper_bind` setoid reasoning, and typeclass-derived `reflexivity`/`transitivity`. No global limit option exists — limits are per-tactic only.
 - **Sort inference in match bodies**: A bare `forall r, ... -> post r` as the body of a `match` against `mkOptionT` has its sort inferred as `Type`, not `Prop`, breaking `optionT PureWP` unification with a confusing universe error. Wrap in a connective (`/\`, `\/`, `exists`) or add a `(_ : Prop)` cast.
 - **Classical `itree void1` termination**: Reasoning that a deterministic ITree either converges or diverges requires `eutt_reta_or_div`, `ret_not_div`, `any_infinite_proper_eutt` from `ITree.Extra.Dijkstra.PureITreeBasics` — *not* in the default `From ITree Require Import ITree Eq Props.Infinite.`. `ret_not_div` takes `A` and `E` implicit, so call it as `ret_not_div Hinf`, not `ret_not_div _ _ _ Hinf`.
 
@@ -35,12 +35,12 @@ normal symbol searches.
 `make check`. Directories form
 layers ([Code/scripts/layers.txt](Code/scripts/layers.txt)): a new import must
 respect them (`make layers`, also run in CI). Put a new file in the directory
-of the paper section that presents it; if it is infrastructure, in `Lib/` or
-`Relational/`. Update `PaperClaims.v` when renaming a claimed result.
+of the paper section that presents it; if it is infrastructure, in `Lib/`.
+Update `PaperClaims.v` when renaming a claimed result.
 
 Concrete arrow instantiation checks live in `Code/Tests/`.
 
-All generic arrow-transformer law proofs are purely algebraic — they derive from base arrow laws without inspecting the concrete arrow type. Relational SP arrows reuse `Rel` and its existing laws and stacks; `RelSPostArr.v` computes the `asp` / `dslp` readings. The property-only equivalences use `ASP_rel` / `relASP` and `DSLP_rel` / `relDSLP` directly. Their round trips and morphisms use the selected pointwise equalities through `ArrowMorphism`, not Leibniz law dictionaries or relational equality reflection. The local exact source substitution in loop-obstruction transport is separate; see the [SP context](docs/agents/context/SP.md).
+All generic arrow-transformer law proofs are purely algebraic — they derive from base arrow laws without inspecting the concrete arrow type.
 
 ## Agent skills
 
@@ -58,17 +58,14 @@ See [docs/agents/triage-labels.md](docs/agents/triage-labels.md).
 
 `SP/SPostArr.v` implements the ASP and DSLP property-only binary SP arrows,
 `SP/DSPASLPArr.v` the DSP and ASLP ones. The four SP monad files in `SP/`
-consume them; the arrow files must not depend on the monad files.
-`Relational/Rel.v` owns the relation carrier and stacks;
-`Relational/RelSPostArr.v` owns their four SP readings. See
-[docs/design.md](docs/design.md) for healthiness conditions, equivalences, and
-stacks. Qualify shared names, especially binary and unary accessors.
+consume them; the arrow files must not depend on the monad files. See
+[docs/design.md](docs/design.md) for healthiness conditions and stacks. Qualify shared names, especially binary and unary accessors.
 
 Multi-context: [docs/agents/context/](docs/agents/context/README.md) holds one context per
 active Coq directory, mirroring `Code/` (`Code/SP/` -> `context/SP.md`).
 See [docs/agents/domain.md](docs/agents/domain.md).
 
-`Lib/Monad/TransformerLaws.v` provides generic monad-transformer laws. Each SP arrow presentation proves its core arrow laws and derives its base application coherence from `Lib/Arrow/RelArrowCoherence.v`; the generic arrow transformers lift the full law contract.
+`Lib/Monad/TransformerLaws.v` provides generic monad-transformer laws. The ASP and DSLP arrows prove their laws from the carrier conditions; the DSP and ASLP arrows reflect them along their faithful ASP component (`Lib/Arrow/ArrowLawReflection.v`); the generic arrow transformers lift the full law contract.
 
 
 ## CI
