@@ -58,6 +58,14 @@ on the monad files.
   Compatibility aliases: `PureASPostArr := ASPArr`, `PureDSLPostArr := DSLPArr`.
 - The canonical `aspRel` probes `fun x => x = a`, `ASP_rel` probes `eq a`:
   relate them by predicate equivalence, not definitional equality.
+- `SPostArr.v` also relates the §3.2 `app` presentations:
+  `sp_monotone_forall_singleton` / `aspRel_forall` / `appASP_forall_eq` show
+  that ASP's `app` can equivalently use `forall Q, Q a -> f Q b` constructively;
+  `dslp_singleton_iff` and `appDSLP_singleton_not_lawful` show why probing
+  `fun x => x = a` fails for DSLP; `dslp_not_neq_iff_dn_rel`,
+  `dslpRel_probe_iff_classic`, `appDSLP_neg_eq_iff_classic`, and
+  `appDSLP_neg_laws_iff_classic` show that replacing `dslpRel` by
+  `~ f (fun x => x <> a) b` is equivalent to excluded middle.
 - All four carriers provide `ArrowLaws`, `ArrowChoiceLaws`, `ArrowApplyLaws`
   by instantiating the shared packages of
   [RelArrowCoherence.v](../../../Code/Lib/Arrow/RelArrowCoherence.v). The state-over-option
