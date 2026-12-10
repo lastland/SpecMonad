@@ -211,10 +211,10 @@ Print Assumptions ASPMonad.getASPSt_bind_formula.
 Print Assumptions DSLPMonad.getDSLPSt_bind_formula.
 
 (** Section 3.2 intuition for [appASP] vs. [appDSLP]: the monotone singleton
-    simplification, [appASP_forall], the DSLP singleton-probe refutation,
-    the constructive double-negation meaning of the complement probe, and
-    the reverse-mathematics equivalences with excluded middle are all closed;
-    only [dslpRel_probe] itself uses [Classical_Prop.classic]. *)
+    simplification, [appASP_forall], the DSLP probe characterizations, and the
+    reverse-mathematics equivalence with excluded middle are all closed; only
+    [dslpRel_probe] itself uses [Classical_Prop.classic].  The non-canonical
+    DSLP [app] candidates are audited below under [LawCounterexamples.DSLPApp]. *)
 Print Assumptions SPostArr.sp_monotone_forall_singleton.
 Print Assumptions SPostArr.aspRel_forall.
 Print Assumptions SPostArr.appASP_forall_eq.
@@ -222,16 +222,11 @@ Print Assumptions SPostArr.ArrowApplyLaws_ASPArr_forall.
 Print Assumptions SPostArr.dslp_singleton_iff.
 Print Assumptions SPostArr.dslp_singleton_no_other.
 Print Assumptions SPostArr.dslp_singleton_iff_no_other.
-Print Assumptions SPostArr.dslp_singleton_not_implies_rel.
-Print Assumptions SPostArr.dslp_rel_not_implies_singleton.
-Print Assumptions SPostArr.appDSLP_singleton_not_lawful.
 Print Assumptions SPostArr.dslp_neq_iff_not_rel.
 Print Assumptions SPostArr.dslp_not_neq_iff_dn_rel.
 Print Assumptions SPostArr.dslpRel_probe.
 Print Assumptions SPostArr.dslpRel_probe_implies_dne.
 Print Assumptions SPostArr.dslpRel_probe_iff_classic.
-Print Assumptions SPostArr.appDSLP_neg_eq_iff_classic.
-Print Assumptions SPostArr.appDSLP_neg_laws_iff_classic.
 
 (** Canonical relation readings specialize the generic normalization facts
     through existing RelArrow/RelArrowChoice/RelArrowApply dictionaries.
@@ -677,6 +672,12 @@ From Incorrectness.Verification.DivNonDetSt.TriplesExamples Require
   ResetEven.
 Print Assumptions StatefulSPostCounterexample.Dem.FailingBind.SPostDem_bind_bind_fails.
 Print Assumptions LawCounterexamples.AngArr.not_ArrowLaws.
+(** Section 3.2 non-canonical DSLP [app] candidates are constructively closed. *)
+Print Assumptions LawCounterexamples.DSLPApp.dslp_singleton_not_implies_rel.
+Print Assumptions LawCounterexamples.DSLPApp.dslp_rel_not_implies_singleton.
+Print Assumptions LawCounterexamples.DSLPApp.appDSLP_singleton_not_lawful.
+Print Assumptions LawCounterexamples.DSLPApp.appDSLP_neg_eq_iff_classic.
+Print Assumptions LawCounterexamples.DSLPApp.appDSLP_neg_laws_iff_classic.
 Print Assumptions ASPMonad.toArrowASPState_morphism.
 Print Assumptions ASPMonad.fromArrowASPState_morphism.
 Print Assumptions DSLPMonad.toArrowDSLPState_morphism.

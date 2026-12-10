@@ -359,18 +359,18 @@ Check SPostArr.ArrowApplyLaws_ASPArr_forall.
 Check SPostArr.dslp_singleton_iff.
 Check SPostArr.dslp_singleton_no_other.
 Check SPostArr.dslp_singleton_iff_no_other.
-Check SPostArr.dslp_singleton_not_implies_rel.
-Check SPostArr.dslp_rel_not_implies_singleton.
-Print SPostArr.appDSLP_singleton.
-Check SPostArr.appDSLP_singleton_not_lawful.
+Check LawCounterexamples.DSLPApp.dslp_singleton_not_implies_rel.
+Check LawCounterexamples.DSLPApp.dslp_rel_not_implies_singleton.
+Print LawCounterexamples.DSLPApp.appDSLP_singleton.
+Check LawCounterexamples.DSLPApp.appDSLP_singleton_not_lawful.
 Check SPostArr.dslp_neq_iff_not_rel.
 Check SPostArr.dslp_not_neq_iff_dn_rel.
 Check SPostArr.dslpRel_probe.
 Check SPostArr.dslpRel_probe_implies_dne.
 Check SPostArr.dslpRel_probe_iff_classic.
-Print SPostArr.appDSLP_neg.
-Check SPostArr.appDSLP_neg_eq_iff_classic.
-Check SPostArr.appDSLP_neg_laws_iff_classic.
+Print LawCounterexamples.DSLPApp.appDSLP_neg.
+Check LawCounterexamples.DSLPApp.appDSLP_neg_eq_iff_classic.
+Check LawCounterexamples.DSLPApp.appDSLP_neg_laws_iff_classic.
 
 (* ================================================================= *)
 (** ** Section 3.3, Stateful sp arrows and monads                    *)

@@ -311,7 +311,8 @@ Section ASPImplementation.
       The singleton probe [f (fun x => x = a) b] is constructively equivalent
       to [forall P, P a -> f P b] by monotonicity; defining [app] with this
       universal conjunct yields an equivalent, lawful [ArrowApply] instance.
-      Plain definitions avoid competing with [ArrowApply_ASPArr]. *)
+      The alternative [app] presentation is module-local so downstream
+      importers see only the canonical [appASP]. *)
 
   Lemma aspRel_forall {A B} (f : ASPArr A B) (a : A) (b : B) :
     aspRel f a b <-> forall P, P a -> f P b.
@@ -319,7 +320,7 @@ Section ASPImplementation.
     symmetry. exact (sp_monotone_forall_singleton (getASPArr f) (proj1 (proj2_sig f)) a b).
   Qed.
 
-  #[program] Definition appASP_forall {A B} : ASPArr (ASPArr A B * A) B :=
+  #[local, program] Definition appASP_forall {A B} : ASPArr (ASPArr A B * A) B :=
     fun P b => exists f a, P (f, a) /\ (forall Q, Q a -> f Q b).
   Next Obligation.
     apply asp_join_hom. intros P b. split.
@@ -329,7 +330,7 @@ Section ASPImplementation.
       injection Heq as H1 H2. subst. exists f, a. split; [exact Hp | exact Hf].
   Qed.
 
-  Lemma appASP_forall_eq {A B} :
+  #[local] Lemma appASP_forall_eq {A B} :
     ASPArr_eq (@appASP_forall A B) (@appASP A B).
   Proof.
     intros P b. cbn.
@@ -337,10 +338,10 @@ Section ASPImplementation.
       try exact Hp; apply aspRel_forall; exact Hf.
   Qed.
 
-  Definition ArrowApply_ASPArr_forall : ArrowApply ASPArr :=
+  #[local] Definition ArrowApply_ASPArr_forall : ArrowApply ASPArr :=
     {| arr_app := @appASP_forall |}.
 
-  Lemma ArrowApplyLaws_ASPArr_forall :
+  #[local] Lemma ArrowApplyLaws_ASPArr_forall :
     @ArrowApplyLaws ASPArr Arrow_ASPArr ArrowApply_ASPArr_forall ArrowEq_ASPArr.
   Proof.
     assert (HRA : @RelArrowApply ASPArr Arrow_ASPArr ArrowApply_ASPArr_forall RelArrow_ASPArr).
@@ -694,13 +695,12 @@ Section DSLPRelation.
     @rel_arrow_apply_laws DSLPArr Arrow_DSLPArr ArrowEq_DSLPArr RelArrow_DSLPArr
       RelArrowEq_DSLPArr ArrowApply_DSLPArr RelArrowApply_DSLPArr.
 
-  (** *** Singleton and complement probes, and alternative DSLP [app] candidates
+  (** *** Singleton and complement probe characterizations
       Fixing the precondition to [fun x => x = a] asserts that every input
-      producing [b] equals [a], which neither implies nor is implied by
-      [dslpRel f a b] and refutes [ArrowApplyLaws].  Replacing [dslpRel] with
-      [~ f (fun x => x <> a) b] is equivalent to [appDSLP], and yields a lawful
-      [ArrowApply], if and only if excluded middle holds.  Plain definitions
-      avoid competing with [ArrowApply_DSLPArr]. *)
+      producing [b] equals [a], while [~ f (fun x => x <> a) b] recovers
+      [dslpRel f a b] uniformly if and only if excluded middle holds.
+      The separation witnesses and non-canonical [app] candidates live in
+      [LawCounterexamples.DSLPApp] so downstream importers see only [appDSLP]. *)
 
   Lemma dslp_singleton_iff {A B} (f : DSLPArr A B) (a : A) (b : B) :
     f (fun x => x = a) b <-> forall x, dslpRel f x b -> x = a.
@@ -723,50 +723,6 @@ Section DSLPRelation.
     - intros Hall [x [Hne Hr]]. exact (Hne (Hall x Hr)).
     - intros Hno x Hr. destruct (Hdec x) as [Heq | Hne];
         [exact Heq | exfalso; exact (Hno (ex_intro _ x (conj Hne Hr)))].
-  Qed.
-
-  Lemma dslp_singleton_not_implies_rel :
-    exists (f : DSLPArr unit unit) (a b : unit),
-      f (fun x => x = a) b /\ ~ dslpRel f a b.
-  Proof.
-    exists (ofRelDSLPArr (fun _ _ => False)), tt, tt.
-    split.
-    - intros _ [].
-    - intro Hr. exact (proj1 (dslpRel_ofRel _ tt tt) Hr).
-  Qed.
-
-  Lemma dslp_rel_not_implies_singleton :
-    exists (f : DSLPArr bool unit) (a : bool) (b : unit),
-      dslpRel f a b /\ ~ f (fun x => x = a) b.
-  Proof.
-    exists (pureDSLP (fun _ : bool => tt)), true, tt.
-    split.
-    - apply dslpRel_pure. reflexivity.
-    - intro Hf. discriminate (Hf false eq_refl).
-  Qed.
-
-  #[program] Definition appDSLP_singleton {A B} : DSLPArr (DSLPArr A B * A) B :=
-    fun P b => forall (f : DSLPArr A B) a, f (fun x => x = a) b -> P (f, a).
-  Next Obligation.
-    apply dslp_meet_hom. intros P b. split.
-    - intros H [f a] Hr. exact (Hr P H).
-    - intros H f a Hr. apply H. intros Q HQ. exact (HQ f a Hr).
-  Qed.
-
-  Definition ArrowApply_DSLPArr_singleton : ArrowApply DSLPArr :=
-    {| arr_app := @appDSLP_singleton |}.
-
-  Theorem appDSLP_singleton_not_lawful :
-    ~ @ArrowApplyLaws DSLPArr Arrow_DSLPArr ArrowApply_DSLPArr_singleton ArrowEq_DSLPArr.
-  Proof.
-    intro HL.
-    pose (f := ofRelDSLPArr (fun _ _ : unit => False)).
-    pose proof (@app_law DSLPArr Arrow_DSLPArr ArrowApply_DSLPArr_singleton ArrowEq_DSLPArr HL
-                  unit unit f (fun _ => False) tt) as Hlaw.
-    assert (Hf : f (fun _ => False) tt) by (intros _ []).
-    assert (Happ : arr_comp (arr_pure (fun a : unit => (f, a))) appDSLP_singleton
-                     (fun _ => False) tt) by (apply Hlaw; exact Hf).
-    exact (Happ f tt (fun _ H => match H with end) tt eq_refl).
   Qed.
 
   Lemma dslpRel_probe_implies_dne :
@@ -793,70 +749,6 @@ Section DSLPRelation.
       + intros Hr Hnr. exact (Hnr Hr).
       + intro Hnn. destruct (Hlem (dslpRel f a b)) as [Hr | Hnr];
           [exact Hr | exfalso; exact (Hnn Hnr)].
-  Qed.
-
-  #[program] Definition appDSLP_neg {A B} : DSLPArr (DSLPArr A B * A) B :=
-    fun P b => forall (f : DSLPArr A B) a, ~ f (fun x => x <> a) b -> P (f, a).
-  Next Obligation.
-    apply dslp_meet_hom. intros P b. split.
-    - intros H [f a] Hr. exact (Hr P H).
-    - intros H f a Hr. apply H. intros Q HQ. exact (HQ f a Hr).
-  Qed.
-
-  Lemma dslpRel_app_neg {A B} (p : DSLPArr A B * A) (b : B) :
-    dslpRel appDSLP_neg p b <-> ~ fst p (fun x => x <> snd p) b.
-  Proof.
-    destruct p as [f a]. cbn [fst snd]. split.
-    - intro H. exact (H (fun q => ~ fst q (fun x => x <> snd q) b) (fun f' a' Hr => Hr)).
-    - intros Hr P HP. exact (HP f a Hr).
-  Qed.
-
-  Theorem appDSLP_neg_eq_iff_classic :
-    (forall A B, DSLPArr_eq (@appDSLP_neg A B) (@appDSLP A B)) <->
-    (forall P : Prop, P \/ ~ P).
-  Proof.
-    split.
-    - intro Heq. apply dslpRel_probe_iff_classic.
-      intros A B f a b.
-      assert (Hrel : forall p b',
-        dslpRel (@appDSLP_neg A B) p b' <-> dslpRel (@appDSLP A B) p b').
-      { apply dslpRel_eq. apply Heq. }
-      specialize (Hrel (f, a) b).
-      rewrite dslpRel_app_neg, dslpRel_app in Hrel. cbn [fst snd] in Hrel.
-      symmetry. exact Hrel.
-    - intros Hlem A B P b. cbn.
-      pose proof (proj2 dslpRel_probe_iff_classic Hlem A B) as Hprobe.
-      split; intros H f a Hr; apply H; apply Hprobe; exact Hr.
-  Qed.
-
-  Definition ArrowApply_DSLPArr_neg : ArrowApply DSLPArr :=
-    {| arr_app := @appDSLP_neg |}.
-
-  Theorem appDSLP_neg_laws_iff_classic :
-    @ArrowApplyLaws DSLPArr Arrow_DSLPArr ArrowApply_DSLPArr_neg ArrowEq_DSLPArr <->
-    (forall P : Prop, P \/ ~ P).
-  Proof.
-    split.
-    - intro HL.
-      assert (Hdne : forall P : Prop, ~ ~ P -> P).
-      { intros P Hnn.
-        pose (f := ofRelDSLPArr (fun _ _ : unit => P)).
-        pose proof (@app_law DSLPArr Arrow_DSLPArr ArrowApply_DSLPArr_neg ArrowEq_DSLPArr HL
-                      unit unit f (fun _ => P) tt) as Hlaw.
-        assert (Hf : f (fun _ => P) tt) by (intros _ Hp; exact Hp).
-        assert (Happ : arr_comp (arr_pure (fun a : unit => (f, a))) appDSLP_neg
-                         (fun _ => P) tt) by (apply Hlaw; exact Hf).
-        exact (Happ f tt (fun Hneg => Hnn (fun Hp => Hneg tt Hp eq_refl)) tt eq_refl). }
-      intro P. apply Hdne. intro Hn.
-      exact (Hn (or_intror (fun Hp => Hn (or_introl Hp)))).
-    - intro Hlem.
-      pose proof (proj2 dslpRel_probe_iff_classic Hlem) as Hprobe.
-      assert (HRA : @RelArrowApply DSLPArr Arrow_DSLPArr ArrowApply_DSLPArr_neg RelArrow_DSLPArr).
-      { constructor. intros A B f a b.
-        change (dslpRel appDSLP_neg (f, a) b <-> dslpRel f a b).
-        rewrite dslpRel_app_neg. cbn [fst snd]. symmetry. apply Hprobe. }
-      exact (@rel_arrow_apply_laws DSLPArr Arrow_DSLPArr ArrowEq_DSLPArr RelArrow_DSLPArr
-               RelArrowEq_DSLPArr ArrowApply_DSLPArr_neg HRA).
   Qed.
 
 End DSLPRelation.

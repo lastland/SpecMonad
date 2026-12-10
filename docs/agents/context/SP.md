@@ -32,7 +32,7 @@ algebraic arrow/monad laws remain distinct.
 | 3.4-3.5 | [ASPMonad.v](../../../Code/SP/ASPMonad.v), [DSLPMonad.v](../../../Code/SP/DSLPMonad.v), [DSPMonad.v](../../../Code/SP/DSPMonad.v), [ASLPMonad.v](../../../Code/SP/ASLPMonad.v) | the four SP monads at input `unit`, with state and with state and exceptions; `ASPMonad.v` and `DSLPMonad.v` also connect `SPM.SPost` and the universal dual `SPostDem.SPost` to `ASP` and `DSLP` at input `unit`, prove their healthiness, and record the top-preservation counterexample |
 | 3.4 | [ASPMonad.v](../../../Code/SP/ASPMonad.v) | also `toArrowASPState` / `fromArrowASPState`: `stateT S ASP` and `ASPSt S` are isomorphic ordered monads (`toArrowASPState_morphism`, `fromArrowASPState_morphism`) |
 | 3.4 | [DSLPMonad.v](../../../Code/SP/DSLPMonad.v) | also `toArrowDSLPState` / `fromArrowDSLPState`, the dual: `stateT S DSLP` and `DSLPSt S` are isomorphic ordered monads (`toArrowDSLPState_morphism`, `fromArrowDSLPState_morphism`, `ordDSLPStateT_toArrowDSLPState`) |
-| App. D | [LawCounterexamples.v](../../../Code/SP/LawCounterexamples.v) | `AngArr` / `DemArr`: the monotone strict (terminating) arrows with the ASP (DSLP) operations fail `first f >>> arr fst = arr fst >>> f` |
+| 3.2, App. D | [LawCounterexamples.v](../../../Code/SP/LawCounterexamples.v) | `AngArr` / `DemArr`: the monotone strict (terminating) arrows with the ASP (DSLP) operations fail `first f >>> arr fst = arr fst >>> f`; `DSLPApp`: the singleton-probe DSLP `app` candidate fails `ArrowApplyLaws`, and the negated-complement candidate is equivalent to `appDSLP` and lawful iff excluded middle holds |
 
 ## The arrows
 
@@ -59,13 +59,13 @@ on the monad files.
 - The canonical `aspRel` probes `fun x => x = a`, `ASP_rel` probes `eq a`:
   relate them by predicate equivalence, not definitional equality.
 - `SPostArr.v` also relates the §3.2 `app` presentations:
-  `sp_monotone_forall_singleton` / `aspRel_forall` / `appASP_forall_eq` show
-  that ASP's `app` can equivalently use `forall Q, Q a -> f Q b` constructively;
-  `dslp_singleton_iff` and `appDSLP_singleton_not_lawful` show why probing
-  `fun x => x = a` fails for DSLP; `dslp_not_neq_iff_dn_rel`,
-  `dslpRel_probe_iff_classic`, `appDSLP_neg_eq_iff_classic`, and
-  `appDSLP_neg_laws_iff_classic` show that replacing `dslpRel` by
-  `~ f (fun x => x <> a) b` is equivalent to excluded middle.
+  `sp_monotone_forall_singleton`, `aspRel_forall`, and the module-local
+  `appASP_forall` / `appASP_forall_eq` show that ASP's `app` can equivalently
+  use `forall Q, Q a -> f Q b` constructively; `dslp_singleton_iff`,
+  `dslp_not_neq_iff_dn_rel`, and `dslpRel_probe_iff_classic` characterize the
+  singleton and complement probes, while the non-canonical DSLP `app`
+  candidates (`appDSLP_singleton_not_lawful`, `appDSLP_neg_eq_iff_classic`,
+  `appDSLP_neg_laws_iff_classic`) are isolated in `LawCounterexamples.DSLPApp`.
 - All four carriers provide `ArrowLaws`, `ArrowChoiceLaws`, `ArrowApplyLaws`
   by instantiating the shared packages of
   [RelArrowCoherence.v](../../../Code/Lib/Arrow/RelArrowCoherence.v). The state-over-option

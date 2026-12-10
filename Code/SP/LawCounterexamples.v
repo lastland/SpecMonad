@@ -1,5 +1,4 @@
-(** * Counterexamples to the arrow laws without disjunctivity or
-      conjunctivity
+(** * Counterexamples to SP arrow laws and alternative DSLP [app] candidates
 
     [AngArr.SPArrAng] and [DemArr.SPArrDem] are monotone binary transformers
     with the angelic, respectively demonic, codomain condition, which under
@@ -9,10 +8,16 @@
     [first g >>> arr fst == arr fst >>> g] fails ([AngArr.first_fst_fails],
     [DemArr.first_fst_fails]), so neither satisfies [ArrowLaws]
     ([AngArr.not_ArrowLaws], [DemArr.not_ArrowLaws]).  The demonic
-    monad counterexample is [StatefulSPostCounterexample.Dem]. *)
+    monad counterexample is [StatefulSPostCounterexample.Dem].
+
+    [DSLPApp] isolates the non-canonical [app] candidates for [DSLPArr]
+    (Section 3.2): probing the singleton [fun x => x = a] neither implies nor
+    is implied by [dslpRel] and refutes [ArrowApplyLaws], while probing
+    [~ f (fun x => x <> a) b] equals [appDSLP] and satisfies [ArrowApplyLaws]
+    if and only if excluded middle holds. *)
 
 From Coq Require Import RelationClasses Classical_Prop.
-From Incorrectness.Lib.Arrow Require Import Arrow.
+From Incorrectness.Lib.Arrow Require Import Arrow RelArrowCoherence.
 From Incorrectness.SP Require Import SPostArr.
 
 (* ================================================================= *)
@@ -266,3 +271,119 @@ Module DemArr.
   Qed.
 
 End DemArr.
+
+(* ================================================================= *)
+(** ** [DSLPApp]: non-canonical [DSLPArr] application candidates     *)
+(* ================================================================= *)
+
+Module DSLPApp.
+
+  Lemma dslp_singleton_not_implies_rel :
+    exists (f : DSLPArr unit unit) (a b : unit),
+      f (fun x => x = a) b /\ ~ dslpRel f a b.
+  Proof.
+    exists (ofRelDSLPArr (fun _ _ => False)), tt, tt.
+    split.
+    - intros _ [].
+    - intro Hr. exact (proj1 (dslpRel_ofRel _ tt tt) Hr).
+  Qed.
+
+  Lemma dslp_rel_not_implies_singleton :
+    exists (f : DSLPArr bool unit) (a : bool) (b : unit),
+      dslpRel f a b /\ ~ f (fun x => x = a) b.
+  Proof.
+    exists (pureDSLP (fun _ : bool => tt)), true, tt.
+    split.
+    - apply dslpRel_pure. reflexivity.
+    - intro Hf. discriminate (Hf false eq_refl).
+  Qed.
+
+  #[program] Definition appDSLP_singleton {A B} : DSLPArr (DSLPArr A B * A) B :=
+    fun P b => forall (f : DSLPArr A B) a, f (fun x => x = a) b -> P (f, a).
+  Next Obligation.
+    apply dslp_meet_hom. intros P b. split.
+    - intros H [f a] Hr. exact (Hr P H).
+    - intros H f a Hr. apply H. intros Q HQ. exact (HQ f a Hr).
+  Qed.
+
+  Definition ArrowApply_DSLPArr_singleton : ArrowApply DSLPArr :=
+    {| arr_app := @appDSLP_singleton |}.
+
+  Theorem appDSLP_singleton_not_lawful :
+    ~ @ArrowApplyLaws DSLPArr Arrow_DSLPArr ArrowApply_DSLPArr_singleton ArrowEq_DSLPArr.
+  Proof.
+    intro HL.
+    pose (f := ofRelDSLPArr (fun _ _ : unit => False)).
+    pose proof (@app_law DSLPArr Arrow_DSLPArr ArrowApply_DSLPArr_singleton ArrowEq_DSLPArr HL
+                  unit unit f (fun _ => False) tt) as Hlaw.
+    assert (Hf : f (fun _ => False) tt) by (intros _ []).
+    assert (Happ : arr_comp (arr_pure (fun a : unit => (f, a))) appDSLP_singleton
+                     (fun _ => False) tt) by (apply Hlaw; exact Hf).
+    exact (Happ f tt (fun _ H => match H with end) tt eq_refl).
+  Qed.
+
+  #[program] Definition appDSLP_neg {A B} : DSLPArr (DSLPArr A B * A) B :=
+    fun P b => forall (f : DSLPArr A B) a, ~ f (fun x => x <> a) b -> P (f, a).
+  Next Obligation.
+    apply dslp_meet_hom. intros P b. split.
+    - intros H [f a] Hr. exact (Hr P H).
+    - intros H f a Hr. apply H. intros Q HQ. exact (HQ f a Hr).
+  Qed.
+
+  Lemma dslpRel_app_neg {A B} (p : DSLPArr A B * A) (b : B) :
+    dslpRel appDSLP_neg p b <-> ~ fst p (fun x => x <> snd p) b.
+  Proof.
+    destruct p as [f a]. cbn [fst snd]. split.
+    - intro H. exact (H (fun q => ~ fst q (fun x => x <> snd q) b) (fun f' a' Hr => Hr)).
+    - intros Hr P HP. exact (HP f a Hr).
+  Qed.
+
+  Theorem appDSLP_neg_eq_iff_classic :
+    (forall A B, DSLPArr_eq (@appDSLP_neg A B) (@appDSLP A B)) <->
+    (forall P : Prop, P \/ ~ P).
+  Proof.
+    split.
+    - intro Heq. apply dslpRel_probe_iff_classic.
+      intros A B f a b.
+      assert (Hrel : forall p b',
+        dslpRel (@appDSLP_neg A B) p b' <-> dslpRel (@appDSLP A B) p b').
+      { apply dslpRel_eq. apply Heq. }
+      specialize (Hrel (f, a) b).
+      rewrite dslpRel_app_neg, dslpRel_app in Hrel. cbn [fst snd] in Hrel.
+      symmetry. exact Hrel.
+    - intros Hlem A B P b. cbn.
+      pose proof (proj2 dslpRel_probe_iff_classic Hlem A B) as Hprobe.
+      split; intros H f a Hr; apply H; apply Hprobe; exact Hr.
+  Qed.
+
+  Definition ArrowApply_DSLPArr_neg : ArrowApply DSLPArr :=
+    {| arr_app := @appDSLP_neg |}.
+
+  Theorem appDSLP_neg_laws_iff_classic :
+    @ArrowApplyLaws DSLPArr Arrow_DSLPArr ArrowApply_DSLPArr_neg ArrowEq_DSLPArr <->
+    (forall P : Prop, P \/ ~ P).
+  Proof.
+    split.
+    - intro HL.
+      assert (Hdne : forall P : Prop, ~ ~ P -> P).
+      { intros P Hnn.
+        pose (f := ofRelDSLPArr (fun _ _ : unit => P)).
+        pose proof (@app_law DSLPArr Arrow_DSLPArr ArrowApply_DSLPArr_neg ArrowEq_DSLPArr HL
+                      unit unit f (fun _ => P) tt) as Hlaw.
+        assert (Hf : f (fun _ => P) tt) by (intros _ Hp; exact Hp).
+        assert (Happ : arr_comp (arr_pure (fun a : unit => (f, a))) appDSLP_neg
+                         (fun _ => P) tt) by (apply Hlaw; exact Hf).
+        exact (Happ f tt (fun Hneg => Hnn (fun Hp => Hneg tt Hp eq_refl)) tt eq_refl). }
+      intro P. apply Hdne. intro Hn.
+      exact (Hn (or_intror (fun Hp => Hn (or_introl Hp)))).
+    - intro Hlem.
+      pose proof (proj2 dslpRel_probe_iff_classic Hlem) as Hprobe.
+      assert (HRA : @RelArrowApply DSLPArr Arrow_DSLPArr ArrowApply_DSLPArr_neg RelArrow_DSLPArr).
+      { constructor. intros A B f a b.
+        change (dslpRel appDSLP_neg (f, a) b <-> dslpRel f a b).
+        rewrite dslpRel_app_neg. cbn [fst snd]. symmetry. apply Hprobe. }
+      exact (@rel_arrow_apply_laws DSLPArr Arrow_DSLPArr ArrowEq_DSLPArr RelArrow_DSLPArr
+               RelArrowEq_DSLPArr ArrowApply_DSLPArr_neg HRA).
+  Qed.
+
+End DSLPApp.
