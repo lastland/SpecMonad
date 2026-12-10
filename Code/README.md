@@ -4,10 +4,21 @@ Mechanization of *A Taxonomy of Predicate Transformer Monads for Specifying
 Monadic Programs*. Directories follow the paper; [Checks/PaperClaims.v](Checks/PaperClaims.v)
 maps each claim to its Rocq names and checks them when `make check` runs.
 
-## Build
+## Install
 
-Rocq/Coq 8.20 or later with `coq-ext-lib`, `coq-itree` and
+Rocq/Coq 8.20 or later with `coq-ext-lib`, `coq-itree`, `coq-itree-extra` and
 `coq-hammer-tactics` (exact constraints: [coq-spec-monad.opam](coq-spec-monad.opam)).
+With [opam](https://opam.ocaml.org/doc/Install.html), from this directory:
+
+```sh
+opam repo add coq-released https://coq.inria.fr/opam/released
+opam install --with-test ./coq-spec-monad.opam
+```
+
+This installs the dependencies, builds the development, runs `make check`,
+and installs it as the `Incorrectness` library.
+
+## Build
 
 ```sh
 make -j8        # the development (about 45 s on 8 cores)

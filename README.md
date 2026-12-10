@@ -14,7 +14,8 @@ build's sources; other files include historical and unfinished experiments.
 ## Dependencies
 
 The packages and their version constraints are listed in the
-[opam manifest](Code/coq-spec-monad.opam).
+[opam manifest](Code/coq-spec-monad.opam); the opam commands that install
+them are in [`Code/README.md`](Code/README.md#install).
 
 ## Build
 
