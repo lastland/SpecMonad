@@ -6,8 +6,9 @@ maps each claim to its Rocq names and checks them when `make check` runs.
 
 ## Install
 
-Rocq/Coq 8.20 or later with `coq-ext-lib`, `coq-itree`, `coq-itree-extra` and
-`coq-hammer-tactics` (exact constraints: [coq-spec-monad.opam](coq-spec-monad.opam)).
+Coq 8.20 with `coq-ext-lib`, `coq-itree`, `coq-itree-extra`,
+`coq-hammer-tactics` and `coq-lsp` (exact constraints:
+[coq-spec-monad.opam](coq-spec-monad.opam)).
 With [opam](https://opam.ocaml.org/doc/Install.html), from this directory:
 
 ```sh
@@ -15,8 +16,8 @@ opam repo add coq-released https://coq.inria.fr/opam/released
 opam install --with-test ./coq-spec-monad.opam
 ```
 
-This installs the dependencies, builds the development, runs `make check`,
-and installs it as the `Incorrectness` library.
+This installs the dependencies (including coq-lsp), builds the development,
+runs `make check`, and installs it as the `Incorrectness` library.
 
 ## Build
 
