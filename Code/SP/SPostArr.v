@@ -1,8 +1,7 @@
 (** * Property-only strongest-postcondition arrows: ASP and DSLP.
 
     The canonical carriers contain predicate transformers and healthiness
-    proofs.  The operations are the paper's formulas.
-    The arrow laws follow from monotonicity and from the carriers' joins
+    proofs. The arrow laws follow from monotonicity and from the carriers' joins
     ([getASPArr_exists]) and meets ([getDSLPArr_forall]) of arbitrary
     families.  Compatibility names and binary transformer stacks share
     these definitions.  The DSP and ASLP arrows, built from these two, are
@@ -117,10 +116,8 @@ Section ASPImplementation.
     - intros I _ p bc. exact (getASPArr_exists f (fun i a => p i (a, snd bc)) (fst bc)).
   Qed.
 
-  Definition leftASPT {A B C} (f : ASPArr A B) : SPArrT (A + C) (B + C) :=
+  #[program] Definition leftASP {A B C} (f : ASPArr A B) : ASPArr (A + C) (B + C) :=
     fun P y => match y with inl b => f (fun a => P (inl a)) b | inr c => P (inr c) end.
-
-  #[program] Definition leftASP {A B C} (f : ASPArr A B) : ASPArr (A + C) (B + C) := leftASPT f.
   Next Obligation.
     split; [|split].
     - intros P Q HPQ [b | c]; cbn; [apply getASPArr_mono; intro a; apply HPQ | apply HPQ].
@@ -174,7 +171,7 @@ Section ASPImplementation.
     getASPArr (@firstASP A B C f) = fun P bc => f (fun a => P (a, snd bc)) (fst bc).
   Proof. reflexivity. Qed.
 
-  Lemma getASPArr_left {A B C} (f : ASPArr A B) : getASPArr (@leftASP A B C f) = leftASPT f.
+  Lemma getASPArr_left {A B C} (f : ASPArr A B) : getASPArr (@leftASP A B C f) = leftASP f.
   Proof. reflexivity. Qed.
 
   Lemma getASPArr_app {A B} :
@@ -471,11 +468,8 @@ Section DSLPImplementation.
     - intros J _ p bc. exact (getDSLPArr_forall f (fun j a => p j (a, snd bc)) (fst bc)).
   Qed.
 
-  Definition leftDSLPT {A B C} (f : DSLPArr A B) : SPArrT (A + C) (B + C) :=
+  #[program] Definition leftDSLP {A B C} (f : DSLPArr A B) : DSLPArr (A + C) (B + C) := 
     fun P y => match y with inl b => f (fun a => P (inl a)) b | inr c => P (inr c) end.
-
-  #[program] Definition leftDSLP {A B C} (f : DSLPArr A B) :
-    DSLPArr (A + C) (B + C) := leftDSLPT f.
   Next Obligation.
     split; [|split].
     - intros P Q HPQ [b | c]; cbn; [apply getDSLPArr_mono; intro a; apply HPQ | apply HPQ].
@@ -529,7 +523,7 @@ Section DSLPImplementation.
     getDSLPArr (@firstDSLP A B C f) = fun P bc => f (fun a => P (a, snd bc)) (fst bc).
   Proof. reflexivity. Qed.
 
-  Lemma getDSLPArr_left {A B C} (f : DSLPArr A B) : getDSLPArr (@leftDSLP A B C f) = leftDSLPT f.
+  Lemma getDSLPArr_left {A B C} (f : DSLPArr A B) : getDSLPArr (@leftDSLP A B C f) = leftDSLP f.
   Proof. reflexivity. Qed.
 
   Lemma getDSLPArr_app {A B} :
@@ -1159,7 +1153,7 @@ Lemma optionASP_comp_spec {A B C}
   (getASP f P None /\ r = None) \/
   getASP g (fun b => getASP f P (Some b)) r.
 Proof.
-  cbn. unfold leftASPT.
+  cbn. unfold leftASP.
   assert (Hg : forall c,
     getASP g (fun b => exists ob, getASP f P ob /\ to_sum ob = inl b) c <->
     getASP g (fun b => getASP f P (Some b)) c).
@@ -1182,7 +1176,7 @@ Lemma optionDSLP_comp_spec {A B C}
   (r = None -> getDSLP f P None) /\
   getDSLP g (fun b => getDSLP f P (Some b)) r.
 Proof.
-  cbn. unfold leftDSLPT.
+  cbn. unfold leftDSLP.
   assert (Hg : forall c,
     getDSLP g (fun b => forall ob, to_sum ob = inl b -> getDSLP f P ob) c <->
     getDSLP g (fun b => getDSLP f P (Some b)) c).
