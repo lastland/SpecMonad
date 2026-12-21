@@ -186,6 +186,48 @@ Proof.
     exact (Hbind A B _ _ Hm _ _ Hk).
 Qed.
 
+(** An ordered isomorphism: monad morphisms both ways, mutually inverse up
+    to [eq1], each preserving and reflecting the order. *)
+Record OrderedMonadIso {M N : Type -> Type} {MonadM : Monad M} {MonadN : Monad N}
+  {Eq1M : Eq1 M} {Eq1N : Eq1 N}
+  (leM : forall A, relation (M A)) (leN : forall A, relation (N A)) : Type := {
+  omi_to : forall A, M A -> N A ;
+  omi_from : forall A, N A -> M A ;
+  omi_to_morphism : @MonadMorphism M N MonadM MonadN Eq1M Eq1N omi_to ;
+  omi_from_morphism : @MonadMorphism N M MonadN MonadM Eq1N Eq1M omi_from ;
+  omi_from_to : forall A (m : M A), eq1 (omi_from A (omi_to A m)) m ;
+  omi_to_from : forall A (n : N A), eq1 (omi_to A (omi_from A n)) n ;
+  omi_to_order : forall A (x y : M A),
+      leM A x y <-> leN A (omi_to A x) (omi_to A y) ;
+  omi_from_order : forall A (x y : N A),
+      leN A x y <-> leM A (omi_from A x) (omi_from A y)
+}.
+
+Arguments omi_to {M N MonadM MonadN Eq1M Eq1N leM leN} _ A.
+Arguments omi_from {M N MonadM MonadN Eq1M Eq1N leM leN} _ A.
+Arguments omi_to_morphism {M N MonadM MonadN Eq1M Eq1N leM leN} _.
+Arguments omi_from_morphism {M N MonadM MonadN Eq1M Eq1N leM leN} _.
+Arguments omi_from_to {M N MonadM MonadN Eq1M Eq1N leM leN} _ A m.
+Arguments omi_to_from {M N MonadM MonadN Eq1M Eq1N leM leN} _ A n.
+Arguments omi_to_order {M N MonadM MonadN Eq1M Eq1N leM leN} _ A x y.
+Arguments omi_from_order {M N MonadM MonadN Eq1M Eq1N leM leN} _ A x y.
+
+(** A monad ordered isomorphically to a specification monad is one. *)
+Theorem OrderedMonad_of_iso {V W : Type -> Type}
+  {MonadV : Monad V} {MonadW : Monad W} {Eq1V : Eq1 V} {Eq1W : Eq1 W}
+  {EqW : @Eq1Equivalence W MonadW Eq1W}
+  (leV : forall A, relation (V A)) (leW : forall A, relation (W A)) :
+  @OrderedMonadIso V W MonadV MonadW Eq1V Eq1W leV leW ->
+  @OrderedMonad W MonadW Eq1W leW ->
+  @OrderedMonad V MonadV Eq1V leV.
+Proof.
+  intros I HW.
+  exact (@OrderedMonad_iff V MonadV Eq1V
+           (fun A x y => leW A (omi_to I A x) (omi_to I A y)) leV
+           (fun A x y => iff_sym (omi_to_order I A x y))
+           (OrderedMonad_pullback (omi_to I) leW (omi_to_morphism I) HW)).
+Qed.
+
 (** A submonad: the elements that satisfy a predicate closed under [ret]
     and [bind].  It is a specification monad for the order it inherits. *)
 Section SubMonad.
