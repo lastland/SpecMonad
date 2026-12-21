@@ -692,3 +692,30 @@ Section MorphismLifts.
       exact (mm_ret Hσ (ppair (pfst z) (monoid_plus Mon (psnd v) (psnd z)))).
   Qed.
 End MorphismLifts.
+
+(** An ordered isomorphism lifts through [stateT], pointwise in the
+    initial state. *)
+Definition OrderedMonadIso_stateT (St : Type) {M N : Type -> Type}
+  {MonadM : Monad M} {MonadN : Monad N} {Eq1M : Eq1 M} {Eq1N : Eq1 N}
+  {EqM : @Eq1Equivalence M MonadM Eq1M} {EqN : @Eq1Equivalence N MonadN Eq1N}
+  {LawsM : @MonadLawsE M Eq1M MonadM} {LawsN : @MonadLawsE N Eq1N MonadN}
+  {leM : forall A, relation (M A)} {leN : forall A, relation (N A)}
+  (I : @OrderedMonadIso M N MonadM MonadN Eq1M Eq1N leM leN) :
+  @OrderedMonadIso (stateT St M) (stateT St N)
+    (@Monad_stateT St M MonadM) (@Monad_stateT St N MonadN)
+    (@Eq1_stateT St M Eq1M) (@Eq1_stateT St N Eq1N)
+    (@le_stateT St M leM) (@le_stateT St N leN) :=
+  {| omi_to := stateT_map St (omi_to I) ;
+     omi_from := stateT_map St (omi_from I) ;
+     omi_to_morphism := MonadMorphism_stateT St (omi_to I) (omi_to_morphism I) ;
+     omi_from_morphism := MonadMorphism_stateT St (omi_from I) (omi_from_morphism I) ;
+     omi_from_to := fun A m s => omi_from_to I (A * St)%type (runStateT m s) ;
+     omi_to_from := fun A n s => omi_to_from I (A * St)%type (runStateT n s) ;
+     omi_to_order := fun A x y =>
+       conj (fun H s => proj1 (omi_to_order I (A * St)%type _ _) (H s))
+            (fun H s => proj2 (omi_to_order I (A * St)%type (runStateT x s) (runStateT y s))
+                          (H s)) ;
+     omi_from_order := fun A x y =>
+       conj (fun H s => proj1 (omi_from_order I (A * St)%type _ _) (H s))
+            (fun H s => proj2 (omi_from_order I (A * St)%type (runStateT x s) (runStateT y s))
+                          (H s)) |}.
