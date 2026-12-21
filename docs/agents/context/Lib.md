@@ -84,7 +84,10 @@ An ordered monad stays one with its order flipped (`OrderedMonad_flip`). Its
 order pulled back along a monad morphism orders the source
 (`OrderedMonad_pullback`); a submonad, the elements satisfying a predicate
 closed under `ret` and `bind`, is the case of the inclusion
-(`SubMonad`, `OrderedMonad_SubMonad`).
+(`SubMonad`, `OrderedMonad_SubMonad`). An ordered isomorphism
+(`OrderedMonadIso`) is a pair of monad morphisms, mutually inverse up to
+`eq1`, each preserving and reflecting the order; a monad ordered
+isomorphically to an ordered monad is one (`OrderedMonad_of_iso`).
 
 The same file defines monad morphisms. `MonadMorphism` is a record of
 properness and `ret` / `bind` preservation over explicit dictionaries;

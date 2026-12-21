@@ -95,7 +95,10 @@ pointwise orders (only ASP-to-DSP is constructive). `OrderedMonad_DSP` /
 ordered monad laws with state (`not_OrderedMonad_DSPSt`,
 `not_OrderedMonad_ASLPSt`, and the `StExc` pair) and prove
 `dsp_arbitrary_bind_impossible` / `aslp_arbitrary_bind_impossible` for
-Boolean state. The monad laws still hold.
+Boolean state. With two distinct states no ordered isomorphism relates
+`DSPSt S` to `stateT S DSPSP`, or `ASLPSt S` to `stateT S ASLPSP`
+(`no_OrderedMonadIso_DSPSt`, `no_OrderedMonadIso_ASLPSt`). The monad laws
+still hold.
 
 | monad | order | ordered? |
 |---|---|---|
