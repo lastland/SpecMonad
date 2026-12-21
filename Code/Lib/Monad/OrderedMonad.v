@@ -228,6 +228,37 @@ Proof.
            (OrderedMonad_pullback (omi_to I) leW (omi_to_morphism I) HW)).
 Qed.
 
+(** Ordered isomorphisms compose. *)
+Definition OrderedMonadIso_comp {M V W : Type -> Type}
+  {MonadM : Monad M} {MonadV : Monad V} {MonadW : Monad W}
+  {Eq1M : Eq1 M} {Eq1V : Eq1 V} {Eq1W : Eq1 W}
+  {EqM : @Eq1Equivalence M MonadM Eq1M} {EqW : @Eq1Equivalence W MonadW Eq1W}
+  {leM : forall A, relation (M A)} {leV : forall A, relation (V A)}
+  {leW : forall A, relation (W A)}
+  (I : @OrderedMonadIso M V MonadM MonadV Eq1M Eq1V leM leV)
+  (J : @OrderedMonadIso V W MonadV MonadW Eq1V Eq1W leV leW) :
+  @OrderedMonadIso M W MonadM MonadW Eq1M Eq1W leM leW :=
+  {| omi_to := fun A x => omi_to J A (omi_to I A x) ;
+     omi_from := fun A z => omi_from I A (omi_from J A z) ;
+     omi_to_morphism :=
+       MonadMorphism_comp (omi_to I) (omi_to J) (omi_to_morphism I) (omi_to_morphism J) ;
+     omi_from_morphism :=
+       MonadMorphism_comp (omi_from J) (omi_from I)
+         (omi_from_morphism J) (omi_from_morphism I) ;
+     omi_from_to := fun A m =>
+       @Equivalence_Transitive _ _ (EqM A) _ _ _
+         (mm_proper (omi_from_morphism I) _ _ (omi_from_to J A (omi_to I A m)))
+         (omi_from_to I A m) ;
+     omi_to_from := fun A z =>
+       @Equivalence_Transitive _ _ (EqW A) _ _ _
+         (mm_proper (omi_to_morphism J) _ _ (omi_to_from I A (omi_from J A z)))
+         (omi_to_from J A z) ;
+     omi_to_order := fun A x y =>
+       iff_trans (omi_to_order I A x y) (omi_to_order J A (omi_to I A x) (omi_to I A y)) ;
+     omi_from_order := fun A x y =>
+       iff_trans (omi_from_order J A x y)
+         (omi_from_order I A (omi_from J A x) (omi_from J A y)) |}.
+
 (** A submonad: the elements that satisfy a predicate closed under [ret]
     and [bind].  It is a specification monad for the order it inherits. *)
 Section SubMonad.
