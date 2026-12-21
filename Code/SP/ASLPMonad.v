@@ -18,12 +18,14 @@
     at all is left-unital and monotone ([aslp_arbitrary_bind_impossible]).
 
     The last part of the file defines the stateless monad directly, with no
-    arrow, as [ASLPSP], and shows that it is [ASLP]. *)
+    arrow, as [ASLPSP], and shows that it is [ASLP].  With two distinct
+    states no ordered isomorphism relates [ASLPSt S] to [stateT S ASLPSP]
+    ([no_OrderedMonadIso_ASLPSt]). *)
 From Coq Require Import Morphisms RelationClasses Setoid Classical_Prop.
-From ExtLib Require Import Monad.
+From ExtLib Require Import Monad StateMonad.
 From ITree Require Import Basics.Monad.
 From Incorrectness.Lib.Arrow Require Import Arrow OptionArrowT StateArrowT.
-From Incorrectness.Lib.Monad Require Import OrderedMonad.
+From Incorrectness.Lib.Monad Require Import OrderedMonad TransformerLaws.
 From Incorrectness.Lib.Arrow Require Import ArrowMonad ArrowMorphism.
 From Incorrectness.SP Require Export SPostArr DSPASLPArr.
 From Incorrectness.SP Require Import ASPMonad DSLPMonad.
@@ -860,4 +862,21 @@ Proof.
            Eq1_ASLPSP Eq1_DSLPSP Eq1Equivalence_DSLPSP
            (fun A => @aslpsp_to_dslpsp A) (@ordDSLPSP)
            aslpsp_to_dslpsp_morphism OrderedMonad_DSLPSP).
+Qed.
+
+(** [stateT S ASLPSP] is a specification monad ([OrderedMonad_stateT]), so
+    an ordered isomorphism with [ASLPSt S] would make [ASLPSt S] one too
+    ([OrderedMonad_of_iso]).  With two distinct states it is not. *)
+
+Theorem no_OrderedMonadIso_ASLPSt {S} (s0 s1 : S) :
+  s0 <> s1 ->
+  @OrderedMonadIso (ASLPSt S) (stateT S ASLPSP)
+    (Monad_ASLPSt S) (@Monad_stateT S ASLPSP Monad_ASLPSP)
+    (Eq1_ASLPSt S) (@Eq1_stateT S ASLPSP Eq1_ASLPSP)
+    (@ordASLPSt S) (@le_stateT S ASLPSP (@ordASLPSP)) -> False.
+Proof.
+  intros Hne I.
+  exact (not_OrderedMonad_ASLPSt_two_states s0 s1 Hne
+           (OrderedMonad_of_iso (@ordASLPSt S) (@le_stateT S ASLPSP (@ordASLPSP)) I
+              (OrderedMonad_stateT (@ordASLPSP) OrderedMonad_ASLPSP))).
 Qed.
