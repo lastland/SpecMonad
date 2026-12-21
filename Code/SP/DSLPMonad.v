@@ -22,7 +22,9 @@
     the dual of the isomorphism in [ASPMonad.v].
 
     The last part of the file defines the stateless monad directly, with no
-    arrow, as [DSLPSP], and shows that it is [DSLP]. It also supplies the
+    arrow, as [DSLPSP], and shows that it is [DSLP]
+    ([OrderedMonadIso_DSLPSP_DSLP]); with state, [stateT S DSLPSP] is
+    [DSLPSt S] ([OrderedMonadIso_StDSLPSP_DSLPSt]). It also supplies the
     universal demonic variant [SPostDem.SPost] of Maillard's SP monad and
     proves its equivalence with [DSLP] at input [unit]. The maps preserve
     readings, [ret], and [bind], preserve and reflect refinement order, and
@@ -945,6 +947,19 @@ Section DSLPStateMonadIso.
     split; intro H; etransitivity; [ apply E, Hg | etransitivity; [ exact H | apply E, Hs, Hh ] |
                                     apply E, Hs, Hg | etransitivity; [ exact H | apply E, Hh ] ].
   Qed.
+
+  Definition OrderedMonadIso_StDSLP_DSLPSt :
+    @OrderedMonadIso (stateT S DSLP) (DSLPSt S) Monad_StDSLP (Monad_DSLPSt S)
+      Eq1_StDSLP (Eq1_DSLPSt S) ordStDSLP (@ordDSLPSt S) :=
+    {| omi_to := fun A => @toArrowDSLPState S A ;
+       omi_from := fun A => @fromArrowDSLPState S A ;
+       omi_to_morphism := toArrowDSLPState_morphism ;
+       omi_from_morphism := fromArrowDSLPState_morphism ;
+       omi_from_to := fun A m =>
+         proj2 (eq1_DSLPStateT_get _ m) (fromArrowDSLPState_toArrowDSLPState m) ;
+       omi_to_from := fun A g => toArrowDSLPState_fromArrowDSLPState g ;
+       omi_to_order := fun A m n => ordDSLPStateT_toArrowDSLPState m n ;
+       omi_from_order := fun A g h => ordDSLPSt_fromArrowDSLPState g h |}.
 End DSLPStateMonadIso.
 
 (* ================================================================= *)
@@ -1064,6 +1079,39 @@ Proof.
                dslpsp_to_dslp_morphism OrderedMonad_DSLP)).
   intros A x y. symmetry. exact (ordDSLPSP_dslpsp_to_dslp x y).
 Qed.
+
+Definition OrderedMonadIso_DSLPSP_DSLP :
+  @OrderedMonadIso DSLPSP DSLP Monad_DSLPSP Monad_DSLP Eq1_DSLPSP Eq1_DSLP
+    (@ordDSLPSP) (@ordDSLP) :=
+  {| omi_to := fun A => @dslpsp_to_dslp A ;
+     omi_from := fun A => @dslp_to_dslpsp A ;
+     omi_to_morphism := dslpsp_to_dslp_morphism ;
+     omi_from_morphism := dslp_to_dslpsp_morphism ;
+     omi_from_to := fun A w => dslpsp_to_dslp_to_dslpsp w ;
+     omi_to_from := fun A m => dslp_to_dslpsp_to_dslp m ;
+     omi_to_order := fun A w w' => ordDSLPSP_dslpsp_to_dslp w w' ;
+     omi_from_order := fun A m m' => ordDSLP_dslp_to_dslpsp m m' |}.
+
+(** With state: [OrderedMonadIso_DSLPSP_DSLP] lifted through [stateT S],
+    then [OrderedMonadIso_StDSLP_DSLPSt]. *)
+
+Definition OrderedMonadIso_StDSLPSP_DSLPSt (S : Type) :
+  @OrderedMonadIso (stateT S DSLPSP) (DSLPSt S)
+    (@Monad_stateT S DSLPSP Monad_DSLPSP) (Monad_DSLPSt S)
+    (@Eq1_stateT S DSLPSP Eq1_DSLPSP) (Eq1_DSLPSt S)
+    (@le_stateT S DSLPSP (@ordDSLPSP)) (@ordDSLPSt S) :=
+  OrderedMonadIso_comp (OrderedMonadIso_stateT S OrderedMonadIso_DSLPSP_DSLP)
+    (OrderedMonadIso_StDSLP_DSLPSt S).
+
+Lemma OrderedMonadIso_StDSLPSP_DSLPSt_to_formula {S A} (w : stateT S DSLPSP A) pre r :
+  getDSLPSt (omi_to (OrderedMonadIso_StDSLPSP_DSLPSt S) A w) pre r <->
+  forall s, getDSLPSP (runStateT w s) (pre s) r.
+Proof. reflexivity. Qed.
+
+Lemma OrderedMonadIso_StDSLPSP_DSLPSt_from_formula {S A} (g : DSLPSt S A) s p r :
+  getDSLPSP (runStateT (omi_from (OrderedMonadIso_StDSLPSP_DSLPSt S) A g) s) p r <->
+  getDSLPSt g (fun t => t = s -> p) r.
+Proof. reflexivity. Qed.
 
 (** ** Demonic carrier and operations
 

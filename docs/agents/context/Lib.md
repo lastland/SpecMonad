@@ -87,7 +87,9 @@ closed under `ret` and `bind`, is the case of the inclusion
 (`SubMonad`, `OrderedMonad_SubMonad`). An ordered isomorphism
 (`OrderedMonadIso`) is a pair of monad morphisms, mutually inverse up to
 `eq1`, each preserving and reflecting the order; a monad ordered
-isomorphically to an ordered monad is one (`OrderedMonad_of_iso`).
+isomorphically to an ordered monad is one (`OrderedMonad_of_iso`). Ordered
+isomorphisms compose (`OrderedMonadIso_comp`) and lift through `stateT`
+(`OrderedMonadIso_stateT`, in `TransformerLaws.v`).
 
 The same file defines monad morphisms. `MonadMorphism` is a record of
 properness and `ret` / `bind` preservation over explicit dictionaries;

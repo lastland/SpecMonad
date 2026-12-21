@@ -18,9 +18,12 @@
     at all is left-unital and monotone ([aslp_arbitrary_bind_impossible]).
 
     The last part of the file defines the stateless monad directly, with no
-    arrow, as [ASLPSP], and shows that it is [ASLP].  With two distinct
-    states no ordered isomorphism relates [ASLPSt S] to [stateT S ASLPSP]
-    ([no_OrderedMonadIso_ASLPSt]). *)
+    arrow, as [ASLPSP], and shows that it is [ASLP].  The identifications
+    [DSLPSP ≅ ASLPSP ≅ ASLP ≅ DSLP] are ordered isomorphisms, also under
+    [stateT S] ([OrderedMonadIso_StDSLPSP_StASLPSP],
+    [OrderedMonadIso_StASLPSP_StASLP], [OrderedMonadIso_StASLP_StDSLP]).
+    With two distinct states no ordered isomorphism relates [ASLPSt S] to
+    [stateT S ASLPSP] ([no_OrderedMonadIso_ASLPSt]). *)
 From Coq Require Import Morphisms RelationClasses Setoid Classical_Prop.
 From ExtLib Require Import Monad StateMonad.
 From ITree Require Import Basics.Monad.
@@ -778,6 +781,22 @@ Proof.
   - intros A B x k p b. reflexivity.
 Qed.
 
+Lemma dslpsp_to_aslpsp_to_dslpsp {A} (w : DSLPSP A) :
+  @eq1 DSLPSP Eq1_DSLPSP A (aslpsp_to_dslpsp (dslpsp_to_aslpsp w)) w.
+Proof. intros p a. reflexivity. Qed.
+
+Lemma aslpsp_to_dslpsp_to_aslpsp {A} (w : ASLPSP A) :
+  @eq1 ASLPSP Eq1_ASLPSP A (dslpsp_to_aslpsp (aslpsp_to_dslpsp w)) w.
+Proof. intros p a. reflexivity. Qed.
+
+Lemma ordDSLPSP_dslpsp_to_aslpsp {A} (w w' : DSLPSP A) :
+  ordDSLPSP w w' <-> ordASLPSP (dslpsp_to_aslpsp w) (dslpsp_to_aslpsp w').
+Proof. reflexivity. Qed.
+
+Lemma ordASLPSP_aslpsp_to_dslpsp {A} (w w' : ASLPSP A) :
+  ordASLPSP w w' <-> ordDSLPSP (aslpsp_to_dslpsp w) (aslpsp_to_dslpsp w').
+Proof. reflexivity. Qed.
+
 Definition aslpsp_to_aslp {A} (w : ASLPSP A) : ASLP A :=
   dslp_to_aslp (dslpsp_to_dslp (aslpsp_to_dslpsp w)).
 
@@ -863,6 +882,70 @@ Proof.
            (fun A => @aslpsp_to_dslpsp A) (@ordDSLPSP)
            aslpsp_to_dslpsp_morphism OrderedMonad_DSLPSP).
 Qed.
+
+(** The three identifications are ordered isomorphisms. *)
+
+Definition OrderedMonadIso_DSLPSP_ASLPSP :
+  @OrderedMonadIso DSLPSP ASLPSP Monad_DSLPSP Monad_ASLPSP Eq1_DSLPSP Eq1_ASLPSP
+    (@ordDSLPSP) (@ordASLPSP) :=
+  {| omi_to := fun A => @dslpsp_to_aslpsp A ;
+     omi_from := fun A => @aslpsp_to_dslpsp A ;
+     omi_to_morphism := dslpsp_to_aslpsp_morphism ;
+     omi_from_morphism := aslpsp_to_dslpsp_morphism ;
+     omi_from_to := fun A w => dslpsp_to_aslpsp_to_dslpsp w ;
+     omi_to_from := fun A w => aslpsp_to_dslpsp_to_aslpsp w ;
+     omi_to_order := fun A w w' => ordDSLPSP_dslpsp_to_aslpsp w w' ;
+     omi_from_order := fun A w w' => ordASLPSP_aslpsp_to_dslpsp w w' |}.
+
+Definition OrderedMonadIso_ASLPSP_ASLP :
+  @OrderedMonadIso ASLPSP ASLP Monad_ASLPSP Monad_ASLP Eq1_ASLPSP Eq1_ASLP
+    (@ordASLPSP) (@ordASLP) :=
+  {| omi_to := fun A => @aslpsp_to_aslp A ;
+     omi_from := fun A => @aslp_to_aslpsp A ;
+     omi_to_morphism := aslpsp_to_aslp_morphism ;
+     omi_from_morphism := aslp_to_aslpsp_morphism ;
+     omi_from_to := fun A w => aslpsp_to_aslp_to_aslpsp w ;
+     omi_to_from := fun A l => aslp_to_aslpsp_to_aslp l ;
+     omi_to_order := fun A w w' => ordASLPSP_aslpsp_to_aslp w w' ;
+     omi_from_order := fun A l l' => ordASLP_aslp_to_aslpsp l l' |}.
+
+Definition OrderedMonadIso_ASLP_DSLP :
+  @OrderedMonadIso ASLP DSLP Monad_ASLP Monad_DSLP Eq1_ASLP Eq1_DSLP
+    (@ordASLP) (@ordDSLP) :=
+  {| omi_to := fun A => @aslp_to_dslp A ;
+     omi_from := fun A => @dslp_to_aslp A ;
+     omi_to_morphism := aslp_to_dslp_morphism ;
+     omi_from_morphism := dslp_to_aslp_morphism ;
+     omi_from_to := fun A l => aslp_to_dslp_to_aslp l ;
+     omi_to_from := fun A n => dslp_to_aslp_to_dslp n ;
+     omi_to_order := fun A l l' => ordASLP_aslp_to_dslp l l' ;
+     omi_from_order := fun A n n' => ordDSLP_dslp_to_aslp n n' |}.
+
+(** Lifted through [stateT S]:
+    [stateT S DSLPSP ≅ stateT S ASLPSP ≅ stateT S ASLP ≅ stateT S DSLP]. *)
+
+Definition OrderedMonadIso_StDSLPSP_StASLPSP (S : Type) :
+  @OrderedMonadIso (stateT S DSLPSP) (stateT S ASLPSP)
+    (@Monad_stateT S DSLPSP Monad_DSLPSP) (@Monad_stateT S ASLPSP Monad_ASLPSP)
+    (@Eq1_stateT S DSLPSP Eq1_DSLPSP) (@Eq1_stateT S ASLPSP Eq1_ASLPSP)
+    (@le_stateT S DSLPSP (@ordDSLPSP)) (@le_stateT S ASLPSP (@ordASLPSP)) :=
+  OrderedMonadIso_stateT S OrderedMonadIso_DSLPSP_ASLPSP.
+
+Definition OrderedMonadIso_StASLPSP_StASLP (S : Type) :
+  @OrderedMonadIso (stateT S ASLPSP) (stateT S ASLP)
+    (@Monad_stateT S ASLPSP Monad_ASLPSP) (@Monad_stateT S ASLP Monad_ASLP)
+    (@Eq1_stateT S ASLPSP Eq1_ASLPSP) (@Eq1_stateT S ASLP Eq1_ASLP)
+    (@le_stateT S ASLPSP (@ordASLPSP)) (@le_stateT S ASLP (@ordASLP)) :=
+  @OrderedMonadIso_stateT S ASLPSP ASLP _ _ _ _ _ Eq1Equivalence_ASLP _ MonadLawsE_ASLP _ _
+    OrderedMonadIso_ASLPSP_ASLP.
+
+Definition OrderedMonadIso_StASLP_StDSLP (S : Type) :
+  @OrderedMonadIso (stateT S ASLP) (stateT S DSLP)
+    (@Monad_stateT S ASLP Monad_ASLP) (@Monad_stateT S DSLP Monad_DSLP)
+    (@Eq1_stateT S ASLP Eq1_ASLP) (@Eq1_stateT S DSLP Eq1_DSLP)
+    (@le_stateT S ASLP (@ordASLP)) (@le_stateT S DSLP (@ordDSLP)) :=
+  @OrderedMonadIso_stateT S ASLP DSLP _ _ _ _ Eq1Equivalence_ASLP _ MonadLawsE_ASLP _ _ _
+    OrderedMonadIso_ASLP_DSLP.
 
 (** [stateT S ASLPSP] is a specification monad ([OrderedMonad_stateT]), so
     an ordered isomorphism with [ASLPSt S] would make [ASLPSt S] one too

@@ -25,7 +25,9 @@
     [fromArrowASPState_morphism], [ordASPStateT_toArrowASPState]).
 
     The last part of the file defines the stateless monad directly, with no
-    arrow, as [ASPSP], and shows that it is [ASP]. It then connects Maillard's
+    arrow, as [ASPSP], and shows that it is [ASP]
+    ([OrderedMonadIso_ASPSP_ASP]); with state, [stateT S ASPSP] is [ASPSt S]
+    ([OrderedMonadIso_StASPSP_ASPSt]). It then connects Maillard's
     [SPM.SPost] to [ASP], proves its healthiness, and gives a counterexample
     to top preservation. *)
 
@@ -901,6 +903,19 @@ Section ASPStateMonadIso.
     split; intro H; etransitivity; [ apply E, Hg | etransitivity; [ exact H | apply E, Hs, Hh ] |
                                     apply E, Hs, Hg | etransitivity; [ exact H | apply E, Hh ] ].
   Qed.
+
+  Definition OrderedMonadIso_StASP_ASPSt :
+    @OrderedMonadIso (stateT S ASP) (ASPSt S) Monad_StASP (Monad_ASPSt S)
+      Eq1_StASP (Eq1_ASPSt S) ordStASP (@ordASPSt S) :=
+    {| omi_to := fun A => @toArrowASPState S A ;
+       omi_from := fun A => @fromArrowASPState S A ;
+       omi_to_morphism := toArrowASPState_morphism ;
+       omi_from_morphism := fromArrowASPState_morphism ;
+       omi_from_to := fun A m =>
+         proj2 (eq1_ASPStateT_get _ m) (fromArrowASPState_toArrowASPState m) ;
+       omi_to_from := fun A g => toArrowASPState_fromArrowASPState g ;
+       omi_to_order := fun A m n => ordASPStateT_toArrowASPState m n ;
+       omi_from_order := fun A g h => ordASPSt_fromArrowASPState g h |}.
 End ASPStateMonadIso.
 
 (* ================================================================= *)
@@ -1014,6 +1029,39 @@ Proof.
                aspsp_to_asp_morphism OrderedMonad_ASP)).
   intros A x y. symmetry. exact (ordASPSP_aspsp_to_asp x y).
 Qed.
+
+Definition OrderedMonadIso_ASPSP_ASP :
+  @OrderedMonadIso ASPSP ASP Monad_ASPSP Monad_ASP Eq1_ASPSP Eq1_ASP
+    (@ordASPSP) (@ordASP) :=
+  {| omi_to := fun A => @aspsp_to_asp A ;
+     omi_from := fun A => @asp_to_aspsp A ;
+     omi_to_morphism := aspsp_to_asp_morphism ;
+     omi_from_morphism := asp_to_aspsp_morphism ;
+     omi_from_to := fun A w => aspsp_to_asp_to_aspsp w ;
+     omi_to_from := fun A m => asp_to_aspsp_to_asp m ;
+     omi_to_order := fun A w w' => ordASPSP_aspsp_to_asp w w' ;
+     omi_from_order := fun A m m' => ordASP_asp_to_aspsp m m' |}.
+
+(** With state: [OrderedMonadIso_ASPSP_ASP] lifted through [stateT S],
+    then [OrderedMonadIso_StASP_ASPSt]. *)
+
+Definition OrderedMonadIso_StASPSP_ASPSt (S : Type) :
+  @OrderedMonadIso (stateT S ASPSP) (ASPSt S)
+    (@Monad_stateT S ASPSP Monad_ASPSP) (Monad_ASPSt S)
+    (@Eq1_stateT S ASPSP Eq1_ASPSP) (Eq1_ASPSt S)
+    (@le_stateT S ASPSP (@ordASPSP)) (@ordASPSt S) :=
+  OrderedMonadIso_comp (OrderedMonadIso_stateT S OrderedMonadIso_ASPSP_ASP)
+    (OrderedMonadIso_StASP_ASPSt S).
+
+Lemma OrderedMonadIso_StASPSP_ASPSt_to_formula {S A} (w : stateT S ASPSP A) pre r :
+  getASPSt (omi_to (OrderedMonadIso_StASPSP_ASPSt S) A w) pre r <->
+  exists s, getASPSP (runStateT w s) (pre s) r.
+Proof. reflexivity. Qed.
+
+Lemma OrderedMonadIso_StASPSP_ASPSt_from_formula {S A} (g : ASPSt S A) s p r :
+  getASPSP (runStateT (omi_from (OrderedMonadIso_StASPSP_ASPSt S) A g) s) p r <->
+  getASPSt g (fun t => p /\ t = s) r.
+Proof. reflexivity. Qed.
 
 (** ** Maillard's existential SP monad
 

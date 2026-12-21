@@ -28,8 +28,8 @@ algebraic arrow/monad laws remain distinct.
 | 3.2, 3.4 | [SPostArr.v](../../../Code/SP/SPostArr.v) | the raw `SPArrT` and its properties; the ASP and DSLP arrows, laws, stacks |
 | 3.5 | [DSPASLPArr.v](../../../Code/SP/DSPASLPArr.v) | the DSP and ASLP arrows, their stacks, and the separation of the four classes |
 | 3.4-3.5 | [ASPMonad.v](../../../Code/SP/ASPMonad.v), [DSLPMonad.v](../../../Code/SP/DSLPMonad.v), [DSPMonad.v](../../../Code/SP/DSPMonad.v), [ASLPMonad.v](../../../Code/SP/ASLPMonad.v) | the four SP monads at input `unit`, with state and with state and exceptions; `ASPMonad.v` and `DSLPMonad.v` also connect `SPM.SPost` and the universal dual `SPostDem.SPost` to `ASP` and `DSLP` at input `unit`, prove their healthiness, and record the top-preservation counterexample |
-| 3.4 | [ASPMonad.v](../../../Code/SP/ASPMonad.v) | also `toArrowASPState` / `fromArrowASPState`: `stateT S ASP` and `ASPSt S` are isomorphic ordered monads (`toArrowASPState_morphism`, `fromArrowASPState_morphism`) |
-| 3.4 | [DSLPMonad.v](../../../Code/SP/DSLPMonad.v) | also `toArrowDSLPState` / `fromArrowDSLPState`, the dual: `stateT S DSLP` and `DSLPSt S` are isomorphic ordered monads (`toArrowDSLPState_morphism`, `fromArrowDSLPState_morphism`, `ordDSLPStateT_toArrowDSLPState`) |
+| 3.4 | [ASPMonad.v](../../../Code/SP/ASPMonad.v) | also `toArrowASPState` / `fromArrowASPState`: `stateT S ASP` and `ASPSt S` are isomorphic ordered monads (`toArrowASPState_morphism`, `fromArrowASPState_morphism`), bundled as `OrderedMonadIso_StASP_ASPSt` |
+| 3.4 | [DSLPMonad.v](../../../Code/SP/DSLPMonad.v) | also `toArrowDSLPState` / `fromArrowDSLPState`, the dual: `stateT S DSLP` and `DSLPSt S` are isomorphic ordered monads (`toArrowDSLPState_morphism`, `fromArrowDSLPState_morphism`, `ordDSLPStateT_toArrowDSLPState`), bundled as `OrderedMonadIso_StDSLP_DSLPSt` |
 | App. D | [LawCounterexamples.v](../../../Code/SP/LawCounterexamples.v) | `AngArr` / `DemArr`: the monotone strict (terminating) arrows with the ASP (DSLP) operations fail `first f >>> arr fst = arr fst >>> f` |
 
 ## The arrows
@@ -75,6 +75,14 @@ stateless monad defined directly on `SPPure A = Prop -> A -> Prop`: `ASPSP`
 suffixed `SP` (`retASPSP`, `bindASPSP`, `getASPSP`). `aspsp_to_asp` /
 `asp_to_aspsp` and the three analogous pairs show each direct monad is the
 arrow-derived one. There is no direct definition with state.
+These pairs, and `ASPSP` / `DSPSP`, `DSP` / `ASP` and their DSLP duals, are
+bundled as ordered isomorphisms (`OrderedMonadIso_ASPSP_ASP`,
+`OrderedMonadIso_DSPSP_DSP`, ...). Lifted through `stateT S` they give
+`stateT S ASPSP ≅ stateT S DSPSP ≅ stateT S DSP ≅ stateT S ASP` and the DSLP
+dual (`OrderedMonadIso_StASPSP_StDSPSP`, ...), and composed with the direct
+stateful isomorphisms `stateT S ASPSP ≅ ASPSt S` and
+`stateT S DSLPSP ≅ DSLPSt S` (`OrderedMonadIso_StASPSP_ASPSt`,
+`OrderedMonadIso_StDSLPSP_DSLPSt`).
 `ASPMonad.v` connects the original `SPM.SPost` to `ASP` through `ASPSP`, and
 `DSLPMonad.v` defines the supplied universal carrier `SPostDem.SPost` and
 connects it to `DSLP` through `DSLPSP`. The maps preserve readings, `ret`,

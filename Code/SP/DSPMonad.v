@@ -17,9 +17,12 @@
     all is left-unital and monotone ([dsp_arbitrary_bind_impossible]).
 
     The last part of the file defines the stateless monad directly, with no
-    arrow, as [DSPSP], and shows that it is [DSP].  With two distinct
-    states no ordered isomorphism relates [DSPSt S] to [stateT S DSPSP]
-    ([no_OrderedMonadIso_DSPSt]). *)
+    arrow, as [DSPSP], and shows that it is [DSP].  The identifications
+    [ASPSP ≅ DSPSP ≅ DSP ≅ ASP] are ordered isomorphisms, also under
+    [stateT S] ([OrderedMonadIso_StASPSP_StDSPSP],
+    [OrderedMonadIso_StDSPSP_StDSP], [OrderedMonadIso_StDSP_StASP]).  With
+    two distinct states no ordered isomorphism relates [DSPSt S] to
+    [stateT S DSPSP] ([no_OrderedMonadIso_DSPSt]). *)
 From Coq Require Import Morphisms RelationClasses Setoid Classical_Prop.
 From ExtLib Require Import Monad StateMonad.
 From ITree Require Import Basics.Monad.
@@ -774,6 +777,22 @@ Proof.
   - intros A B x k p b. reflexivity.
 Qed.
 
+Lemma aspsp_to_dspsp_to_aspsp {A} (w : ASPSP A) :
+  @eq1 ASPSP Eq1_ASPSP A (dspsp_to_aspsp (aspsp_to_dspsp w)) w.
+Proof. intros p a. reflexivity. Qed.
+
+Lemma dspsp_to_aspsp_to_dspsp {A} (w : DSPSP A) :
+  @eq1 DSPSP Eq1_DSPSP A (aspsp_to_dspsp (dspsp_to_aspsp w)) w.
+Proof. intros p a. reflexivity. Qed.
+
+Lemma ordASPSP_aspsp_to_dspsp {A} (w w' : ASPSP A) :
+  ordASPSP w w' <-> ordDSPSP (aspsp_to_dspsp w) (aspsp_to_dspsp w').
+Proof. reflexivity. Qed.
+
+Lemma ordDSPSP_dspsp_to_aspsp {A} (w w' : DSPSP A) :
+  ordDSPSP w w' <-> ordASPSP (dspsp_to_aspsp w) (dspsp_to_aspsp w').
+Proof. reflexivity. Qed.
+
 Definition dspsp_to_dsp {A} (w : DSPSP A) : DSP A :=
   asp_to_dsp (aspsp_to_asp (dspsp_to_aspsp w)).
 
@@ -859,6 +878,69 @@ Proof.
            (fun A => @dspsp_to_aspsp A) (@ordASPSP)
            dspsp_to_aspsp_morphism OrderedMonad_ASPSP).
 Qed.
+
+(** The three identifications are ordered isomorphisms. *)
+
+Definition OrderedMonadIso_ASPSP_DSPSP :
+  @OrderedMonadIso ASPSP DSPSP Monad_ASPSP Monad_DSPSP Eq1_ASPSP Eq1_DSPSP
+    (@ordASPSP) (@ordDSPSP) :=
+  {| omi_to := fun A => @aspsp_to_dspsp A ;
+     omi_from := fun A => @dspsp_to_aspsp A ;
+     omi_to_morphism := aspsp_to_dspsp_morphism ;
+     omi_from_morphism := dspsp_to_aspsp_morphism ;
+     omi_from_to := fun A w => aspsp_to_dspsp_to_aspsp w ;
+     omi_to_from := fun A w => dspsp_to_aspsp_to_dspsp w ;
+     omi_to_order := fun A w w' => ordASPSP_aspsp_to_dspsp w w' ;
+     omi_from_order := fun A w w' => ordDSPSP_dspsp_to_aspsp w w' |}.
+
+Definition OrderedMonadIso_DSPSP_DSP :
+  @OrderedMonadIso DSPSP DSP Monad_DSPSP Monad_DSP Eq1_DSPSP Eq1_DSP
+    (@ordDSPSP) (@ordDSP) :=
+  {| omi_to := fun A => @dspsp_to_dsp A ;
+     omi_from := fun A => @dsp_to_dspsp A ;
+     omi_to_morphism := dspsp_to_dsp_morphism ;
+     omi_from_morphism := dsp_to_dspsp_morphism ;
+     omi_from_to := fun A w => dspsp_to_dsp_to_dspsp w ;
+     omi_to_from := fun A d => dsp_to_dspsp_to_dsp d ;
+     omi_to_order := fun A w w' => ordDSPSP_dspsp_to_dsp w w' ;
+     omi_from_order := fun A d d' => ordDSP_dsp_to_dspsp d d' |}.
+
+Definition OrderedMonadIso_DSP_ASP :
+  @OrderedMonadIso DSP ASP Monad_DSP Monad_ASP Eq1_DSP Eq1_ASP (@ordDSP) (@ordASP) :=
+  {| omi_to := fun A => @dsp_to_asp A ;
+     omi_from := fun A => @asp_to_dsp A ;
+     omi_to_morphism := dsp_to_asp_morphism ;
+     omi_from_morphism := asp_to_dsp_morphism ;
+     omi_from_to := fun A d => dsp_to_asp_to_dsp d ;
+     omi_to_from := fun A m => asp_to_dsp_to_asp m ;
+     omi_to_order := fun A d d' => ordDSP_dsp_to_asp d d' ;
+     omi_from_order := fun A m m' => ordASP_asp_to_dsp m m' |}.
+
+(** Lifted through [stateT S]:
+    [stateT S ASPSP ≅ stateT S DSPSP ≅ stateT S DSP ≅ stateT S ASP]. *)
+
+Definition OrderedMonadIso_StASPSP_StDSPSP (S : Type) :
+  @OrderedMonadIso (stateT S ASPSP) (stateT S DSPSP)
+    (@Monad_stateT S ASPSP Monad_ASPSP) (@Monad_stateT S DSPSP Monad_DSPSP)
+    (@Eq1_stateT S ASPSP Eq1_ASPSP) (@Eq1_stateT S DSPSP Eq1_DSPSP)
+    (@le_stateT S ASPSP (@ordASPSP)) (@le_stateT S DSPSP (@ordDSPSP)) :=
+  OrderedMonadIso_stateT S OrderedMonadIso_ASPSP_DSPSP.
+
+Definition OrderedMonadIso_StDSPSP_StDSP (S : Type) :
+  @OrderedMonadIso (stateT S DSPSP) (stateT S DSP)
+    (@Monad_stateT S DSPSP Monad_DSPSP) (@Monad_stateT S DSP Monad_DSP)
+    (@Eq1_stateT S DSPSP Eq1_DSPSP) (@Eq1_stateT S DSP Eq1_DSP)
+    (@le_stateT S DSPSP (@ordDSPSP)) (@le_stateT S DSP (@ordDSP)) :=
+  @OrderedMonadIso_stateT S DSPSP DSP _ _ _ _ _ Eq1Equivalence_DSP _ MonadLawsE_DSP _ _
+    OrderedMonadIso_DSPSP_DSP.
+
+Definition OrderedMonadIso_StDSP_StASP (S : Type) :
+  @OrderedMonadIso (stateT S DSP) (stateT S ASP)
+    (@Monad_stateT S DSP Monad_DSP) (@Monad_stateT S ASP Monad_ASP)
+    (@Eq1_stateT S DSP Eq1_DSP) (@Eq1_stateT S ASP Eq1_ASP)
+    (@le_stateT S DSP (@ordDSP)) (@le_stateT S ASP (@ordASP)) :=
+  @OrderedMonadIso_stateT S DSP ASP _ _ _ _ Eq1Equivalence_DSP _ MonadLawsE_DSP _ _ _
+    OrderedMonadIso_DSP_ASP.
 
 (** [stateT S DSPSP] is a specification monad ([OrderedMonad_stateT]), so
     an ordered isomorphism with [DSPSt S] would make [DSPSt S] one too
