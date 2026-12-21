@@ -46,8 +46,8 @@
       Galois            [MonadRelation_galois_asp_dwlp],
                         [MonadRelation_galois_awp_dslp]
 
-    Between SP flavours, DSP and ASLP are compared through one of their two
-    parts ([aspOfDSP], [dslpOfDSP]; [aspOfASLP], [dslpOfASLP]): the
+    Between SP flavours with state, DSP and ASLP are compared through one of
+    their two parts ([aspOfDSP], [dslpOfDSP]; [aspOfASLP], [dslpOfASLP]): the
     ASP part on an edge with ASP, the DSLP part on an edge with DSLP.  [bind]
     does not preserve the pointwise order of DSP or of ASLP
     ([not_OrderedMonad_DSPSt], [not_OrderedMonad_ASLPSt]); it preserves the
@@ -73,8 +73,8 @@
     and one more lift gives them on [WStExc S] and between any two flavours
     with state and exceptions ([MonadRelation_impliesWStExc],
     [MonadRelation_implies_WPSubStExc] &c.).  On the SP side an implication
-    instance is an order read through a part, and each part is a monad
-    morphism at every stack ([aspOfDSP_St_morphism],
+    instance with state is an order read through a part, and each part is a
+    monad morphism at every stack ([aspOfDSP_St_morphism],
     [aspOfDSP_StExc_morphism] &c.), so the eight instances hold again
     between the state-and-exception monads
     ([MonadRelation_dsp_implies_asp_exc] &c.).  An SP contrapositive
@@ -105,10 +105,12 @@
     ([MonadRelation_galois_asp_dwlp_exc],
     [MonadRelation_galois_awp_dslp_exc]).
 
-    Without state the implication instances hold through the parts
-    ([MonadRelation_asp_implies_aslp_pure] &c.), while implication between
-    the elements themselves holds of any two ([asp_implies_aslp_any_pure]
-    &c.).
+    Without state the SP implication instances relate the elements
+    themselves ([MonadRelation_asp_implies_aslp_pure],
+    [MonadRelation_dsp_implies_dslp_pure]): every ASP element implies every
+    ASLP element, and every DSP element every DSLP element
+    ([asp_implies_aslp_any_pure], [dsp_implies_dslp_any_pure]), so
+    implication is monadic.
 
     Without any transformer the flavours collapse two by two
     ([DSPMonad.v], [ASLPMonad.v]): a DSP element is an ASP element
@@ -2168,57 +2170,50 @@ End Flavours.
 (** ** Without state: implication                                     *)
 (* ================================================================= *)
 
-(** The edges ASLP ⇒ ASP and DSLP ⇒ DSP, with DSP and ASLP compared
-    through their ASP or DSLP part as in [Flavours]: the order of ASP or of
-    DSLP, read through the part on one side and through the identity on
-    the other ([MonadRelation_order_morphisms]).  Between the elements
-    themselves, implication holds of any two elements without state: at
-    input [unit] an ASLP or DSLP element holds whenever the precondition
-    holds of [tt], and an ASP or DSP element only then. *)
+(** The edges ASP ⇒ ASLP and DSP ⇒ DSLP of Figure 1(a) relate the
+    elements themselves, by the pointwise order of the sps at a
+    propositional precondition.  Without state the order holds between
+    any two elements: an ASP or DSP element admits a result only when the
+    precondition holds ([getASP_singleton]; DSP through its collapse into
+    ASP), and an ASLP or DSLP element admits every result when it does
+    ([getDSLP_top]; ASLP through its collapse into DSLP).  A total
+    relation is monadic. *)
 
 Section PureImplications.
 
+  Lemma asp_implies_aslp_any_pure {A} (a : ASP A) (l : ASLP A) p b :
+    ASPMonad.getASP a p b -> getASLPPure l p b.
+  Proof.
+    intro Ha.
+    destruct (proj1 (getASP_singleton a p b) Ha) as [Hp _].
+    exact (DSLPMonad.getDSLP_mono (aslp_to_dslp l) True p b (fun _ => Hp)
+             (DSLPMonad.getDSLP_top (aslp_to_dslp l) b)).
+  Qed.
+
+  Lemma dsp_implies_dslp_any_pure {A} (d : DSP A) (n : DSLP A) p b :
+    getDSPPure d p b -> DSLPMonad.getDSLP n p b.
+  Proof.
+    intro Hd.
+    destruct (proj1 (getASP_singleton (dsp_to_asp d) p b) Hd) as [Hp _].
+    exact (DSLPMonad.getDSLP_mono n True p b (fun _ => Hp) (DSLPMonad.getDSLP_top n b)).
+  Qed.
+
   Theorem MonadRelation_asp_implies_aslp_pure :
     @MonadRelation ASP ASLP Monad_ASP Monad_ASLP
-      (fun A a l => ordASP a (aspOfASLP l)).
+      (fun A a l => forall (p : Prop) b, ASPMonad.getASP a p b -> getASLPPure l p b).
   Proof.
-    exact (MonadRelation_order_morphisms (@ordASP) (fun A a => a) (fun A => @aspOfASLP unit A)
-             OrderedMonad_ASP MonadMorphism_id aspOfASLP_monad_morphism).
+    constructor.
+    - intros A x p b H. exact (asp_implies_aslp_any_pure _ _ p b H).
+    - intros A B m n k k' _ _ p b H. exact (asp_implies_aslp_any_pure _ _ p b H).
   Qed.
 
   Theorem MonadRelation_dsp_implies_dslp_pure :
     @MonadRelation DSP DSLP Monad_DSP Monad_DSLP
-      (fun A d n => ordDSLP (dslpOfDSP d) n).
+      (fun A d n => forall (p : Prop) b, getDSPPure d p b -> DSLPMonad.getDSLP n p b).
   Proof.
-    exact (MonadRelation_order_morphisms (@ordDSLP) (fun A => @dslpOfDSP unit A) (fun A n => n)
-             OrderedMonad_DSLP dslpOfDSP_monad_morphism MonadMorphism_id).
-  Qed.
-
-  Lemma asp_implies_aslp_any_pure {A} (a : ASP A) (l : ASLP A) P b :
-    getASPArr a P b -> getASLP l P b.
-  Proof.
-    intro Ha.
-    assert (Hp : P tt).
-    { assert (Ht : ASPMonad.getASP a (P tt) b).
-      { refine (proj1 (getASPArr_ext_iff a P (fun _ => P tt) b _) Ha). intros []. reflexivity. }
-      exact (proj1 (proj1 (getASP_singleton a (P tt) b) Ht)). }
-    apply (proj2 (get_aslp_to_dslp l P b)).
-    generalize (getDSLPArr_terminating (aslp_to_dslp l) b). apply getDSLPArr_mono.
-    intros [] _. exact Hp.
-  Qed.
-
-  Lemma dsp_implies_dslp_any_pure {A} (d : DSP A) (n : DSLP A) P b :
-    getDSP d P b -> getDSLPArr n P b.
-  Proof.
-    intro Hd.
-    assert (Hp : P tt).
-    { assert (Ht : ASPMonad.getASP (aspOfDSP d) (P tt) b).
-      { refine (proj1 (getASPArr_ext_iff (aspOfDSP d) P (fun _ => P tt) b _)
-                  (proj1 (proj1 (dsp_split d P b) Hd))).
-        intros []. reflexivity. }
-      exact (proj1 (proj1 (getASP_singleton (aspOfDSP d) (P tt) b) Ht)). }
-    generalize (getDSLPArr_terminating n b). apply getDSLPArr_mono.
-    intros [] _. exact Hp.
+    constructor.
+    - intros A x p b H. exact (dsp_implies_dslp_any_pure _ _ p b H).
+    - intros A B m n k k' _ _ p b H. exact (dsp_implies_dslp_any_pure _ _ p b H).
   Qed.
 End PureImplications.
 
