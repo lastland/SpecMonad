@@ -9,7 +9,8 @@
     ([dsp_arbitrary_bind_impossible]).
 
     The last part of the file defines the stateless monad directly, with no
-    arrow, as [DSPSP], and shows that it is [DSP]. *)
+    arrow, as [DSPSP], and shows that it is [DSP].  Pulling the order on
+    [stateT S DSPSP] back to [DSPSt S] gives [OrderedMonad_DSPSt]. *)
 From Coq Require Import Morphisms RelationClasses Setoid Classical_Prop.
 From ExtLib Require Import Monad.
 From ITree Require Import Basics.Monad.
@@ -708,3 +709,194 @@ Proof.
            (fun A => @dspsp_to_aspsp A) (@ordASPSP)
            dspsp_to_aspsp_morphism OrderedMonad_ASPSP).
 Qed.
+
+(** ** The order transported from [stateT S DSPSP] *)
+From ExtLib Require Import StateMonad.
+From Incorrectness.Lib.Monad Require Import TransformerLaws.
+
+Definition fromArrowDSPState {S A} (m : DSPSt S A) : stateT S DSPSP A :=
+  mkStateT (fun s => dsp_to_dspsp (dspOfPred (dspRel m (tt, s)))).
+
+Definition ordDSPStStateT {S A} (m n : DSPSt S A) : Prop :=
+  @le_stateT S DSPSP (@ordDSPSP) A (fromArrowDSPState m) (fromArrowDSPState n).
+
+Lemma fromArrowDSPState_formula {S A} (m : DSPSt S A) (s : S) (p : Prop) (r : A * S) :
+  getDSPSP (runStateT (fromArrowDSPState m) s) p r <-> p /\ dspRel m (tt, s) r.
+Proof.
+  change (getDSPSP (dsp_to_dspsp (dspOfPred (dspRel m (tt, s)))) p r <->
+          p /\ dspRel m (tt, s) r).
+  rewrite get_dsp_to_dspsp, getDSPPure_of. tauto.
+Qed.
+
+Lemma ordDSPStStateT_iff {S A} (m n : DSPSt S A) :
+  ordDSPStStateT m n <-> forall (s : S) (r : A * S), dspRel m (tt, s) r -> dspRel n (tt, s) r.
+Proof.
+  unfold ordDSPStStateT, le_stateT, ordDSPSP. split.
+  - intros H s r Hm. specialize (H s True r).
+    rewrite !fromArrowDSPState_formula in H. tauto.
+  - intros H s p r. rewrite !fromArrowDSPState_formula.
+    intros [Hp Hm]. exact (conj Hp (H s r Hm)).
+Qed.
+
+Theorem OrderedMonad_DSPSt (S : Type) :
+  @OrderedMonad (DSPSt S) (Monad_DSPSt S) (Eq1_DSPSt S) (@ordDSPStStateT S).
+Proof.
+  constructor.
+  - intro A. constructor.
+    + intro m. apply ordDSPStStateT_iff. intros s r H. exact H.
+    + intros m n o Hmn Hno. apply ordDSPStStateT_iff.
+      intros s r Hm. exact (proj1 (ordDSPStStateT_iff n o) Hno s r
+                              (proj1 (ordDSPStStateT_iff m n) Hmn s r Hm)).
+  - intros A m n Heq. apply ordDSPStStateT_iff. intros s r.
+    exact (proj1 (dspRel_faithful_conv m n Heq (tt, s) r)).
+  - intros A B m n Hmn k l Hkl. apply ordDSPStStateT_iff. intros s r.
+    pose proof (@relS_bind DSPArr Arrow_DSPArr ArrowApply_DSPArr
+                  RelArrow_DSPArr RelArrowApply_DSPArr S unit A B) as Hbind.
+    intro H. destruct (proj1 (Hbind m k tt s r) H) as [a [t [Hm Hk]]].
+    apply (proj2 (Hbind n l tt s r)). exists a, t. split.
+    + exact (proj1 (ordDSPStStateT_iff m n) Hmn s (a, t) Hm).
+    + exact (proj1 (ordDSPStStateT_iff (k a) (l a)) (Hkl a) t r Hk).
+Qed.
+
+(** ** Ordered isomorphism with the state monad transformer *)
+Section DSPStateIso.
+  Variable S : Type.
+  Local Notation St := (stateT S DSPSP).
+  Local Notation StMonad := (@Monad_stateT S DSPSP Monad_DSPSP).
+  Local Notation StEq := (@Eq1_stateT S DSPSP Eq1_DSPSP).
+  Local Notation StLe := (@le_stateT S DSPSP (@ordDSPSP)).
+
+  Definition toArrowDSPState {A} (m : St A) : DSPSt S A :=
+    dspOfRelSt (fun s r => getDSPSP (runStateT m s) True r).
+
+  Local Definition matches {A} (g : DSPSt S A) (m : St A) : Prop :=
+    forall s r, dspRel g (tt, s) r <-> getDSPSP (runStateT m s) True r.
+
+  Local Lemma toArrow_matches {A} (m : St A) : matches (toArrowDSPState m) m.
+  Proof. intros s r. apply dspRelSt_of. Qed.
+
+  Local Lemma fromArrow_matches {A} (g : DSPSt S A) : matches g (fromArrowDSPState g).
+  Proof. intros s r. rewrite fromArrowDSPState_formula. tauto. Qed.
+
+  Local Lemma state_eq_at_true {A} (m n : St A) :
+    (forall s r, getDSPSP (runStateT m s) True r <-> getDSPSP (runStateT n s) True r) ->
+    StEq A m n.
+  Proof.
+    intros H s p r.
+    pose proof (getASPSP_singleton (dspsp_to_aspsp (runStateT m s)) p r) as Hm.
+    pose proof (getASPSP_singleton (dspsp_to_aspsp (runStateT n s)) p r) as Hn.
+    change (getDSPSP (runStateT m s) p r <-> p /\ getDSPSP (runStateT m s) True r) in Hm.
+    change (getDSPSP (runStateT n s) p r <-> p /\ getDSPSP (runStateT n s) True r) in Hn.
+    rewrite Hm, Hn, (H s r). reflexivity.
+  Qed.
+
+  Local Lemma matches_to_eq {A} (g : DSPSt S A) (m : St A) :
+    matches g m -> eq1 (toArrowDSPState m) g.
+  Proof.
+    intro H. apply dspRel_faithful. intros [[] s] r.
+    etransitivity; [apply toArrow_matches | symmetry; apply H].
+  Qed.
+
+  Local Lemma matches_from_eq {A} (g : DSPSt S A) (m : St A) :
+    matches g m -> StEq A (fromArrowDSPState g) m.
+  Proof.
+    intro H. apply state_eq_at_true. intros s r.
+    etransitivity; [symmetry; apply fromArrow_matches | apply H].
+  Qed.
+
+  Lemma toArrowDSPState_fromArrowDSPState {A} (g : DSPSt S A) :
+    eq1 (toArrowDSPState (fromArrowDSPState g)) g.
+  Proof. apply matches_to_eq, fromArrow_matches. Qed.
+
+  Lemma fromArrowDSPState_toArrowDSPState {A} (m : St A) :
+    StEq A (fromArrowDSPState (toArrowDSPState m)) m.
+  Proof. apply matches_from_eq, toArrow_matches. Qed.
+
+  Local Lemma matches_ret {A} (a : A) :
+    matches (@ret (DSPSt S) (Monad_DSPSt S) A a) (@ret St StMonad A a).
+  Proof.
+    intros s r. etransitivity.
+    - exact (@rel_pure DSPArr Arrow_DSPArr RelArrow_DSPArr (unit * S) (A * S)
+               (fun '(_, t) => (a, t)) (tt, s) r).
+    - change ((a, s) = r <-> True /\ r = (a, s)). intuition congruence.
+  Qed.
+
+  Local Lemma matches_bind {A B} (g : DSPSt S A) (m : St A)
+    (k : A -> DSPSt S B) (f : A -> St B) :
+    matches g m -> (forall a, matches (k a) (f a)) ->
+    matches (bind g k) (@bind St StMonad A B m f).
+  Proof.
+    intros Hm Hk s r. etransitivity.
+    - exact (@relS_bind DSPArr Arrow_DSPArr ArrowApply_DSPArr
+               RelArrow_DSPArr RelArrowApply_DSPArr S unit A B g k tt s r).
+    - change ((exists a t, dspRel g (tt, s) (a, t) /\ dspRel (k a) (tt, t) r) <->
+              exists q : A * S, getDSPSP (let '(a, t) := q in runStateT (f a) t)
+                                  (getDSPSP (runStateT m s) True q) r).
+      split.
+      + intros [a [t [Hg Hka]]]. exists (a, t).
+        apply (getASPSP_merge (dspsp_to_aspsp (runStateT (f a) t))
+                 (getDSPSP (runStateT m s) True (a, t)) r).
+        split; [apply (Hm s (a, t)); exact Hg | apply (Hk a t r); exact Hka].
+      + intros [[a t] H]. exists a, t.
+        destruct (getASPSP_split (dspsp_to_aspsp (runStateT (f a) t)) _ r H) as [Hg Hka].
+        split; [apply (Hm s (a, t)); exact Hg | apply (Hk a t r); exact Hka].
+  Qed.
+
+  Theorem toArrowDSPState_morphism :
+    @MonadMorphism St (DSPSt S) StMonad (Monad_DSPSt S) StEq (Eq1_DSPSt S)
+      (fun A => @toArrowDSPState A).
+  Proof.
+    constructor.
+    - intros A m n H. apply matches_to_eq. intros s r.
+      etransitivity; [apply toArrow_matches | symmetry; exact (H s True r)].
+    - intros A a. apply matches_to_eq, matches_ret.
+    - intros A B m k. apply matches_to_eq, matches_bind.
+      + apply toArrow_matches.
+      + intro a. apply toArrow_matches.
+  Qed.
+
+  Theorem fromArrowDSPState_morphism :
+    @MonadMorphism (DSPSt S) St (Monad_DSPSt S) StMonad (Eq1_DSPSt S) StEq
+      (fun A => @fromArrowDSPState S A).
+  Proof.
+    constructor.
+    - intros A g h H. apply matches_from_eq. intros s r.
+      etransitivity; [exact (dspRel_faithful_conv g h H (tt, s) r) | apply fromArrow_matches].
+    - intros A a. apply matches_from_eq, matches_ret.
+    - intros A B g k. apply matches_from_eq, matches_bind.
+      + apply fromArrow_matches.
+      + intro a. apply fromArrow_matches.
+  Qed.
+
+  Lemma ordDSPStStateT_toArrowDSPState {A} (m n : St A) :
+    ordDSPStStateT (toArrowDSPState m) (toArrowDSPState n) <-> StLe A m n.
+  Proof.
+    unfold ordDSPStStateT, le_stateT, ordDSPSP.
+    pose proof (fromArrowDSPState_toArrowDSPState m) as Hm.
+    pose proof (fromArrowDSPState_toArrowDSPState n) as Hn.
+    split; intros H s p r; specialize (H s p r);
+      specialize (Hm s p r); specialize (Hn s p r); tauto.
+  Qed.
+
+  (** The two monad morphisms are inverse up to [eq1], and each preserves order. *)
+  Theorem ordered_iso_DSPSt_stateT :
+    @MonadMorphism St (DSPSt S) StMonad (Monad_DSPSt S) StEq (Eq1_DSPSt S)
+      (fun A => @toArrowDSPState A) /\
+    @MonadMorphism (DSPSt S) St (Monad_DSPSt S) StMonad (Eq1_DSPSt S) StEq
+      (fun A => @fromArrowDSPState S A) /\
+    (forall A (m : St A), StEq A (fromArrowDSPState (toArrowDSPState m)) m) /\
+    (forall A (g : DSPSt S A), eq1 (toArrowDSPState (fromArrowDSPState g)) g) /\
+    (forall A (m n : St A),
+       StLe A m n -> ordDSPStStateT (toArrowDSPState m) (toArrowDSPState n)) /\
+    (forall A (g h : DSPSt S A),
+       ordDSPStStateT g h -> StLe A (fromArrowDSPState g) (fromArrowDSPState h)).
+  Proof.
+    split; [exact toArrowDSPState_morphism |].
+    split; [exact fromArrowDSPState_morphism |].
+    split; [exact (@fromArrowDSPState_toArrowDSPState) |].
+    split; [exact (@toArrowDSPState_fromArrowDSPState) |].
+    split.
+    - intros A m n. exact (proj2 (ordDSPStStateT_toArrowDSPState m n)).
+    - intros A g h Hgh. exact Hgh.
+  Qed.
+End DSPStateIso.
